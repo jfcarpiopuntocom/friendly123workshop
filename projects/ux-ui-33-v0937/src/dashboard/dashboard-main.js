@@ -166,10 +166,11 @@
        foto que se pide cada 20 s, y parecía atraso. Ahora dice lo medido, con la hora:
        en vivo si un aparato respondió en los últimos 25 s; si no, que ninguno está respondiendo. */
     var seg = (Date.now() - ultimoDato) / 1000;
-    var hora = new Date(ultimoDato).toLocaleTimeString("es-EC", { hour: "numeric", minute: "2-digit" });
+    var locHora = localStorage.getItem("f123_lang") === "es" ? "es-US" : "en-US";
+    var hora = new Date(ultimoDato).toLocaleTimeString(locHora, { hour: "numeric", minute: "2-digit" });
     // v514: la foto de respaldo pasa de 20 s a 60 s; "en vivo" = un aparato respondio en < 75 s.
     if (seg < 75) pulso("en vivo · al instante", "vivo");
-    else if (ws && ws.readyState === 1) pulso("conectado · ningún aparato con la app abierta desde las " + hora, "viejo");
+    else if (ws && ws.readyState === 1) pulso("conectado · sin actividad desde las " + hora, "viejo");
     else pulso("sin conexión · último dato a las " + hora, "viejo");
   }, 5000);
 
@@ -512,11 +513,11 @@
          acaba de mostrar. Se nombra la herramienta, nunca el razonamiento. */
       cierre: function (f) {
         var dormidos = f.filter(function (p) { return p.estado === "negro"; }).length;
-        if (dormidos) return "<strong>" + dormidos + " productos sin movimiento.</strong>" +
+        if (dormidos) return "<strong>" + dormidos + " productos sin movimiento.</strong> " +
           "En la app, Perchas &rarr; Reposición arma la lista de qué mover primero.";
         var rojos = f.filter(function (p) { return p.estado === "rojo"; }).length;
-        if (rojos) return "<strong>" + rojos + " en rojo.</strong>Inventario, filtro Urgente, te los deja juntos para reponer.";
-        return "<strong>Inventario sano.</strong>La matriz BCG de la app te dice cuáles empujar para que rindan más.";
+        if (rojos) return "<strong>" + rojos + " en rojo.</strong> Inventario, filtro Urgente, te los deja juntos para reponer.";
+        return "<strong>Inventario sano.</strong> La matriz BCG de la app te dice cuáles empujar para que rindan más.";
       },
     },
 
@@ -536,7 +537,9 @@
           formatter: function (c) {
             var v = c.getValue();
             if (v === "pending" || (v == null && datos.cobertura && datos.cobertura.ventas === false)) return "pending";
-            return v == null ? "nunca" : v + " días";
+            var es = localStorage.getItem("f123_lang") === "es";
+            if (v == null) return es ? "nunca" : "never";
+            return v + (es ? (v === 1 ? " día" : " días") : (v === 1 ? " day" : " days"));
           } },
         { title: "Compras 90d", field: "frecuencia", width: 125, hozAlign: "right", cssClass: "num" },
         { title: "Monto 90d", field: "monto", width: 125, hozAlign: "right", cssClass: "num",
@@ -564,7 +567,7 @@
       ],
       filas: function () { return clientesConCompras(); },
       cierre: function (f) {
-        return "<strong>" + plural(f.length, "cliente", "clientes") + ".</strong>" +
+        return "<strong>" + plural(f.length, "cliente", "clientes") + ".</strong> " +
           "En Clientes, la matriz de comportamiento te dice con quién puedes contar, y el fiado con plan de cuotas está ahí mismo.";
       },
     },
@@ -609,8 +612,14 @@
         });
       },
       cierre: function (f) {
+        if (!f.length) {
+          var es = localStorage.getItem("f123_lang") === "es";
+          return es
+            ? "<strong>Sin ventas en este período.</strong> Amplía el filtro de fechas o limpia la búsqueda para ver más registros."
+            : "<strong>No sales in this period.</strong> Try widening the date filter or clearing the search.";
+        }
         var t = window.OCBusinessReadModel.sum(f.map(function(v){return v.total;}));
-        return "<strong>" + plural(f.length, "venta", "ventas") + " por " + money(t) + " en lo que ves.</strong>" +
+        return "<strong>" + plural(f.length, "venta", "ventas") + " por " + money(t) + " en lo que ves.</strong> " +
           "Toca el lápiz ✎ de una fila para corregir su precio o cantidad en la app y cuadrar la ganancia real. Filtra por fecha y exporta a PDF para tu contador.";
       },
     },
@@ -709,7 +718,7 @@
         /* Los dos botones cambian la lectura del MISMO dato, no piden nada al
            equipo. Por eso el cambio es instantaneo aunque no haya internet. */
         return "<strong>" + money(deb) + " para quienes cobran comisión · " +
-          money(casa) + " queda en la casa</strong>" +
+          money(casa) + " queda en la casa</strong> " +
           (pend.length ? "Sin liquidar: " + pend.map(function (v) { return esc(v.quien); }).join(", ") + ". " : "Todo liquidado. ") +
           (corr ? corr + " venta(s) con el porcentaje corregido a mano. " : "") +
           'Ver por: <button type="button" data-agr="percha"' +
@@ -763,10 +772,10 @@
         var pending = (datos.productos || []).filter(function(p){return !window.OCBusinessReadModel.stock(p).known;}).length;
         if (pending && !f.length) return '<strong>Stock data pending.</strong> Reorder quantities cannot yet be verified.';
         var note = pending ? '<p><strong>Some stock data is pending; those products are not counted as zero.</strong></p>' : '';
-        if (!f.length) return "<strong>Nada por reponer.</strong>Todo el stock está sobre su punto de reorden.";
+        if (!f.length) return "<strong>Nada por reponer.</strong> Todo el stock está sobre su punto de reorden.";
         var cero = f.filter(function (p) { return (Number(p.stockActual) || 0) === 0; }).length;
         return note + "<strong>" + plural(f.length, "producto por reponer", "productos por reponer") + "." +
-          (cero ? " " + cero + " en cero." : "") + "</strong>En la app, Inventario con el filtro Urgente los deja juntos para reponer.";
+          (cero ? " " + cero + " en cero." : "") + "</strong> En la app, Inventario con el filtro Urgente los deja juntos para reponer.";
       },
     },
 
@@ -787,7 +796,7 @@
       ],
       filas: function () { return datos.promotoras || []; },
       cierre: function (f) {
-        return "<strong>" + plural(f.length, "comisionista", "comisionistas") + ".</strong>" +
+        return "<strong>" + plural(f.length, "comisionista", "comisionistas") + ".</strong> " +
           "Se dan de alta en el formulario de comisionista y ahora se sincronizan a todos los aparatos del negocio.";
       },
     },
@@ -1499,6 +1508,26 @@
     $("puerta").style.display = "none";
     $("cabecera").style.display = "block";
     $("tablero").style.display = "block";
+    try {
+      var toolsBox = document.querySelector("#cabecera .tools");
+      if (toolsBox) {
+        var posLink = $("volver-pos");
+        if (_sesionLocal) {
+          if (!posLink) {
+            posLink = document.createElement("a");
+            posLink.id = "volver-pos";
+            posLink.href = "./index.html";
+            posLink.style.cssText = "background:#fff;border:2px solid var(--hairline);border-radius:10px;min-height:44px;padding:8px 12px;font:700 14px var(--font-body);display:inline-flex;align-items:center;text-decoration:none;touch-action:manipulation;";
+            toolsBox.insertBefore(posLink, toolsBox.firstChild);
+          }
+          var esPos = localStorage.getItem("f123_lang") === "es";
+          posLink.textContent = esPos ? "← Caja" : "← POS";
+          posLink.hidden = false;
+        } else if (posLink) {
+          posLink.hidden = true;
+        }
+      }
+    } catch (_) {}
     document.body.classList.add("hub-on");   /* v462: enciende isla y barra de navegacion */
     pintarKpis();
     try { pintarComisiones(); } catch (e) { console.warn("[dashboard] comisiones", e); }
@@ -1619,8 +1648,9 @@
   }
   function pintarHub() {
     var t = totalesHub(), al = alertasHub(t), set = function (id, txt) { var e = $(id); if (e) e.textContent = txt; };
+    var esHub = localStorage.getItem("f123_lang") === "es";
     set("t-hoy-n", money(t.entra)); set("t-hoy-p", t.nVentas === null ? "Ventas pendientes" : plural(t.nVentas, "venta", "ventas"));
-    set("t-hoy-p2", t.ultima ? textoVenta(t.ultima) : "");
+    set("t-hoy-p2", t.ultima ? textoVenta(t.ultima) : (esHub ? "Sin ventas hoy" : "No sales yet today"));
     set("t-comisiones-n", t.pend === null ? (localStorage.getItem("f123_lang") === "es" ? "pendiente" : "pending") : money(t.pend));
     var tc = document.querySelector('[data-tile="comisiones"]'); if (tc) tc.setAttribute("data-color", t.pend === null || t.pend > 0.004 ? "naranja" : "verde");
     set("t-inventario-n", plural(t.nProds, "producto", "productos"));
@@ -1635,7 +1665,7 @@
     set("t-equipo-p", t.ciegos ? (t.ciegos === 1 ? "Un dispositivo lleva" : t.ciegos + " dispositivos llevan") + " rato sin sincronizar." : (($("pulso-txt") || {}).textContent || ""));
     var te = document.querySelector('[data-tile="equipo"]'); if (te) te.setAttribute("data-color", t.ciegos ? "naranja" : "verde");
     set("t-alertas-n", String(al.length));
-    set("t-alertas-p", al.length ? al.map(function (x) { return x.tit; }).join(" · ") : "");
+    set("t-alertas-p", al.length ? al.map(function (x) { return x.tit; }).join(" · ") : (esHub ? "Sin alertas" : "No alerts"));
     var tl = document.querySelector('[data-tile="alertas"]'); if (tl) tl.setAttribute("data-color", al.length ? "rojo" : "verde");
     var cont = $("alertas-lista");
     if (cont) cont.innerHTML = al.length ? al.map(function (x) {
@@ -1969,11 +1999,20 @@
       if (!b) return;
       /* Un boton que no hace nada al tocarlo es peor que uno que dice por que. */
       if (!tabla) {
-        $("cierre").innerHTML = "<strong>Ahora mismo no se puede exportar.</strong>" +
+        $("cierre").innerHTML = "<strong>Ahora mismo no se puede exportar.</strong> " +
           "No cargó la herramienta de exportación. Recarga la página con internet y vuelve a intentarlo.";
         return;
       }
-      ejecutarExportacion(b, b.dataset.x, function () { exportar(b.dataset.x); });
+      ejecutarExportacion(b, b.dataset.x, function () {
+        exportar(b.dataset.x);
+        if (b.dataset.x === "copy") {
+          var esCopy = localStorage.getItem("f123_lang") === "es";
+          if (!b.dataset.origLabel) b.dataset.origLabel = b.textContent;
+          b.textContent = esCopy ? "Copiado ✓" : "Copied ✓";
+          clearTimeout(b._copyTimer);
+          b._copyTimer = setTimeout(function () { b.textContent = b.dataset.origLabel || (esCopy ? "Copiar" : "Copy"); }, 1800);
+        }
+      });
     });
     $("buscar").addEventListener("input", function () { filtrar(this.value); });
     montarPeriodoRapido();
@@ -2042,13 +2081,13 @@
     if(!busqueda||$("periodo-rapido"))return;
     var selector=document.createElement("select");
     selector.id="periodo-rapido";selector.setAttribute("aria-label","Pick dates");
-    [["","—"],["today","Today"],["yesterday","Yesterday"],["7d","7 days"],
+    [["","All dates"],["today","Today"],["yesterday","Yesterday"],["7d","7 days"],
      ["thisMonth","This month"],["lastMonth","Last month"],["custom","Pick dates"]]
       .forEach(function(entry){var option=document.createElement("option");option.value=entry[0];option.textContent=entry[1];selector.appendChild(option);});
     var desde=document.createElement("input"),hasta=document.createElement("input");
     desde.type=hasta.type="date";desde.id="periodo-desde";hasta.id="periodo-hasta";
-    desde.setAttribute("aria-label","Pick dates");
-    hasta.setAttribute("aria-label","Pick dates");
+    desde.setAttribute("aria-label","From date");
+    hasta.setAttribute("aria-label","To date");
     desde.hidden=hasta.hidden=true;
     selector.addEventListener("change",function(){
       desde.hidden=hasta.hidden=selector.value!=="custom";
@@ -2120,6 +2159,11 @@
     var v = VISTAS[vista];
     var agrupador=$("agrupar-por");
     if(agrupador)agrupador.hidden=vista!=="ganancia";
+    var selPer=$("periodo-rapido"), dPer=$("periodo-desde"), hPer=$("periodo-hasta");
+    var usaPeriodo = (vista === "ventas" || vista === "ganancia");
+    if (selPer) selPer.hidden = !usaPeriodo;
+    if (dPer) dPer.hidden = !usaPeriodo || !selPer || selPer.value !== "custom";
+    if (hPer) hPer.hidden = !usaPeriodo || !selPer || selPer.value !== "custom";
     var filas = v.filas();
     var dependencias={productos:['productos'],clientes:['clientes'],ventas:['ventas'],ganancia:['ventas'],reposicion:['productos'],eventos:['ventas'],liquidaciones:['liquidaciones'],perchas:['perchas'],movimientos:['movimientos'],promotoras:['promotoras'],gastos:['gastos'],transferencias:['transferencias'],hechosFinancieros:['hechosFinancieros']};
     var incompleta=(dependencias[vista]||[]).some(function(k){return datos.cobertura&&datos.cobertura[k]===false;});
@@ -2264,7 +2308,7 @@
       else if (tipo === "copy") { tabla.copyToClipboard("all"); }
       else if (tipo === "pdf") pdfDeTabla(f + ".pdf", nombre);
     } catch (e) {
-      $("cierre").innerHTML = "<strong>No se pudo exportar.</strong>Puede que no haya cargado la herramienta de exportación. Recarga la página e inténtalo de nuevo.";
+      $("cierre").innerHTML = "<strong>No se pudo exportar.</strong> Puede que no haya cargado la herramienta de exportación. Recarga la página e inténtalo de nuevo.";
       try { if (window.AMG && window.AMG.Salud) window.AMG.Salud.registrar("export " + tipo + ": " + e.message, "tablero.html", 0); } catch (_) {}
     }
   }
@@ -3456,12 +3500,21 @@
     editorDialog = document.createElement('dialog'); editorDialog.id = 'dashboard-editor';
     editorDialog.setAttribute('aria-labelledby', 'dashboard-editor-title');
     var bar = document.createElement('header'), title = document.createElement('h2'), close = document.createElement('button');
-    title.id = 'dashboard-editor-title'; title.textContent = es ? 'Editar en el dashboard' : 'Edit in dashboard';
+    var tipoEd = (url.hash.match(/^#editar=([^:]+):/) || [])[1] || '';
+    var titulosEd = {
+      venta: es ? 'Editar venta' : 'Edit sale',
+      producto: es ? 'Editar producto' : 'Edit product',
+      comisionpercha: es ? 'Ajustar trato de percha' : 'Adjust shelf deal',
+      comisionproducto: es ? 'Ajustar comisión de producto' : 'Adjust product commission',
+      comisiones: es ? 'Registrar pago' : 'Record payment'
+    };
+    title.id = 'dashboard-editor-title'; title.textContent = titulosEd[tipoEd] || (es ? 'Editar en el dashboard' : 'Edit in dashboard');
     close.id = 'dashboard-editor-close'; close.type = 'button'; close.textContent = es ? 'Volver al dashboard' : 'Back to dashboard';
-    close.addEventListener('click', cerrarEditorDashboard); bar.append(title, close);
+    close.addEventListener('click', cerrarEditorDashboard);
     var frame = document.createElement('iframe'); frame.title = es ? 'Editor de Friendly' : 'Friendly editor';
-    var loading = document.createElement('span'); loading.setAttribute('role', 'status');
-    loading.textContent = es ? 'Cargando editor…' : 'Loading editor…'; bar.appendChild(loading);
+    var loading = document.createElement('span'); loading.setAttribute('role', 'status'); loading.style.marginLeft = 'auto';
+    loading.textContent = es ? 'Cargando editor…' : 'Loading editor…';
+    bar.append(title, loading, close);
     frame.setAttribute('aria-busy', 'true');
     frame.addEventListener('load', function () { loading.hidden = true; frame.removeAttribute('aria-busy'); });
     frame.src = url.href; editorDialog.append(bar, frame); document.body.appendChild(editorDialog);
@@ -3714,6 +3767,7 @@
     if (!autorizado) return;
     repintarVivo();
     if (ws && ws.readyState === 1 && fotoToken) pedirFoto();
+    else if (modoLocal || _sesionLocal) pulso("from this device", "vivo");
     else pulso("local snapshot · no remote device connected", "viejo");
   });
   $("imprimir-tablero").addEventListener("click", function () {
@@ -4320,7 +4374,7 @@
     [/^(\d+) minutes? ago$/, /^hace (\d+) minutos?$/, "$1 minutes ago", "hace $1 minutos"],
     [/^(\d+) hours? ago$/, /^hace (\d+) horas?$/, "$1 hours ago", "hace $1 horas"],
     [/^(\d+) days? ago$/, /^hace (\d+) días?$/, "$1 days ago", "hace $1 días"],
-    [/^connected · no device with the app open since (.+)$/, /^conectado · ningún aparato con la app abierta desde las (.+)$/, "connected · no device with the app open since $1", "conectado · ningún aparato con la app abierta desde las $1"],
+    [/^connected · idle since (.+)$/, /^conectado · sin actividad desde las (.+)$/, "connected · idle since $1", "conectado · sin actividad desde las $1"],
     [/^no connection · last data at (.+)$/, /^sin conexión · último dato a las (.+)$/, "no connection · last data at $1", "sin conexión · último dato a las $1"],
     [/^One device has gone a while without syncing\.$/, /^Un dispositivo lleva rato sin sincronizar\.$/, "One device has gone a while without syncing.", "Un dispositivo lleva rato sin sincronizar."],
     [/^(\d+) devices have gone a while without syncing\.$/, /^(\d+) dispositivos llevan rato sin sincronizar\.$/, "$1 devices have gone a while without syncing.", "$1 dispositivos llevan rato sin sincronizar."],

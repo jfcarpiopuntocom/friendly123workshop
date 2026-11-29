@@ -71,4 +71,49 @@ Este cuaderno registra aprendizajes reales extraídos durante la auditoría, imp
 
 ---
 
-*(Las lecciones de Tanda 3 y la síntesis final se añaden al cerrar Tanda 3.)*
+## Tanda 3 — Dashboard, Contraste, UI 2.0 `320px`, Microcopy Bilingüe, Ayuda y A11y (`#21–#23`, `#26–#33`)
+
+**Verificación real:** `build-app-entry.cjs --check` (`43` `.min.js`) + `build-dashboard-entry.cjs --check` + `tests/tanda3-dashboard-ui-a11y.test.cjs` **PASS en Chromium y WebKit (0 `pageerrors`, 0 desborde horizontal en `320px` `?ui=2`)**.
+
+### Qué nos enseñó esta tanda en vivo
+
+14. **Los diccionarios bilingües esconden trampas para ediciones sin contexto (`#31`).**
+    - En `docs/i18n.js`, `"brand.bilingual": "Truly bilingual"` aparecía idéntico tanto en `DICT.en` (línea 79) como sin traducir en `DICT.es` (línea 1285). Un reemplazo exacto sin línea adyacente tocó *ambos* bloques.
+    - **Fix + lección:** Inspeccionar siempre el conteo de reemplazos (`Made 2 replacements`) y exigir al menos una línea vecina de contexto al editar archivos multi-idioma. Además, nuestro test de Tanda 3 ahora aserta explícitamente **EN y ES por separado** para detectar regresiones cruzadas.
+
+15. **El comentario decía `"BOM para que Excel abra tildes bien"`, pero el código escribía `""` (`#22`).**
+    - En `docs/avanzado-extra.js:3006` alguien había dejado el comentario del BOM UTF-8 mientras concatenaba una cadena vacía (`"" + filas.join("\n")`), y sin escapar comillas `"` en nombres de producto.
+    - **Lección:** Un comentario no prueba un comportamiento. Leer la expresión real reveló que el CSV contable podía corromper acentos en Excel y romper columnas si un producto llevaba comillas (ej. `Taza 12"`). Con `"\uFEFF"` + `replace(/"/g, '""')` + estado `"Generating…"` / `"Downloaded ✓"`, la exportación quedó honesta e íntegra.
+
+16. **La ayuda (`help-ui.js`) envejece silenciosamente cuando la UI evoluciona (`#32`).**
+    - El 25 de octubre la app pasó a **Light-only** (`docs/index.html:158`), pero la guía integrada todavía enseñaba `"The sun/moon button switches light or dark"` en inglés y español, además de conservar `"Record credit (abono)"` donde el botón real ya decía `"Registrar pago"`.
+    - **Lección:** Cada vez que se retira un control o se renombra un CTA, incluir `help-ui.js` e `i18n.js` en el checklist de cierre para no dejar promesas fantasma.
+
+17. **Un solo píxel o atributo iOS cambia toda la percepción de calidad (`#23`, `#28`, `#29`).**
+    - `.cm-bar select` en `14px` forzaba auto-zoom en Safari iOS; subirlo a `16px` + `min-height:44px` elimina ese salto.
+    - En `docs/ui2.css`, `minmax(300px,1fr)` desbordaba pantallas angostas de `320px` con padding; cambiar a `minmax(min(300px,100%),1fr)` + `display:flow-root` en `#gridInventario .caja` dejó **0 px de desborde horizontal** medido en vivo en Chromium y WebKit a `320×640`.
+    - `#eod-msg` todavía cargaba gris `#6b7280`; llevarlo a tinta sólida `#1E293B` devuelve coherencia total con la regla de alto contraste.
+    - **Hallazgo real de WebKit/WinCairo CSSOM:** En el binario Playwright WebKit de Windows, `CSS.supports("overscroll-behavior", "contain")` es `false` y `getComputedStyle` devuelve cadena vacía para `overscroll-behavior`, mientras en Chromium y Safari iOS 16+ aplica `"contain"`. Combinar la verificación estática del CSS minificado con `if (CSS.supports(...))` en runtime evita falsos rojos sin rebajar el contrato en navegadores que sí lo soportan.
+
+18. **Ocultar controles inaplicables y mantener estados serenos genera confianza (`#21`, `#26`, `#27`, `#30`).**
+    - Mostrar `#periodo-rapido` con `"—"` en tablas donde elegir `"Today"` no hacía nada erosionaba confianza; ocultarlo fuera de `ventas`/`ganancia` y renombrar el default a `"All dates"` vuelve la interfaz honesta.
+    - Añadir `"← POS"` en sesiones locales del Dashboard y `"🔒 Lock accounting"` en Avanzado cierra dos fricciones reales del dueño que presta el teléfono al mostrador.
+    - Mantener `"vivo"` en el refresh local del Dashboard y clasificar `pendiente` como `"sync-mid"` en lugar de negro `"sync-off"` elimina falsas alarmas visuales.
+
+---
+
+## Síntesis Estratégica para Promover a Producción (Checklist Ponytail)
+
+| Bloque | Qué promovimos en el workshop | Riesgo de port a `friendly-123` | Prueba automatizada incluida |
+|---|---|---|---|
+| **Tanda 1** (`#1–#8`, `#24`, `#26` canasta) | Cliente heredado, Undo 8s, steppers + total vivo en modal, escáner, PIN con teclado + feedback, estrellas 1-tap, búsqueda con recuperación, botones `44px` | **Muy bajo** (0 cambios a sync/ledger) | `tests/tanda1-counter-ux.test.cjs` (Chromium + WebKit) |
+| **Tanda 2** (`#9–#20`, `#25`) | Resumen vivo de abono, pills `Pay full`, nombre en modal + filtro vacío, parcial primero, validar antes de lock en fiar, autofoco/Enter/Esc en formularios, chips `+1/+5/+10`, gastos por lote con Enter, buscador de percha, 0 `alert()`, orden null-safe, `inputmode`, controles `44px` | **Bajo** (respetando guardas IDB de `plan-pagos-ui.js`) | `tests/tanda2-credit-racks-ux.test.cjs` (Chromium + WebKit) |
+| **Tanda 3** (`#21–#23`, `#26–#33`) | Filtro de fechas honesto + `← POS` + `Lock accounting`, Copy ✓ + CSV BOM `\uFEFF`, Safari 16px/44px, `<dialog>` contextual, sync sin falsas alarmas, contraste `#eod-msg`, `ui2.css` 320px/reduced-motion, 9 pies de tabla, 10 claves i18n, limpieza de ayuda, A11y + scrollspy | **Muy bajo** (requiere correr `build-app-entry.cjs` + `build-dashboard-entry.cjs`) | `tests/tanda3-dashboard-ui-a11y.test.cjs` (Chromium + WebKit) |
+
+### Las 5 reglas de oro que nos deja este taller
+1. **Siempre UX → UI, nunca al revés:** arreglar fricción de flujo (foco, Enter/Esc, Undo, recuperación de 0 resultados, validar antes de bloquear) antes de pulir estética.
+2. **Los minificadores cambian los strings (ej. `✓` → `\u2713`):** los contratos estáticos deben contemplar escapes ASCII de esbuild, pero la verdad final siempre la da el navegador real (Chromium + WebKit).
+3. **Probar en dos motores y en `320px` + `390px` desde el día 1:** WebKit atrapa comportamientos de Safari iOS y `320px` destapa overflows que en escritorio nunca se ven.
+4. **Cero `alert()` nativos y cero botones deshabilitados con totales engañosos:** todo error cabe inline en un `role="status"` y toda CTA deshabilitada debe mantenerse silenciosa y clara.
+5. **Tandas pequeñas + checkpoints pusheados + 0 cambios al motor:** 33 mejoras completas, 3 suites E2E multi-motor y 0 líneas tocadas en Yjs/sync/ledger/respaldos/marca.
+

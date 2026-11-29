@@ -505,6 +505,25 @@ var _avxEsDefer = !!(document.currentScript && document.currentScript.defer);
       }
       lock.style.display = "none";
       cont.style.display = "block";
+      if (!document.getElementById("oc-acct-lock-btn")) {
+        const esL = window.OCI18n && window.OCI18n.getLang && window.OCI18n.getLang() === "es";
+        const bar = document.createElement("div");
+        bar.style.cssText = "display:flex;justify-content:flex-end;margin:0 0 10px;";
+        const bLock = document.createElement("button");
+        bLock.type = "button";
+        bLock.id = "oc-acct-lock-btn";
+        bLock.style.cssText = "min-height:44px;padding:8px 14px;border:2px solid var(--azul-medio,#2c4a68);border-radius:8px;background:#FFFFFF;color:var(--azul-medio,#2c4a68);font-weight:700;font-size:14px;cursor:pointer;touch-action:manipulation;";
+        bLock.textContent = esL ? "🔒 Bloquear contabilidad" : "🔒 Lock accounting";
+        bLock.addEventListener("click", () => {
+          desbloqueadaSesion = false;
+          cont.style.display = "none";
+          lock.style.display = "";
+          const btnOpen = $("oc-acct-open");
+          if (btnOpen) btnOpen.focus();
+        });
+        bar.appendChild(bLock);
+        cont.insertBefore(bar, cont.firstChild);
+      }
       await render();
     });
 
@@ -2672,6 +2691,7 @@ var _avxEsDefer = !!(document.currentScript && document.currentScript.defer);
             b.style.background = a ? (angosto ? "#B35A00" : "var(--azul-suave,#dde5ec)") : "none";
             b.style.color = a ? (angosto ? "#fff" : "var(--azul-medio,#2c4a68)") : "var(--ink-soft,#5d5340)";
             b.style.setProperty("-webkit-text-fill-color", a ? (angosto ? "#fff" : "var(--azul-medio,#2c4a68)") : "var(--ink-soft,#5d5340)");
+            if (a) b.setAttribute("aria-current", "location"); else b.removeAttribute("aria-current");
             if (angosto && a) b.style.borderRadius = "20px";
             else if (angosto) b.style.borderRadius = "";
           });
@@ -2682,6 +2702,16 @@ var _avxEsDefer = !!(document.currentScript && document.currentScript.defer);
           if (el) { try { el.scrollIntoView({ behavior: "smooth", block: "start" }); } catch (_) { el.scrollIntoView(true); } activo(id); try { localStorage.setItem("f123_riel_tab", id); } catch (_) {} }
         });
         try { const last = localStorage.getItem("f123_riel_tab"); if (last && document.getElementById(last)) activo(last); else if (secciones[0]) activo(secciones[0].id); } catch (_) { if (secciones[0]) activo(secciones[0].id); }
+        // Scrollspy pasivo: mantiene el riel sincronizado al hacer scroll manual.
+        let rielSpy = null;
+        if (typeof IntersectionObserver === "function") {
+          rielSpy = new IntersectionObserver((entries) => {
+            if (!vista.classList.contains("activa")) return;
+            const visible = entries.filter((e) => e.isIntersecting && e.target.id).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+            if (visible.length) activo(visible[0].target.id);
+          }, { rootMargin: "-15% 0px -65% 0px", threshold: 0 });
+          secciones.forEach((s) => { const el = document.getElementById(s.id); if (el) rielSpy.observe(el); });
+        }
 
         const obs = new MutationObserver((muts) => {
           muts.forEach((m) => {
@@ -2970,46 +3000,72 @@ var _avxEsDefer = !!(document.currentScript && document.currentScript.defer);
     try { window.addEventListener("oc-lang-change", () => { pintarPinsVisibles(); renderEmpleados().catch(() => {}); }); } catch (_) {}
 
     $("oc-descargar-csv").addEventListener("click", async () => {
-      const u = ubic();
-      const [pl, bal, val] = await Promise.all([
-        fetch(`${API}/reportes/pl?ubicacionId=${u}`).then((r) => r.json()),
-        fetch(`${API}/reportes/balance?ubicacionId=${u}`).then((r) => r.json()),
-        fetch(`${API}/reportes/valorizado?ubicacionId=${u}`).then((r) => r.json()),
-      ]);
-      const fila = (a, b) => `"${a}","${b}"`;
-      const filas = [
-        fila("Accounting report — friendly-123", new Date().toLocaleString(window.OCI18n ? window.OCI18n.locale() : "en-US")),
-        fila("NOTICE", "Input for your accountant. Not a valid tax declaration."),
-        fila("", ""),
-        fila("PROFIT & LOSS (today)", ""),
-        // v359: filas de impuesto solo si el cuaderno lo tiene encendido.
-        ...((pl.impuesto && pl.impuesto.activo) ? [
-          fila("Sales collected (incl. " + pl.impuesto.nombre + ")", money(pl.ingresosConIva)),
-          fila(pl.impuesto.nombre + " collected" + (pl.impuesto.tasa ? " (" + pl.impuesto.tasa + "%)" : "") + " — remitted to tax authority", money(pl.ivaCobrado)),
-          fila("Net revenue (excl. " + pl.impuesto.nombre + ")", money(pl.ingresos)),
-        ] : [fila("Sales collected", money(pl.ingresos))]),
-        fila("Cost of sales", money(pl.costoVentas)),
-        fila("Gross profit", money(pl.utilidadBruta)),
-        fila("Operating expenses", money(pl.gastosOperativos)),
-        fila("Net profit", money(pl.utilidadNeta)),
-        fila("", ""),
-        fila("SIMPLIFIED BALANCE", ""),
-        fila("Estimated daily revenue", money(bal.activos.efectivoEstimado)),
-        fila("Your inventory at cost", money(bal.activos.inventarioValorizado)),
-        ...(bal.memo ? [fila("At sale price (not an asset)", money(bal.memo.inventarioPropioPrecioVenta)), fila("Consignment (belongs to consignors)", money(bal.memo.consignacionPrecioVenta))] : []), // 2026-09-24: nada fuera de vista
-        fila("Total assets", money(bal.activos.total)),
-        fila("", ""),
-        fila("VALUED INVENTORY BY PRODUCT", ""),
-        fila("Product", "Stock,Costo,Venta,Utilidad potencial"),
-        ...val.productos.map((p) => fila(p.nombre, `${p.stockActual},${money(p.valorCosto)},${money(p.valorVenta)},${money(p.utilidadPotencial)}`)),
-      ];
-      const csv = "" + filas.join("\n"); // BOM para que Excel abra tildes bien
-      const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = `reporte-contable-friendly-${new Date().toISOString().slice(0, 10)}.csv`;
-      a.click();
-      URL.revokeObjectURL(a.href);
+      const btnCsv = $("oc-descargar-csv");
+      if (!btnCsv || btnCsv.disabled) return;
+      const esCsv = window.OCI18n && window.OCI18n.getLang && window.OCI18n.getLang() === "es";
+      const origTxt = btnCsv.dataset.origLabel || btnCsv.textContent;
+      btnCsv.dataset.origLabel = origTxt;
+      btnCsv.disabled = true;
+      btnCsv.textContent = esCsv ? "Generando…" : "Generating…";
+      try {
+        const u = ubic();
+        const [pl, bal, val] = await Promise.all([
+          fetch(`${API}/reportes/pl?ubicacionId=${u}`).then((r) => r.json()),
+          fetch(`${API}/reportes/balance?ubicacionId=${u}`).then((r) => r.json()),
+          fetch(`${API}/reportes/valorizado?ubicacionId=${u}`).then((r) => r.json()),
+        ]);
+        const escCsv = (v) => String(v == null ? "" : v).replace(/"/g, '""');
+        const fila = (a, b) => `"${escCsv(a)}","${escCsv(b)}"`;
+        const filas = [
+          fila("Accounting report — friendly-123", new Date().toLocaleString(window.OCI18n ? window.OCI18n.locale() : "en-US")),
+          fila("NOTICE", "Input for your accountant. Not a valid tax declaration."),
+          fila("", ""),
+          fila("PROFIT & LOSS (today)", ""),
+          // v359: filas de impuesto solo si el cuaderno lo tiene encendido.
+          ...((pl.impuesto && pl.impuesto.activo) ? [
+            fila("Sales collected (incl. " + pl.impuesto.nombre + ")", money(pl.ingresosConIva)),
+            fila(pl.impuesto.nombre + " collected" + (pl.impuesto.tasa ? " (" + pl.impuesto.tasa + "%)" : "") + " — remitted to tax authority", money(pl.ivaCobrado)),
+            fila("Net revenue (excl. " + pl.impuesto.nombre + ")", money(pl.ingresos)),
+          ] : [fila("Sales collected", money(pl.ingresos))]),
+          fila("Cost of sales", money(pl.costoVentas)),
+          fila("Gross profit", money(pl.utilidadBruta)),
+          fila("Operating expenses", money(pl.gastosOperativos)),
+          fila("Net profit", money(pl.utilidadNeta)),
+          fila("", ""),
+          fila("SIMPLIFIED BALANCE", ""),
+          fila("Estimated daily revenue", money(bal.activos.efectivoEstimado)),
+          fila("Your inventory at cost", money(bal.activos.inventarioValorizado)),
+          ...(bal.memo ? [fila("At sale price (not an asset)", money(bal.memo.inventarioPropioPrecioVenta)), fila("Consignment (belongs to consignors)", money(bal.memo.consignacionPrecioVenta))] : []), // 2026-09-24: nada fuera de vista
+          fila("Total assets", money(bal.activos.total)),
+          fila("", ""),
+          fila("VALUED INVENTORY BY PRODUCT", ""),
+          fila("Product", "Stock,Costo,Venta,Utilidad potencial"),
+          ...val.productos.map((p) => fila(p.nombre, `${p.stockActual},${money(p.valorCosto)},${money(p.valorVenta)},${money(p.utilidadPotencial)}`)),
+        ];
+        const csv = "\uFEFF" + filas.join("\n"); // BOM UTF-8 real para que Excel abra tildes bien
+        const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = `reporte-contable-friendly-${new Date().toISOString().slice(0, 10)}.csv`;
+        a.click();
+        URL.revokeObjectURL(a.href);
+        btnCsv.textContent = esCsv ? "Descargado ✓" : "Downloaded ✓";
+        setTimeout(() => { if (btnCsv.isConnected) btnCsv.textContent = origTxt; }, 1800);
+      } catch (err) {
+        console.error("[oc-descargar-csv]", err);
+        btnCsv.textContent = origTxt;
+        let msgCsv = document.getElementById("oc-csv-msg");
+        if (!msgCsv && btnCsv.parentNode) {
+          msgCsv = document.createElement("p");
+          msgCsv.id = "oc-csv-msg";
+          msgCsv.setAttribute("role", "status");
+          msgCsv.style.cssText = "font-size:13px;font-weight:700;color:var(--rojo-ink,#a3392a);margin:6px 0 0;";
+          btnCsv.parentNode.insertBefore(msgCsv, btnCsv.nextSibling);
+        }
+        if (msgCsv) msgCsv.textContent = esCsv ? "No se pudo generar el CSV. Inténtalo de nuevo." : "Could not generate the CSV. Try again.";
+      } finally {
+        btnCsv.disabled = false;
+      }
     });
 
     // El respaldo incluye TANTO los datos del negocio (server/mock, vía
@@ -3558,7 +3614,7 @@ var _avxEsDefer = !!(document.currentScript && document.currentScript.defer);
       <div style="margin-bottom:16px;">
         <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px;">
           <strong>${escHtml(f.ubicacion)}</strong>
-          <span style="color:var(--ink-soft);">${fmtVentas(f.ventasBrutas)} sold · ${f.cumplimientoMeta ?? 0}% of target</span>
+          <span style="color:var(--ink-soft);">${fmtVentas(f.ventasBrutas)} sold · ${f.cumplimientoMeta == null ? ((window.OCI18n && window.OCI18n.getLang && window.OCI18n.getLang() === "es") ? "Sin meta" : "No target set") : f.cumplimientoMeta + "% of target"}</span>
         </div>
         <div style="background:var(--sim-azul-bg,#D4ECF5);border-radius:6px;overflow:hidden;height:22px;position:relative;">
           <div style="background:${(f.cumplimientoMeta || 0) >= 100 ? "var(--sim-verde,#00C87A)" : "var(--sim-azul,#5294AC)"};height:100%;width:${anchoMeta}%;transition:width .3s;"></div>
