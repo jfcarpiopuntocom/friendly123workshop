@@ -33,7 +33,12 @@ const MIME = {
 
 const srv = http.createServer((req, res) => {
   const clean = (req.url || "/").split("?")[0];
-  let rel = clean === "/" ? "index.html" : clean.replace(/^\/+/, "");
+  if (clean === "/") {
+    res.writeHead(302, { Location: "/ux-ui-33.html", "Cache-Control": "no-store" });
+    res.end();
+    return;
+  }
+  let rel = clean.replace(/^\/+/, "");
   try { rel = decodeURIComponent(rel); } catch (_) { res.writeHead(400); res.end("bad request"); return; }
   const fp = path.resolve(DOCS_DIR, rel);
   if (!fp.startsWith(DOCS_DIR + path.sep) && fp !== DOCS_DIR) {
@@ -57,13 +62,13 @@ const srv = http.createServer((req, res) => {
 
 srv.listen(PORT, HOST, () => {
   console.log(`friendly-123 UX-UI-33 air-gapped sandbox ready:`);
-  console.log(`  App:         http://127.0.0.1:${PORT}/index.html`);
-  console.log(`  Dashboard:   http://127.0.0.1:${PORT}/dashboard.html`);
+  console.log(`  App:         http://127.0.0.1:${PORT}/ux-ui-33.html`);
+  console.log(`  Dashboard:   http://127.0.0.1:${PORT}/dashboard-ux-ui-33.html`);
   if (allowLan) {
     const ifaces = os.networkInterfaces();
     Object.values(ifaces).flat().forEach((info) => {
       if (info && info.family === "IPv4" && !info.internal) {
-        console.log(`  LAN (phone): http://${info.address}:${PORT}/index.html`);
+        console.log(`  LAN (phone): http://${info.address}:${PORT}/ux-ui-33.html`);
       }
     });
   }

@@ -1516,7 +1516,7 @@
           if (!posLink) {
             posLink = document.createElement("a");
             posLink.id = "volver-pos";
-            posLink.href = "./index.html";
+            posLink.href = /ux-ui-33\.html$/i.test(location.pathname) ? "./ux-ui-33.html" : "./index.html";
             posLink.style.cssText = "background:#fff;border:2px solid var(--hairline);border-radius:10px;min-height:44px;padding:8px 12px;font:700 14px var(--font-body);display:inline-flex;align-items:center;text-decoration:none;touch-action:manipulation;";
             toolsBox.insertBefore(posLink, toolsBox.firstChild);
           }

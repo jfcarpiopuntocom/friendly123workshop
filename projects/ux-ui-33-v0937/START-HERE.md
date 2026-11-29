@@ -13,7 +13,7 @@
 ```powershell
 node scripts/serve-sandbox.cjs
 ```
-Abre `http://127.0.0.1:4133/index.html` y `http://127.0.0.1:4133/dashboard.html` (`class="ui2"` viene fijo en `index.html`, sin query string ni switcher). El servidor aplica `Content-Security-Policy: connect-src 'self' data: blob:`, bloqueando a nivel navegador cualquier salida hacia relays, Firebase, Supabase o Workers de licencia. Así puedes probar en modo demo (PIN `456`) o importar un respaldo `.json` real en **Avanzado → Importar respaldo** (solo en tu navegador local, sin tocar producción ni GitHub).
+Abre `http://127.0.0.1:4133/ux-ui-33.html` y `http://127.0.0.1:4133/dashboard-ux-ui-33.html` (archivos HTML propios e inequívocos de esta versión; `/` redirige a `/ux-ui-33.html`). El servidor aplica `Content-Security-Policy: connect-src 'self' data: blob:`, bloqueando a nivel navegador cualquier salida hacia relays, Firebase, Supabase o Workers de licencia. Así puedes probar en modo demo (PIN `456`) o importar un respaldo `.json` real en **Avanzado → Importar respaldo** (solo en tu navegador local, sin tocar producción ni GitHub).
 
 ## Cómo correr las suites automatizadas
 ```powershell
