@@ -73,8 +73,7 @@ index 09c69c0..5557bd9 100644
          var id = el.id.replace("cartera-", "");
          var e = mapa[id] || { hayPlan: false };
 -        var mostrar = cual === "todos" ||
-+        var mostrar = cual === "todos" || !to
-dos ||
++        var mostrar = cual === "todos" || !todos ||
            (cual === "conplan" && e.hayPlan) ||
            (cual === "atrasados" && e.hayPlan && e.estado === "atrasado");
          // Se oculta la TARJETA entera, no solo el chip: filtrar a medias es peor
@@ -151,8 +150,7 @@ index 0000000..cf49526
 +        };
 +      },lang);
 +      const docs=process.env.PAYMENT_FILTER_DOCS||path.resolve(__dirname,'../docs');
-+      await page.addScriptTag({path:p
-ath.join(docs,'plan-pagos-ui.min.js')});
++      await page.addScriptTag({path:path.join(docs,'plan-pagos-ui.min.js')});
 +      await page.evaluate(()=>AMG.PlanPagosUI.montar());
 +      const behind=page.locator('#pp-filtro [data-f="atrasados"]');
 +      const all=page.locator('#pp-filtro [data-f="todos"]');
