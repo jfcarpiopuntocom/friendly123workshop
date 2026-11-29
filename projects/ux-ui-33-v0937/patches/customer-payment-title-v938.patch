@@ -41,4 +41,3 @@ index f75d51a..e187492 100644
     await page.locator('#pp-ab-monto').fill('15');await page.locator('#pp-ab-ok').click();
     await page.waitForFunction(()=>typeof window.__releasePayment==='function');
     await new Promise(r=>setTimeout(r,1200));
-
