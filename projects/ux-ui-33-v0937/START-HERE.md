@@ -9,7 +9,13 @@
 2. **Tanda 2 — Fiado, Perchas, Gastos y Teclados (`#9`–`#20`, `#25`):** `modalAbonar` en vivo + chips 1-toque + nombre + empty state, prioridad `parcial`, `modalFiar` validar-antes-de-bloquear + Enter, autofoco/Enter en alta producto, chips `+1/+5/+10` stock, gastos Enter continuo, filtro/bajo-stock perchas, cero `alert()` + lock transferencias, orden null-safe + `sessionStorage`, `inputmode`/`enterkeyhint`, targets 44px en Perchas/Modales/Lang.
 3. **Tanda 3 — Dashboard, `ui2.css`, Sync Pill, Microcopy EN/ES y A11y (`#21`–`#23`, `#26`–`#33`):** ocultar filtro de fechas inactivo + `← POS` + `Lock accounting`, CSV BOM `\uFEFF` + escape + `Copied ✓`, `.cm-bar select` 16px/44px, contador canasta + título contextual editor, pastilla sync `sync-mid` + sin parpadeo local, contraste `#eod-msg` + `88dvh`/`overscroll-behavior`, `ui2.css` 320px + `reduced-motion`, pies de tabla `</strong>` + recencia EN/ES, microcopy `i18n.js` + `"No target set"`, limpieza `help-ui.js`, A11y semántica + scrollspy Avanzado.
 
-## Cómo probar localmente
+## Cómo probarlo en vivo en tu navegador (Sandbox air-gapped)
+```powershell
+node scripts/serve-sandbox.cjs
+```
+Abre `http://127.0.0.1:4133/index.html` (o `?ui=2` / `dashboard.html`). El servidor aplica `Content-Security-Policy: connect-src 'self' data: blob:`, bloqueando a nivel navegador cualquier salida hacia relays, Firebase, Supabase o Workers de licencia. Así puedes probar en modo demo (PIN `456`) o importar un respaldo `.json` real en **Avanzado → Importar respaldo** (solo en tu navegador local, sin tocar producción ni GitHub).
+
+## Cómo correr las suites automatizadas
 ```powershell
 $env:NODE_PATH = "D:\work\friendly-123-v937\node_modules"
 $env:PLAYWRIGHT_BROWSERS_PATH = "$env:LOCALAPPDATA\ms-playwright"
