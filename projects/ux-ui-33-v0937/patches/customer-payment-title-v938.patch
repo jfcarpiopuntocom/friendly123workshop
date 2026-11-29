@@ -1,0 +1,44 @@
+diff --git a/docs/plan-pagos-ui.js b/docs/plan-pagos-ui.js
+index 40faadc..09c69c0 100644
+--- a/docs/plan-pagos-ui.js
++++ b/docs/plan-pagos-ui.js
+@@ -547,9 +547,11 @@
+     var m = document.createElement("div");
+     m.className = "pp-modal";
+     m.id = "pp-modal-abono";
++    var es = global.OCI18n && String(global.OCI18n.locale()).startsWith('es');
++    var tituloAbono = (es ? "Registrar abono" : "Record a payment") + (nombre ? " — " + esc(nombre) : "");
+     m.innerHTML =
+       '<div class="pp-caja">' +
+-        '<h3>Record a payment</h3>' +
++        '<h3>' + tituloAbono + '</h3>' +
+         '<p class="pp-resumen" id="pp-ab-ctx">Loading...</p>' +
+         '<div class="pp-fg"><label for="pp-ab-monto">Payment amount</label>' +
+           '<input id="pp-ab-monto" type="number" inputmode="decimal" min="0.01" step="any">' +
+@@ -565,7 +567,6 @@
+       '</div>';
+     document.body.appendChild(m);
+     var q = function (id) { return m.querySelector("#" + id); };
+-    var es = global.OCI18n && String(global.OCI18n.locale()).startsWith('es');
+     q("pp-ab-partial-hint").textContent = es ? "Puedes abonar una parte, por ejemplo $10 de $35." : "You can pay part of the balance, e.g. $10 of $35.";
+     var montoEditadoPorOperador = false;
+     q("pp-ab-monto").addEventListener("input", function () { montoEditadoPorOperador = true; });
+diff --git a/test/customer-payment-browser.test.js b/test/customer-payment-browser.test.js
+index f75d51a..e187492 100644
+--- a/test/customer-payment-browser.test.js
++++ b/test/customer-payment-browser.test.js
+@@ -25,8 +25,12 @@ for(const [name,engine] of [['Chromium',chromium],['WebKit',webkit]])for(const l
+      }
+      return result;
+     };
+-    abonarCliente(c.id,'Synthetic payment fixture');return c.id;
++    abonarCliente(c.id,'Synthetic <em>payment</em> & fixture');return c.id;
+    },lang);
++   const title=page.locator('#pp-modal-abono h3');
++   const prefix=lang==='es'?'Registrar abono':'Record a payment';
++   assert.equal(await title.textContent(),prefix+' — Synthetic <em>payment</em> & fixture');
++   assert.equal(await title.locator('em').count(),0,'the customer name is text');
+    await page.locator('#pp-ab-monto').fill('15');await page.locator('#pp-ab-ok').click();
+    await page.waitForFunction(()=>typeof window.__releasePayment==='function');
+    await new Promise(r=>setTimeout(r,1200));
+
