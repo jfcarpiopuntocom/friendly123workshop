@@ -1,0 +1,29 @@
+diff --git a/src/app/app-inline-01.js b/src/app/app-inline-01.js
+--- a/src/app/app-inline-01.js
++++ b/src/app/app-inline-01.js
+@@ -324,5 +324,5 @@
+          El modal hace el refresh (gridVender/cierre) al confirmar. */
+       const _pv = (window._productosVenderCache || []).find(x => x.id === b.dataset.venderTile);
+-      abrirPanelVentaInfo(b.dataset.venderTile, !!(_pv && _pv.tipoProducto === "ticket"));
++      abrirPanelVentaInfo(b.dataset.venderTile, !!(_pv && _pv.tipoProducto === "ticket"), document.getElementById("ventaCliente")?.value);
+     });
+   }
+@@ -4928,5 +4928,5 @@
+    los helpers propios de friendly (pintarFicha/mostrarToastAnular/cargarGridVender). */
+ let _ventaInfoProductoCache = null;
+-async function abrirPanelVentaInfo(id, esTicket){
++async function abrirPanelVentaInfo(id, esTicket, clienteElegido = ""){
+   let p, clientes = [];
+   try { p = await (await fetch(`${API}/productos/${id}`)).json(); }
+@@ -5256,5 +5256,10 @@
+   };
+   selCli.addEventListener("change", avisarCredito);
+-  avisarCredito();
++  if (clienteElegido && Array.from(selCli.options).some(o => o.value === clienteElegido)) {
++    selCli.value = clienteElegido;
++    selCli.dispatchEvent(new Event("change", { bubbles: true }));
++  } else {
++    avisarCredito();
++  }
+   /* v361: impuesto de ESTA venta, con la configuración del cuaderno. Solo
+      informa; el cálculo que se guarda lo hace el backend al confirmar. */
