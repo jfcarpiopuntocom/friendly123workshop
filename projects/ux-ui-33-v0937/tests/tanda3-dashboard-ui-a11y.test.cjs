@@ -70,13 +70,13 @@ function verifyStaticContracts() {
 async function runForEngine(name, engine, base) {
   const browser = await engine.launch();
   try {
-    // Part A: App on 320px narrow viewport with ?ui=2 (#27, #28, #29, #31, #32, #33)
+    // Part A: App on 320px narrow viewport (html.ui2 is permanently set in index.html)
     const ctx = await browser.newContext({ viewport: { width: 320, height: 640 } });
     const page = await ctx.newPage();
     const pageErrors = [];
     page.on("pageerror", (e) => pageErrors.push(e.message));
 
-    await page.goto(`${base}/index.html?ui=2`, { waitUntil: "domcontentloaded" });
+    await page.goto(`${base}/index.html`, { waitUntil: "domcontentloaded" });
     await page.waitForSelector("#oc-gate #oc-pad button[data-d]", { timeout: 15000 });
     await page.keyboard.press("4");
     await page.keyboard.press("5");

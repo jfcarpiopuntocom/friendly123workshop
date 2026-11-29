@@ -73,7 +73,7 @@ Este cuaderno registra aprendizajes reales extraídos durante la auditoría, imp
 
 ## Tanda 3 — Dashboard, Contraste, UI 2.0 `320px`, Microcopy Bilingüe, Ayuda y A11y (`#21–#23`, `#26–#33`)
 
-**Verificación real:** `build-app-entry.cjs --check` (`43` `.min.js`) + `build-dashboard-entry.cjs --check` + `tests/tanda3-dashboard-ui-a11y.test.cjs` **PASS en Chromium y WebKit (0 `pageerrors`, 0 desborde horizontal en `320px` `?ui=2`)**.
+**Verificación real:** `build-app-entry.cjs --check` (`43` `.min.js`) + `build-dashboard-entry.cjs --check` + `tests/tanda3-dashboard-ui-a11y.test.cjs` **PASS en Chromium y WebKit (0 `pageerrors`, 0 desborde horizontal en `320px`)**.
 
 ### Qué nos enseñó esta tanda en vivo
 
@@ -92,6 +92,7 @@ Este cuaderno registra aprendizajes reales extraídos durante la auditoría, imp
 17. **Un solo píxel o atributo iOS cambia toda la percepción de calidad (`#23`, `#28`, `#29`).**
     - `.cm-bar select` en `14px` forzaba auto-zoom en Safari iOS; subirlo a `16px` + `min-height:44px` elimina ese salto.
     - En `docs/ui2.css`, `minmax(300px,1fr)` desbordaba pantallas angostas de `320px` con padding; cambiar a `minmax(min(300px,100%),1fr)` + `display:flow-root` en `#gridInventario .caja` dejó **0 px de desborde horizontal** medido en vivo en Chromium y WebKit a `320×640`.
+    - **Lección dura sobre comentarios obsoletos (`docs/ui2.css:4-6` vs `docs/index.html:2,106`):** `ui2.css` aún decía `?ui=2 / ?ui=1` en su encabezado, pero `index.html` ya fija `<html lang="en" class="ui2">` permanentemente sin switcher. Usar `?ui=2` en URLs de demo o tests fue un error directo por confiar en un comentario viejo en vez de leer el `<html class="ui2">` real. Corregido en script, docs y tests.
     - `#eod-msg` todavía cargaba gris `#6b7280`; llevarlo a tinta sólida `#1E293B` devuelve coherencia total con la regla de alto contraste.
     - **Hallazgo real de WebKit/WinCairo CSSOM:** En el binario Playwright WebKit de Windows, `CSS.supports("overscroll-behavior", "contain")` es `false` y `getComputedStyle` devuelve cadena vacía para `overscroll-behavior`, mientras en Chromium y Safari iOS 16+ aplica `"contain"`. Combinar la verificación estática del CSS minificado con `if (CSS.supports(...))` en runtime evita falsos rojos sin rebajar el contrato en navegadores que sí lo soportan.
 

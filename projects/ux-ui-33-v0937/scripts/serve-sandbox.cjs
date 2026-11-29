@@ -57,16 +57,15 @@ const srv = http.createServer((req, res) => {
 
 srv.listen(PORT, HOST, () => {
   console.log(`friendly-123 UX-UI-33 air-gapped sandbox ready:`);
-  console.log(`  App (classic): http://127.0.0.1:${PORT}/index.html`);
-  console.log(`  App (UI 2.0):  http://127.0.0.1:${PORT}/index.html?ui=2`);
-  console.log(`  Dashboard:     http://127.0.0.1:${PORT}/dashboard.html`);
+  console.log(`  App:         http://127.0.0.1:${PORT}/index.html`);
+  console.log(`  Dashboard:   http://127.0.0.1:${PORT}/dashboard.html`);
   if (allowLan) {
     const ifaces = os.networkInterfaces();
     Object.values(ifaces).flat().forEach((info) => {
       if (info && info.family === "IPv4" && !info.internal) {
-        console.log(`  LAN (phone):   http://${info.address}:${PORT}/index.html?ui=2`);
+        console.log(`  LAN (phone): http://${info.address}:${PORT}/index.html`);
       }
     });
   }
-  console.log(`  Air-gap CSP:   connect-src 'self' data: blob: (zero sync/worker traffic)`);
+  console.log(`  Air-gap CSP: connect-src 'self' data: blob: (zero sync/worker traffic)`);
 });
