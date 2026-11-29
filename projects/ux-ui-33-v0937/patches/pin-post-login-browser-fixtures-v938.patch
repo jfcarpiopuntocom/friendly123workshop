@@ -1,0 +1,37 @@
+diff --git a/test/dashboard-embed.test.js b/test/dashboard-embed.test.js
+index e3a0eb2..91647c5 100644
+--- a/test/dashboard-embed.test.js
++++ b/test/dashboard-embed.test.js
+@@ -32,4 +32,8 @@ for(const [name,engine] of [['Chromium',chromium],['WebKit',webkit]]) test(`dash
+   assert.match(embedded.url(),/editar=comisionproducto:/,'route survives while waiting for native PIN');
++  const beforeWrongPin=await frame.locator('#oc-msg').textContent();
+   for(const digit of ['9','9','9'])await frame.locator('#oc-pad').getByRole('button',{name:digit,exact:true}).click();
+-  await embedded.waitForFunction(()=>document.getElementById('oc-msg').textContent.length>0);
++  await embedded.waitForFunction(previous=>{
++   const pad=document.getElementById('oc-pad'),message=document.getElementById('oc-msg').textContent;
++   return pad.getAttribute('aria-busy')!=='true'&&message.trim()&&message!==previous;
++  },beforeWrongPin);
+   assert.equal(await embedded.evaluate(()=>OCAuth.rolActual()),null,'the embed does not bypass PIN authorization');
+diff --git a/test/tab-session-handoff.test.js b/test/tab-session-handoff.test.js
+index e28d5f8..f7096d8 100644
+--- a/test/tab-session-handoff.test.js
++++ b/test/tab-session-handoff.test.js
+@@ -180,3 +180,17 @@ for(const [name,engine] of [['Chromium',chromium],['WebKit',webkit]]){
+    const ctx=await context(web),{page:first,ids}=await seed(ctx),second=await ctx.newPage();await second.goto(ORIGIN+'/index.html',{waitUntil:'load'});
+-   for(const page of [first,second])await page.evaluate(()=>{window.OCAuth=Object.assign({},OCAuth,{rolActual:()=> 'dueno'});document.getElementById('oc-gate').style.display='none';});
++   for(const page of [first,second]){
++    await page.evaluate(()=>{
++     window.OCAuth=Object.assign({},OCAuth,{rolActual:()=> 'dueno'});
++     document.getElementById('oc-gate').style.display='none';
++     window.dispatchEvent(new CustomEvent('oc-login',{detail:{rol:'dueno',demo:false}}));
++    });
++    await page.waitForFunction(()=>window.__ocPostPinListo===true&&typeof window.cargarInventario==='function');
++    if(await page.locator('#am-welcome.abierto').isVisible()) await page.locator('#am-welcome-ok').click();
++    const reminder=page.locator('#am-welcome-reminder');
++    if(await reminder.isVisible()){
++     await page.locator('#am-rec-check').check();
++     await page.locator('#am-rec-continuar').click();
++     await reminder.waitFor({state:'hidden'});
++    }
++   }
+    await second.locator('button[data-vista="inventario"]').click();await second.waitForFunction(()=>document.getElementById('gridInventario').textContent.includes('Synthetic immediate product'));
