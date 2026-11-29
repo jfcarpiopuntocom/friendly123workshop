@@ -47,4 +47,28 @@ Este cuaderno registra aprendizajes reales extraídos durante la auditoría, imp
 
 ---
 
-*(Las lecciones de Tanda 2 y Tanda 3 se añaden al finalizar y verificar cada tanda.)*
+## Tanda 2 — Fiados, Abonos, Perchas, Gastos, Formularios y Áreas Táctiles (`#9–#20`, `#25`)
+
+**Verificación real:** `build-app-entry.cjs --check` (`43` `.min.js`) + `tests/tanda2-credit-racks-ux.test.cjs` **PASS en Chromium y WebKit (0 `pageerrors`, 0 `alert()` nativos)**.
+
+### Qué nos enseñó esta tanda en vivo
+
+9. **Validar ANTES de bloquear un botón ahorra frustración innecesaria al cajero (`#13`).**
+   - En `modalFiar`, `btn.disabled = true` con `setTimeout(..., 1000)` corría *antes* de validar `monto`/`nCuotas`/`fechaPlan`. Un typo obligaba a esperar un segundo entero frente al cliente. Mover el candado anti-doble-envío *después* de la validación síncrona (y devolver el foco al campo inválido) da respuesta instantánea sin perder la protección contra doble fiado.
+
+10. **En cobro de cartera, el resumen vivo (`Elegido vs Abonas`) previene rechazos antes de pulsar guardar (`#9`, `#10`, `#12`).**
+    - Mostrar en tiempo real si el abono coincide exactamente, deja saldo pendiente o excede los consumos elegidos —junto con pastillas `44px` de 1 toque (`Pay full`, `Bring current` / `1 installment`) y poner consumos `parcial` primero en la proyección de solo lectura— convierte un flujo propenso a cálculo mental en 2 toques sin tocar una sola línea del ledger ni de las referencias durables en IDB.
+    - **Lección de contrato (Ponytail):** Al tocar `plan-pagos-ui.js`, conservar intactas las guardas de durabilidad (`leerReferenciaDurable(clienteId, "allocation")` de 2 argumentos y `guardarReferenciaPagoDurable` de 6 argumentos con `observacionAsignacion`). Nunca mezclar mejoras UX con cambios de persistencia financiera.
+
+11. **Los `alert()` nativos en iOS PWA rompen la inmersión y esconden la falta de candado anti doble-envío (`#18`).**
+    - Al reemplazar los `alert()` de renombrar percha y transferencias por mensajes inline (`#vp-g-msg`, `#vp-transf-msg`) vimos que ninguno de los 3 botones de transferencia tenía `btn.disabled = true` durante el `POST`. Con red lenta, dos toques rápidos podían intentar aprobar dos veces. El micro-fix de UX destapó y cerró un riesgo operativo real.
+
+12. **Reutilizar un modal persistente exige `onclick = ...` (no `addEventListener` acumulado) y limpieza de `keydown` (`#15`).**
+    - Al añadir atajos `Enter`/`Esc` a `pedirMotivoAjuste()` detectamos que el modal `#oc-motivo-modal` se reutiliza entre aperturas, pero antes usaba `modal.addEventListener("click", ...)` sin removerlo (apilando listeners con cada uso). Pasarlo a `modal.onclick = ...` y limpiar `keydown` dentro de `cerrar()` dejó el ciclo de vida hermético.
+
+13. **Los valores `null` en ordenamientos numéricos nunca deben caer en `localeCompare` (`#19`).**
+    - En Perchas, las ubicaciones sin meta (`cumplimiento: null`) se mezclaban alfabéticamente con números reales al ordenar por `% meta`. Empujar `null`/`undefined` siempre al final y guardar `_ordenPercha` en `sessionStorage` entrega orden predecible y estable durante toda la jornada.
+
+---
+
+*(Las lecciones de Tanda 3 y la síntesis final se añaden al cerrar Tanda 3.)*

@@ -791,6 +791,8 @@
         return m.tipo === "cargo" && (m.estado === "pendiente" || m.estado === "parcial");
       }).map(function (m) {
         return { cargoKey: m.cargoKey, motivo: m.motivo, fecha: m.fecha, monto: m.monto, pendiente: m.pendiente, estado: m.estado };
+      }).sort(function (a, b) {
+        return (a.estado === "parcial" ? 0 : 1) - (b.estado === "parcial" ? 0 : 1);
       }),
       puedeExportar: !esEmpleado,
       puedeVerListaGlobal: !esEmpleado

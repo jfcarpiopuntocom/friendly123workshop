@@ -3541,6 +3541,11 @@ function pedirCantidadStock(){
         <strong id="oc-cant-tit" style="display:block;font-size:18px;margin-bottom:12px;">${t("inv.qtyTitle")}</strong>
         <label style="display:block;font-size:15px;font-weight:700;margin-bottom:6px;" for="oc-cant-n">${t("inv.qtyLabel")}</label>
         <input id="oc-cant-n" type="number" inputmode="numeric" step="1" style="display:block;width:100%;padding:12px;border:2px solid #152840;border-radius:8px;font-size:18px;box-sizing:border-box;color:#152840;background:#FFFFFF;">
+        <div style="display:flex;gap:8px;margin-top:10px;">
+          <button type="button" data-cant-preset="1" style="flex:1;min-height:44px;border:2px solid #152840;border-radius:8px;background:#F4F8FB;color:#152840;font-size:15px;font-weight:700;cursor:pointer;touch-action:manipulation;">+1</button>
+          <button type="button" data-cant-preset="5" style="flex:1;min-height:44px;border:2px solid #152840;border-radius:8px;background:#F4F8FB;color:#152840;font-size:15px;font-weight:700;cursor:pointer;touch-action:manipulation;">+5</button>
+          <button type="button" data-cant-preset="10" style="flex:1;min-height:44px;border:2px solid #152840;border-radius:8px;background:#F4F8FB;color:#152840;font-size:15px;font-weight:700;cursor:pointer;touch-action:manipulation;">+10</button>
+        </div>
         <div data-cant-err role="alert" style="display:none;margin-top:8px;color:#7C1024;font-weight:700;font-size:14px;"></div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;">
           <button data-cant-sumar style="flex:1;min-height:44px;padding:10px 14px;border:2px solid #152840;border-radius:8px;background:#FFFFFF;color:#152840;font-size:15px;font-weight:700;cursor:pointer;">${t("inv.qtyAdd")}</button>
@@ -3559,7 +3564,13 @@ function pedirCantidadStock(){
     ajustarViewport();
     if (viewport) { viewport.addEventListener("resize", ajustarViewport); viewport.addEventListener("scroll", ajustarViewport); }
     setTimeout(() => { try { input.focus(); } catch (_) {} }, 0);
+    const onKey = (ev) => {
+      if (ev.key === "Escape") { ev.preventDefault(); cerrar(null); }
+      else if (ev.key === "Enter" && document.activeElement === input) { ev.preventDefault(); leer("sumar"); }
+    };
+    document.addEventListener("keydown", onKey, true);
     const cerrar = (val) => {
+      document.removeEventListener("keydown", onKey, true);
       if (viewport) { viewport.removeEventListener("resize", ajustarViewport); viewport.removeEventListener("scroll", ajustarViewport); }
       modal.style.display = "none"; resolve(val);
     };
@@ -3569,6 +3580,9 @@ function pedirCantidadStock(){
       if (!valido) { err.textContent = modo === "fijar" ? t("inv.qtyInvalidSet") : t("inv.qtyInvalidAdd"); err.style.display = "block"; return; }
       cerrar({ modo, n });
     };
+    modal.querySelectorAll("[data-cant-preset]").forEach((b) => {
+      b.onclick = () => { input.value = b.dataset.cantPreset; leer("sumar"); };
+    });
     modal.querySelector("[data-cant-sumar]").onclick = () => leer("sumar");
     modal.querySelector("[data-cant-fijar]").onclick = () => leer("fijar");
     modal.querySelector("[data-cant-cancel]").onclick = () => cerrar(null);
@@ -3603,14 +3617,20 @@ function pedirMotivoAjuste(delta){
         </div>
       </div>`;
     modal.style.display = "flex";
-    const cerrar = (val) => { modal.style.display = "none"; resolve(val); };
+    const onMotKey = (ev) => { if (ev.key === "Escape") { ev.preventDefault(); cerrar(null); } };
+    document.addEventListener("keydown", onMotKey, true);
+    const cerrar = (val) => { document.removeEventListener("keydown", onMotKey, true); modal.style.display = "none"; resolve(val); };
     modal.querySelectorAll("[data-mot]").forEach(b => b.addEventListener("click", () => cerrar(b.dataset.mot)));
     modal.querySelector("[data-mot-cancel]").addEventListener("click", () => cerrar(null));
-    modal.addEventListener("click", (e) => { if (e.target === modal) cerrar(null); });
+    modal.onclick = (e) => { if (e.target === modal) cerrar(null); };
     const otroWrap = modal.querySelector("[data-mot-otrowrap]");
+    const otroTxt = modal.querySelector("[data-mot-otrotxt]");
+    if (otroTxt) otroTxt.addEventListener("keydown", (ev) => {
+      if (ev.key === "Enter") { ev.preventDefault(); modal.querySelector("[data-mot-otrook]").click(); }
+    });
     modal.querySelector("[data-mot-otro]").addEventListener("click", () => {
       otroWrap.style.display = "block";
-      const t = modal.querySelector("[data-mot-otrotxt]"); if (t) setTimeout(() => t.focus(), 60);
+      if (otroTxt) setTimeout(() => otroTxt.focus(), 60);
     });
     modal.querySelector("[data-mot-otrook]").addEventListener("click", () => {
       const t = modal.querySelector("[data-mot-otrotxt]");
@@ -4336,6 +4356,29 @@ function mostrarFormNuevoProducto(codigoEscaneado){
       if (_c) window.OCBorradores.enganchar(_c.closest(".ficha-producto"), "alta-producto", { msgId: "np-msg" });
     }
   } catch (_) {}
+  _cablearFormProducto(contenedor, 'button[onclick^="crearProductoNuevo"]', codigoEscaneado ? "#np-nombre" : "#np-barcode");
+}
+
+function _cablearFormProducto(scope, btnSel, focusSel) {
+  if (!scope) return;
+  const f = scope.querySelector(focusSel);
+  if (f) setTimeout(() => { try { f.focus(); } catch (_) {} }, 20);
+  const form = scope.querySelector(".ficha-producto");
+  if (!form) return;
+  form.addEventListener("keydown", (ev) => {
+    if (ev.key === "Enter" && ev.target && ev.target.tagName === "INPUT" && ev.target.type !== "file" && ev.target.type !== "checkbox") {
+      ev.preventDefault();
+      const btn = form.querySelector(btnSel);
+      if (btn && !btn.disabled) btn.click();
+    } else if (ev.key === "Escape") {
+      const m = document.getElementById("modalFicha");
+      if (m && m.classList.contains("activo")) {
+        ev.preventDefault();
+        const x = document.getElementById("cerrarModalFicha");
+        if (x) x.click(); else m.classList.remove("activo");
+      }
+    }
+  });
 }
 
 /* (JFC 2026-10-28) Anti doble toque: un solo alta a la vez y boton deshabilitado durante todo el flujo async
@@ -4533,6 +4576,7 @@ async function mostrarFormEditarProducto(id){
   });
   /* Comisionista (JFC 2026-08-27): poblar el dropdown y preseleccionar el del producto. */
   poblarSelectComisionistas("ed-comisionista", p.comisionistaId || null);
+  _cablearFormProducto(contenedor, 'button[onclick^="guardarEdicionProducto"]', "#ed-nombre");
 }
 
 // Redimensiona la foto en el navegador (lado mayor 320px, JPEG 82%) a dataURL.
@@ -4768,6 +4812,7 @@ async function abrirAltaProducto(){
     }
   } catch (_) {}
   modal.classList.add("activo");
+  _cablearFormProducto(body, 'button[onclick^="crearProductoNuevo"]', "#np-barcode");
 }
 
 document.getElementById("btnEscanear").addEventListener("click", ejecutarEscaneo);
@@ -6645,8 +6690,8 @@ async function registrarGasto(){
   const msg = document.getElementById("gastoMsg");
   const concepto = (conceptoEl.value || "").trim();
   const monto = Number(montoEl.value);
-  if (!concepto) { msg.style.color = "var(--rojo-ink,#a3392a)"; msg.textContent = "Enter a description for the expense."; return; }
-  if (!Number.isFinite(monto) || monto <= 0) { msg.style.color = "var(--rojo-ink,#a3392a)"; msg.textContent = "Enter a valid amount."; return; }
+  if (!concepto) { msg.style.color = "var(--rojo-ink,#a3392a)"; msg.textContent = "Enter a description for the expense."; conceptoEl.focus(); return; }
+  if (!Number.isFinite(monto) || monto <= 0) { msg.style.color = "var(--rojo-ink,#a3392a)"; msg.textContent = "Enter a valid amount."; montoEl.focus(); return; }
   const catEl = document.getElementById("gastoCategoria");
   const categoria = catEl ? catEl.value : "other";
   const facturaEl = document.getElementById("gastoFactura");
@@ -6669,9 +6714,30 @@ async function registrarGasto(){
   conceptoEl.value = ""; montoEl.value = ""; if (facturaEl) facturaEl.value = "";
   const fotoEl = document.getElementById("gastoFoto"); if (fotoEl) fotoEl.value = "";
   msg.style.color = "var(--sim-verde-dk,#1a6e3c)"; msg.textContent = "Expense recorded.";
+  if (registrarGasto._msgTimer) clearTimeout(registrarGasto._msgTimer);
+  registrarGasto._msgTimer = setTimeout(() => {
+    if (msg && msg.textContent === "Expense recorded.") msg.textContent = "";
+  }, 4000);
   cargarGastos();
+  setTimeout(() => { try { conceptoEl.focus(); } catch (_) {} }, 30);
   } finally { registrarGasto.enCurso = false; }
 }
+(function _cablearEnterGastos(){
+  const c = document.getElementById("gastoConcepto");
+  const m = document.getElementById("gastoMonto");
+  if (c && !c._ocEnterWired) {
+    c._ocEnterWired = true;
+    c.addEventListener("keydown", (ev) => {
+      if (ev.key === "Enter") { ev.preventDefault(); if (m) m.focus(); }
+    });
+  }
+  if (m && !m._ocEnterWired) {
+    m._ocEnterWired = true;
+    m.addEventListener("keydown", (ev) => {
+      if (ev.key === "Enter") { ev.preventDefault(); registrarGasto(); }
+    });
+  }
+})();
 function fechaGastoVisible(fecha){
  const zone=localStorage.getItem('f123_timezone') || Intl.DateTimeFormat().resolvedOptions().timeZone;
  const day=window.OCBusinessReadModel.day(fecha,zone);
@@ -6749,8 +6815,19 @@ async function editarGasto(id){
     </div>
     <button id="ge-guardar" style="font-size:13px;font-weight:700;padding:6px 12px;background:#006B3C;border:1.5px solid #006B3C;border-radius:6px;color:#fff !important;-webkit-text-fill-color:#fff !important;cursor:pointer;">Save</button>
     <button id="ge-cancelar" style="font-size:13px;padding:6px 12px;background:#fff;border:1.5px solid var(--linea,#D7E0E8);border-radius:6px;color:var(--ink) !important;-webkit-text-fill-color:var(--ink) !important;cursor:pointer;">Cancel</button>`;
-  document.getElementById("ge-cancelar").addEventListener("click", () => cargarGastos());
-  document.getElementById("ge-guardar").addEventListener("click", async () => {
+  const btnCancel = document.getElementById("ge-cancelar");
+  const btnSave = document.getElementById("ge-guardar");
+  btnCancel.addEventListener("click", () => cargarGastos());
+  ["ge-concepto", "ge-monto", "ge-fecha"].forEach((fid) => {
+    const el = document.getElementById(fid);
+    if (!el) return;
+    el.addEventListener("keydown", (ev) => {
+      if (ev.key === "Enter") { ev.preventDefault(); btnSave.click(); }
+      else if (ev.key === "Escape") { ev.preventDefault(); btnCancel.click(); }
+    });
+  });
+  setTimeout(() => { try { document.getElementById("ge-concepto").focus(); } catch (_) {} }, 0);
+  btnSave.addEventListener("click", async () => {
     const concepto = document.getElementById("ge-concepto").value.trim();
     const monto = Number(document.getElementById("ge-monto").value);
     const fechaVal = document.getElementById("ge-fecha").value;

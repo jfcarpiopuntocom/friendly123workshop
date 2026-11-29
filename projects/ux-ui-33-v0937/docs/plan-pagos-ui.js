@@ -226,11 +226,9 @@
     $("pp-ok").addEventListener("click", function (ev) {
       var btn = ev.currentTarget;
       if (btn.disabled || planYaRegistrado) return;
-      btn.disabled = true;
-      setTimeout(function () { btn.disabled = planYaRegistrado; }, 1000);
       var msg = $("pp-msg");
       var monto = Number($("pp-monto").value);
-      if (!(monto > 0)) { msg.style.color = "#B0183E"; msg.textContent = "The amount must be greater than zero."; return; }
+      if (!(monto > 0)) { msg.style.color = "#B0183E"; msg.textContent = "The amount must be greater than zero."; $("pp-monto").focus(); return; }
       var conPlan = $("pp-conplan").checked;
       var motivo = $("pp-motivo").value || "";
 
@@ -244,15 +242,20 @@
         if (!(nCuotas >= 1)) {
           msg.style.color = "#B0183E";
           msg.textContent = "Enter how many payments, at least one.";
+          $("pp-cuotas").focus();
           return;
         }
         fechaPlan = new Date(($("pp-desde").value || "") + "T00:00:00");
         if (isNaN(fechaPlan.getTime())) {
           msg.style.color = "#B0183E";
           msg.textContent = "Pick the date of the first payment.";
+          $("pp-desde").focus();
           return;
         }
       }
+
+      btn.disabled = true;
+      setTimeout(function () { btn.disabled = planYaRegistrado; }, 1000);
 
       /* El cargo va PRIMERO y el plan despues, a proposito: si el plan falla,
          la deuda igual quedo registrada. Al reves se perderia el dinero. */
@@ -286,6 +289,13 @@
         msg.style.color = "#B0183E";
         msg.textContent = "The credit was recorded, but the payment plan could not be saved. " +
           "You can set it up later. (" + ((e && e.message) || "error") + ")";
+      });
+    });
+
+    ["pp-monto", "pp-motivo", "pp-cuotas"].forEach(function (id) {
+      var el = $(id);
+      if (el) el.addEventListener("keydown", function (ev) {
+        if (ev.key === "Enter") { ev.preventDefault(); $("pp-ok").click(); }
       });
     });
 
@@ -547,13 +557,16 @@
     var m = document.createElement("div");
     m.className = "pp-modal";
     m.id = "pp-modal-abono";
+    var es = global.OCI18n && String(global.OCI18n.locale()).startsWith('es');
+    var tituloAbono = (es ? 'Registrar abono' : 'Record a payment') + (nombre ? ' — ' + esc(nombre) : '');
     m.innerHTML =
       '<div class="pp-caja">' +
-        '<h3>Record a payment</h3>' +
+        '<h3>' + tituloAbono + '</h3>' +
         '<p class="pp-resumen" id="pp-ab-ctx">Loading...</p>' +
+        '<div id="pp-ab-quick" style="display:none;flex-wrap:wrap;gap:6px;margin:-4px 0 10px;"></div>' +
         '<div class="pp-fg"><label for="pp-ab-monto">Payment amount</label>' +
           '<input id="pp-ab-monto" type="number" inputmode="decimal" min="0.01" step="any">' +
-          '<p id="pp-ab-partial-hint" style="font-size:13px;margin:6px 0 0;">You can pay part of the amount owed, e.g. $10 of $35.</p>' +
+          '<p id="pp-ab-partial-hint" role="status" aria-live="polite" style="font-size:13px;margin:6px 0 0;font-weight:600;">You can pay part of the amount owed, e.g. $10 of $35.</p>' +
           '<button type="button" id="pp-ab-change" class="pp-anular" style="display:none;">Change amount before payment</button></div>' +
         /* 2026-10-21 (fiados de Belen, decision JFC): quien cobra toca los consumos que se pagan.
            Sin seleccion, el pago queda «sin asignar» (nunca se reparte solo). */
@@ -565,10 +578,44 @@
       '</div>';
     document.body.appendChild(m);
     var q = function (id) { return m.querySelector("#" + id); };
-    var es = global.OCI18n && String(global.OCI18n.locale()).startsWith('es');
-    q("pp-ab-partial-hint").textContent = es ? "Puedes abonar una parte, por ejemplo $10 de $35." : "You can pay part of the balance, e.g. $10 of $35.";
+    var hintBase = es ? "Puedes abonar una parte, por ejemplo $10 de $35." : "You can pay part of the balance, e.g. $10 of $35.";
+    q("pp-ab-partial-hint").textContent = hintBase;
     var montoEditadoPorOperador = false;
-    q("pp-ab-monto").addEventListener("input", function () { montoEditadoPorOperador = true; });
+    function actualizarResumenSeleccion() {
+      var h = q("pp-ab-partial-hint");
+      if (!h) return;
+      if (!elegidos.length) { h.style.color = ""; h.textContent = hintBase; return; }
+      var box = q("pp-ab-consumos");
+      var selCents = elegidos.reduce(function (s, kk) {
+        var el = box && Array.prototype.find.call(box.querySelectorAll(".pp-chip"), function (node) { return node.getAttribute("data-k") === kk; });
+        return s + Math.round(Number(el && el.getAttribute("data-p")) * 100);
+      }, 0);
+      var mVal = Number(q("pp-ab-monto").value);
+      var mCents = Number.isFinite(mVal) && mVal > 0 ? Math.round(mVal * 100) : 0;
+      if (mCents > selCents) {
+        h.style.color = "#B0183E";
+        h.textContent = es
+          ? "Elegido: " + fmt(selCents / 100) + " · El abono excede por " + fmt((mCents - selCents) / 100)
+          : "Selected: " + fmt(selCents / 100) + " · Exceeds selected by " + fmt((mCents - selCents) / 100);
+      } else if (mCents === selCents && mCents > 0) {
+        h.style.color = "#006B3C";
+        h.textContent = es
+          ? "Elegido: " + fmt(selCents / 100) + " · Abono exacto ✓"
+          : "Selected: " + fmt(selCents / 100) + " · Exact match ✓";
+      } else {
+        h.style.color = "";
+        h.textContent = es
+          ? "Elegido: " + fmt(selCents / 100) + " · Abonas: " + fmt(mCents / 100) + " (queda " + fmt((selCents - mCents) / 100) + ")"
+          : "Selected: " + fmt(selCents / 100) + " · Paying: " + fmt(mCents / 100) + " (" + fmt((selCents - mCents) / 100) + " left)";
+      }
+    }
+    q("pp-ab-monto").addEventListener("input", function () {
+      montoEditadoPorOperador = Boolean(String(this.value || "").trim());
+      actualizarResumenSeleccion();
+    });
+    q("pp-ab-monto").addEventListener("keydown", function (ev) {
+      if (ev.key === "Enter") { ev.preventDefault(); q("pp-ab-ok").click(); }
+    });
     var anterior = null, pendienteAsignacion = null, referenciaLocalValida = true;
     var consumosCargados = [];
     try { anterior = abonoPendiente(clienteId); } catch (_) { referenciaLocalValida = false; }
@@ -689,6 +736,7 @@
           }, 0);
           // A chosen purchase sets a SUGGESTION, never replaces the amount the cashier typed.
           if (elegidos.length && !montoEditadoPorOperador) q("pp-ab-monto").value = (total / 100).toFixed(2);
+          actualizarResumenSeleccion();
         });
       });
     }
@@ -733,6 +781,29 @@
             t += " They are " + (e.diferencia > 0 ? "ahead of" : "on track with") + " their plan.";
           }
           q("pp-ab-ctx").textContent = t;
+          var qBox = q("pp-ab-quick");
+          if (qBox && debe > 0 && !anterior && !pendienteAsignacion) {
+            var pills = [];
+            pills.push({ val: debe, lbl: (es ? "Pagar todo" : "Pay full") + " (" + fmt(debe) + ")" });
+            if (e.hayPlan && e.diferencia < 0 && Math.abs(-e.diferencia - debe) > 0.005) {
+              pills.push({ val: -e.diferencia, lbl: (es ? "Ponerse al día" : "Bring current") + " (" + fmt(-e.diferencia) + ")" });
+            } else if (e.hayPlan && e.cuota && e.cuota > 0 && Math.abs(e.cuota - debe) > 0.005) {
+              pills.push({ val: e.cuota, lbl: (es ? "1 cuota" : "1 installment") + " (" + fmt(e.cuota) + ")" });
+            }
+            qBox.innerHTML = pills.map(function (p) {
+              return '<button type="button" data-pp-quick="' + Number(p.val).toFixed(2) + '" style="min-height:44px;padding:6px 12px;border:2px solid #19354B;border-radius:18px;background:#F4F8FB;color:#19354B;font-size:13px;font-weight:700;cursor:pointer;touch-action:manipulation;">' + esc(p.lbl) + '</button>';
+            }).join("");
+            qBox.style.display = "flex";
+            Array.prototype.forEach.call(qBox.querySelectorAll("[data-pp-quick]"), function (b) {
+              b.addEventListener("click", function () {
+                if (q("pp-ab-monto").disabled) return;
+                q("pp-ab-monto").value = b.getAttribute("data-pp-quick");
+                montoEditadoPorOperador = true;
+                actualizarResumenSeleccion();
+                q("pp-ab-monto").focus();
+              });
+            });
+          }
         });
       }).catch(function () { q("pp-ab-ctx").textContent = ""; });
 
@@ -921,6 +992,7 @@
     clientesConEstado().then(function (todos) {
       var mapa = {};
       todos.forEach(function (x) { mapa[x.id] = x.estado; });
+      var visibles = 0;
       document.querySelectorAll('[id^="cartera-"]').forEach(function (el) {
         var id = el.id.replace("cartera-", "");
         var e = mapa[id] || { hayPlan: false };
@@ -931,7 +1003,25 @@
         // que no filtrar, porque deja al dueno contando tarjetas vacias.
         var card = el.closest(".cliente-card") || el.parentElement;
         if (card) card.style.display = mostrar ? "" : "none";
+        if (mostrar) visibles += 1;
       });
+      var vacio = document.getElementById("pp-filtro-vacio");
+      if (cual !== "todos" && visibles === 0 && barra) {
+        var es = global.OCI18n && String(global.OCI18n.locale()).startsWith("es");
+        if (!vacio) {
+          vacio = document.createElement("p");
+          vacio.id = "pp-filtro-vacio";
+          vacio.setAttribute("role", "status");
+          vacio.style.cssText = "margin:8px 0;padding:10px 12px;background:#FFFFFF;border:2px solid #CBD5E1;border-radius:10px;font-size:14px;color:#0F1923;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;";
+          barra.parentNode.insertBefore(vacio, barra.nextSibling);
+        }
+        vacio.innerHTML = '<span>' + (es ? "Ningún cliente coincide con este filtro." : "No customers match this filter.") + '</span>' +
+          '<button type="button" id="pp-filtro-reset" style="min-height:44px;padding:6px 14px;border:2px solid #19354B;border-radius:8px;background:#FFFFFF;color:#19354B;font-weight:700;cursor:pointer;">' + (es ? "Ver todos" : "Show all") + '</button>';
+        var btnR = document.getElementById("pp-filtro-reset");
+        if (btnR) btnR.onclick = function () { aplicarFiltro("todos"); };
+      } else if (vacio) {
+        vacio.remove();
+      }
     });
   }
 

@@ -983,7 +983,7 @@
      enciende 1..N. Tocar el mismo N otra vez limpia (0). */
   .oc-rate-btn{
     background:transparent; border:none; padding:2px; cursor:pointer; line-height:1;
-    min-width:32px; min-height:32px;
+    min-width:44px; min-height:44px; touch-action:manipulation;
     display:inline-flex; align-items:center; justify-content:center;
   }
   .oc-rate-btn svg{ transition:transform 0.12s ease; }
@@ -1071,7 +1071,7 @@
     border-radius:50%;
     box-shadow:0 2px 6px rgba(0,0,0,.35);
     font-family:var(--font-body);
-    width:36px; height:36px;
+    width:44px; height:44px; touch-action:manipulation;
     display:flex; align-items:center; justify-content:center;
     z-index:5;
   }
@@ -1086,7 +1086,7 @@
     border-radius:50%;
     box-shadow:0 2px 6px rgba(0,0,0,.35);
     font-family:var(--font-body);
-    width:36px; height:36px;
+    width:44px; height:44px; touch-action:manipulation;
     display:flex; align-items:center; justify-content:center;
   }
   .etiqueta-imprimible h4{
@@ -1134,7 +1134,7 @@
   /* ================= SWITCH BILINGÜE (header) ================= */
   .oc-lang-wrap{ display:flex; flex-direction:column; align-items:center; gap:3px; }
   .oc-lang-pill{ display:inline-flex; border:1.5px solid var(--azul-medio,#2E6278); border-radius:999px; overflow:hidden; background:#fff; }
-  .oc-lang-btn{ font-family:var(--font-body); font-size:13px; font-weight:700; padding:5px 12px; min-height:32px; border:none; background:transparent; color:var(--azul-medio,#2E6278); cursor:pointer; letter-spacing:1px; }
+  .oc-lang-btn{ font-family:var(--font-body); font-size:13px; font-weight:700; padding:8px 14px; min-height:44px; border:none; background:transparent; color:var(--azul-medio,#2E6278); cursor:pointer; letter-spacing:1px; touch-action:manipulation; }
   .oc-lang-btn.activo{ background:var(--azul-medio,#2E6278); color:#fff; }
   .oc-bilingual{ font-size:13px; font-weight:700; color:var(--rust-ink,#E86040); letter-spacing:.3px; white-space:nowrap; }
 

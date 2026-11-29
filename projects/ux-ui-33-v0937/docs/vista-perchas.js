@@ -85,7 +85,15 @@
     { key: 'ventasMes', label: 'Monthly sales' },
     { key: 'cumplimiento', label: 'Target %' },
   ];
-  let _ordenPercha = { col: null, asc: true };
+  let _ordenPercha = (() => {
+    try {
+      const saved = JSON.parse(sessionStorage.getItem('f123_vp_orden') || 'null');
+      if (saved && typeof saved === 'object' && COLUMNAS_PERCHA.some((c) => c.key === saved.col)) {
+        return { col: saved.col, asc: saved.asc !== false };
+      }
+    } catch (_) {}
+    return { col: null, asc: true };
+  })();
   function pintarBotonesOrdenPercha() {
     const cont = document.getElementById('vp-orden');
     if (!cont) return;
@@ -98,7 +106,7 @@
         /* JFC 2026-09-24: las pastillas de orden son teclas del case (.tecla), la
            activa se hunde. Mismo idioma que Commissions y el nav. */
         b.className = 'tecla';
-        b.style.cssText = 'font-size:13px;min-height:36px;padding:4px 10px;margin:0;';
+        b.style.cssText = 'font-size:13px;min-height:44px;padding:6px 12px;margin:0;touch-action:manipulation;';
         cont.appendChild(b);
       });
       cont.addEventListener('click', (e) => {
@@ -107,6 +115,7 @@
         const key = b.dataset.ordPerchaCol;
         if (_ordenPercha.col === key) _ordenPercha.asc = !_ordenPercha.asc;
         else { _ordenPercha.col = key; _ordenPercha.asc = true; }
+        try { sessionStorage.setItem('f123_vp_orden', JSON.stringify(_ordenPercha)); } catch (_) {}
         cargar();
       });
     }
@@ -274,14 +283,14 @@
             font-weight:700;background:#0F1923;color:#fff;padding:4px 10px;border-radius:20px;">${badgeMeta}</span>
           ${(p.diasSinVenta != null && p.diasSinVenta >= 7) ? `<span style="position:absolute;top:10px;left:10px;font-family:var(--font-mono);font-size:13px;font-weight:700;background:#C41E3A;color:#fff;padding:3px 9px;border-radius:20px;">dormida ${p.diasSinVenta}d</span>` : ''}
           <!-- Abrir carpeta: pista visual -->
-          <button type="button" data-vp-abrir="${esc(p.id)}" style="position:absolute;bottom:10px;right:${esDueno ? '52px' : '10px'};font-family:var(--font-mono);font-size:13px;font-weight:700;background:#152840;color:#fff;padding:4px 9px;border-radius:20px;border:0;min-height:32px;cursor:pointer;">${window.t('shelves.open')} ▸</button>
-          ${esDueno ? `<button data-vp-foto="${esc(p.id)}" title="Cambiar foto" style="position:absolute;bottom:10px;right:10px;font-size:16px;line-height:1;
-            background:rgba(0,0,0,.55);border:none;padding:6px 8px;border-radius:8px;color:#fff;cursor:pointer;" aria-label="Cambiar foto"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button>` : ''}
+          <button type="button" data-vp-abrir="${esc(p.id)}" style="position:absolute;bottom:10px;right:${esDueno ? '60px' : '10px'};font-family:var(--font-mono);font-size:13px;font-weight:700;background:#152840;color:#fff;padding:6px 12px;border-radius:20px;border:0;min-height:44px;cursor:pointer;touch-action:manipulation;">${window.t('shelves.open')} ▸</button>
+          ${esDueno ? `<button type="button" data-vp-foto="${esc(p.id)}" title="Cambiar foto" style="position:absolute;bottom:10px;right:10px;font-size:16px;line-height:1;
+            background:rgba(0,0,0,.62);border:none;min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;border-radius:10px;color:#fff;cursor:pointer;touch-action:manipulation;" aria-label="Cambiar foto"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button>` : ''}
         </div>
         <div style="padding:10px 14px ${esDueno ? '0' : '12px'};background:var(--blanco-calido,#fbf5e8);display:flex;align-items:center;gap:8px;">
           <strong style="font-family:var(--font-display);font-size:17px;color:var(--ink);flex:1;">${esc(p.nombre)}</strong>
           ${p.activa === false ? '<span style="font-size:13px;font-family:var(--font-mono);color:var(--rojo,#a3392a);">INACTIVA</span>' : ''}
-          ${esDueno ? `<button data-vp-rename="${esc(p.id)}" title="Editar o borrar esta percha" style="font-size:15px;line-height:1;background:transparent;border:none;color:var(--azul-medio,#2c4a68);cursor:pointer;padding:2px 4px;">✎</button>` : ''}
+          ${esDueno ? `<button type="button" data-vp-rename="${esc(p.id)}" title="Editar o borrar esta percha" aria-label="Editar o borrar esta percha" style="font-size:18px;line-height:1;background:transparent;border:none;color:var(--azul-medio,#2c4a68);cursor:pointer;min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;touch-action:manipulation;">✎</button>` : ''}
         </div>
         ${datos}
       </div>`;
@@ -741,9 +750,12 @@
         const col = _ordenPercha.col;
         ms.sort((a, b) => {
           const va = a[col], vb = b[col];
+          if (va == null && vb == null) return 0;
+          if (va == null) return 1;
+          if (vb == null) return -1;
           let r;
-          if (typeof va === 'number' && typeof vb === 'number') r = (va || 0) - (vb || 0);
-          else r = String(va == null ? '' : va).localeCompare(String(vb == null ? '' : vb), 'en', { sensitivity: 'base', numeric: true });
+          if (typeof va === 'number' && typeof vb === 'number') r = va - vb;
+          else r = String(va).localeCompare(String(vb), 'en', { sensitivity: 'base', numeric: true });
           return _ordenPercha.asc ? r : -r;
         });
       } else {
@@ -883,21 +895,66 @@
         _cablearCompradores(body);
         return;
       }
-      body.innerHTML = resumenHtml + repartoHtml + `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;">${
+      const esLang = String(window.OCI18n?.locale?.() || 'en').startsWith('es');
+      const barraFiltro = prods.length > 4
+        ? `<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px;">
+             <input id="vp-carpeta-buscar" type="search" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="search" placeholder="${esLang ? 'Buscar en esta percha…' : 'Search this shelf…'}" style="flex:1;min-width:150px;min-height:44px;padding:8px 12px;border:2px solid var(--azul-medio,#2c4a68);border-radius:8px;font-size:16px;background:#fff;color:var(--ink);">
+             <button type="button" id="vp-carpeta-bajo" aria-pressed="false" style="min-height:44px;padding:6px 12px;border:2px solid var(--azul-medio,#2c4a68);border-radius:8px;background:#fff;color:var(--azul-medio,#2c4a68);font-size:13px;font-weight:700;cursor:pointer;touch-action:manipulation;">${esLang ? 'Stock bajo / 0' : 'Low / 0 stock'}</button>
+           </div>`
+        : '';
+      body.innerHTML = resumenHtml + repartoHtml + barraFiltro + `<div id="vp-carpeta-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;">${
         prods.map((p) => {
           const c = SIMON[p.estado] || SIMON.azul;
           const estrella = p.estrella ? '★ ' : '';
           const puedeEd = !!(window.OCAuth && window.OCAuth.puedeGestionar && window.OCAuth.puedeGestionar());
-          return `<button data-vp-prod="${esc(p.id)}" style="text-align:left;border:2px solid ${c.border};border-radius:10px;padding:0;overflow:hidden;background:var(--blanco-calido,#fbf5e8);cursor:pointer;">
+          const bajoFlag = (Number(p.stockActual) <= 2 || p.estado === 'rojo' || p.estado === 'amarillo') ? '1' : '0';
+          return `<button type="button" data-vp-prod="${esc(p.id)}" data-vp-nombre="${esc((p.nombre || '') + ' ' + (p.sku || '') + ' ' + (p.barcode || ''))}" data-vp-bajo="${bajoFlag}" style="text-align:left;border:2px solid ${c.border};border-radius:10px;padding:0;overflow:hidden;background:var(--blanco-calido,#fbf5e8);cursor:pointer;">
             <div style="height:8px;background:${c.bg};"></div>
             <div style="padding:10px 12px;">
               <strong style="font-family:var(--font-display);font-size:15px;color:var(--ink);display:block;line-height:1.2;">${estrella}${esc(p.nombre)}</strong>
               <div style="font-size:13px;color:var(--ink-soft);margin-top:4px;">Stock: ${p.stockActual} · ${money(p.precio)}</div>
-              ${puedeEd ? `<span data-vp-edit="${esc(p.id)}" style="display:inline-block;margin-top:8px;padding:4px 12px;border:2px solid var(--azul-medio,#2E6278);border-radius:5px;font-size:13px;font-weight:700;color:var(--azul-medio,#2E6278);">Edit</span>` : ""}
+              ${puedeEd ? `<span data-vp-edit="${esc(p.id)}" style="display:inline-flex;align-items:center;min-height:36px;margin-top:8px;padding:4px 12px;border:2px solid var(--azul-medio,#2E6278);border-radius:5px;font-size:13px;font-weight:700;color:var(--azul-medio,#2E6278);">Edit</span>` : ""}
             </div>
           </button>`;
         }).join('')
       }</div>`;
+      const fInput = body.querySelector('#vp-carpeta-buscar');
+      const fBajo = body.querySelector('#vp-carpeta-bajo');
+      const cGrid = body.querySelector('#vp-carpeta-grid');
+      if (fInput && fBajo && cGrid) {
+        let soloBajo = false;
+        const filtrarCarpeta = () => {
+          const q = (fInput.value || '').trim().toLowerCase();
+          let vis = 0;
+          cGrid.querySelectorAll('[data-vp-prod]').forEach((card) => {
+            const okTxt = !q || (card.getAttribute('data-vp-nombre') || '').toLowerCase().includes(q);
+            const okBajo = !soloBajo || card.getAttribute('data-vp-bajo') === '1';
+            const show = okTxt && okBajo;
+            card.style.display = show ? '' : 'none';
+            if (show) vis += 1;
+          });
+          let emptyEl = body.querySelector('#vp-carpeta-vacio');
+          if (vis === 0) {
+            if (!emptyEl) {
+              emptyEl = document.createElement('p');
+              emptyEl.id = 'vp-carpeta-vacio';
+              emptyEl.setAttribute('role', 'status');
+              emptyEl.style.cssText = 'grid-column:1/-1;margin:8px 0;font-size:14px;color:var(--ink);font-weight:700;';
+              cGrid.appendChild(emptyEl);
+            }
+            emptyEl.textContent = esLang ? 'Ningún producto coincide con el filtro.' : 'No products match this filter.';
+          } else if (emptyEl) emptyEl.remove();
+        };
+        fInput.addEventListener('input', filtrarCarpeta);
+        fInput.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && fInput.value) { ev.stopPropagation(); fInput.value = ''; filtrarCarpeta(); } });
+        fBajo.addEventListener('click', () => {
+          soloBajo = !soloBajo;
+          fBajo.setAttribute('aria-pressed', String(soloBajo));
+          fBajo.style.background = soloBajo ? 'var(--azul-medio,#2c4a68)' : '#fff';
+          fBajo.style.color = soloBajo ? '#fff' : 'var(--azul-medio,#2c4a68)';
+          filtrarCarpeta();
+        });
+      }
       _cablearCompradores(body);
     } catch (err) {
       body.innerHTML = `<p style="color:var(--rojo,#a3392a);font-size:14px;">No se pudo cargar: ${esc(err.message)}</p>`;
@@ -1232,18 +1289,31 @@
     }
     // Guardar renombre
     if (e.target.id === 'vp-g-renombrar') {
-      const nuevo = (document.getElementById('vp-g-nombre').value || '').trim();
-      if (!nuevo) { alert('Escribe un nombre.'); return; }
-      const res = await fetch(`${API}/ubicaciones/${perchaGestionId}`, {
-        method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ nombre: nuevo }),
-      });
-      if (res.ok) {
-        cerrarGestion(); cargar();
-        if (window.cargarUbicaciones) window.cargarUbicaciones();
-      } else {
-        const d = await res.json().catch(() => ({}));
-        alert(d.error || 'No se pudo renombrar.');
+      const btn = e.target;
+      const inpNombre = document.getElementById('vp-g-nombre');
+      const msg = document.getElementById('vp-g-msg');
+      const nuevo = ((inpNombre && inpNombre.value) || '').trim();
+      if (!nuevo) {
+        if (msg) { msg.style.color = 'var(--rojo,#a3392a)'; msg.textContent = window.t ? window.t('shelves.nameRequired') : 'Enter a name.'; }
+        if (inpNombre) inpNombre.focus();
+        return;
       }
+      if (btn.disabled) return;
+      btn.disabled = true;
+      try {
+        const res = await fetch(`${API}/ubicaciones/${perchaGestionId}`, {
+          method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ nombre: nuevo }),
+        });
+        if (res.ok) {
+          cerrarGestion(); cargar();
+          if (window.cargarUbicaciones) window.cargarUbicaciones();
+        } else {
+          const d = await res.json().catch(() => ({}));
+          if (msg) { msg.style.color = 'var(--rojo,#a3392a)'; msg.textContent = d.error || 'Could not rename.'; }
+        }
+      } catch (_) {
+        if (msg) { msg.style.color = 'var(--rojo,#a3392a)'; msg.textContent = 'Could not reach the server. Try again.'; }
+      } finally { btn.disabled = false; }
       return;
     }
     // Confirmar borrado
@@ -1321,14 +1391,14 @@
       cont.innerHTML = titulo + `<p style="font-size:14px;color:var(--ink-soft);">No transfers yet.</p>`;
       return Array.isArray(lista);
     }
-    cont.innerHTML = titulo + lista.map((t) => {
+    cont.innerHTML = titulo + '<p id="vp-transf-msg" role="status" aria-live="polite" style="font-size:14px;font-weight:700;color:var(--rojo,#a3392a);margin:0 0 8px;"></p>' + lista.map((t) => {
       const colorEstado = t.estado === 'recibida' ? 'verde' : t.estado === 'rechazada' ? 'rojo' : t.estado === 'en_transito' ? 'azul' : 'amarillo';
       let acciones = '';
       if (t.estado === 'solicitada') {
-        acciones = `<button data-transf-aprobar="${t.id}" style="font-size:13px;padding:6px 10px;min-height:44px;border:2px solid var(--verde);border-radius:5px;background:transparent;color:var(--verde);cursor:pointer;">Approve</button>
-          <button data-transf-rechazar="${t.id}" style="font-size:13px;padding:6px 10px;min-height:44px;border:2px solid var(--rojo);border-radius:5px;background:transparent;color:var(--rojo);cursor:pointer;">Reject</button>`;
+        acciones = `<button type="button" data-transf-aprobar="${t.id}" style="font-size:13px;padding:6px 10px;min-height:44px;border:2px solid var(--verde);border-radius:5px;background:transparent;color:var(--verde);cursor:pointer;touch-action:manipulation;">Approve</button>
+          <button type="button" data-transf-rechazar="${t.id}" style="font-size:13px;padding:6px 10px;min-height:44px;border:2px solid var(--rojo);border-radius:5px;background:transparent;color:var(--rojo);cursor:pointer;touch-action:manipulation;">Reject</button>`;
       } else if (t.estado === 'en_transito') {
-        acciones = `<button data-transf-confirmar="${t.id}" style="font-size:13px;padding:6px 10px;min-height:44px;border:2px solid var(--azul-medio);border-radius:5px;background:transparent;color:var(--azul-medio);cursor:pointer;">Confirm receipt</button>`;
+        acciones = `<button type="button" data-transf-confirmar="${t.id}" style="font-size:13px;padding:6px 10px;min-height:44px;border:2px solid var(--azul-medio);border-radius:5px;background:transparent;color:var(--azul-medio);cursor:pointer;touch-action:manipulation;">Confirm receipt</button>`;
       }
       return `<div class="tag-card" style="display:flex;align-items:center;gap:10px;padding:10px 12px;margin-bottom:8px;flex-wrap:wrap;">
         <div style="flex:1;min-width:180px;">
@@ -1340,25 +1410,45 @@
       </div>`;
     }).join('');
 
+    const setTransfErr = (txt) => {
+      const m = cont.querySelector('#vp-transf-msg');
+      if (m) m.textContent = txt || '';
+    };
     cont.querySelectorAll('[data-transf-aprobar]').forEach((btn) => btn.addEventListener('click', async () => {
-      let res, r;
-      try { res = await fetch(`${API}/transferencias/${btn.dataset.transfAprobar}/aprobar`, { method: 'POST' }); r = await res.json(); }
-      catch (err) { console.error('[transf-aprobar]', err); alert('Could not reach the server. Try again.'); return; }
-      if (!res.ok) { alert(r.error); return; }
-      renderTransferencias();
+      if (btn.disabled) return;
+      btn.disabled = true; setTransfErr('');
+      try {
+        const res = await fetch(`${API}/transferencias/${btn.dataset.transfAprobar}/aprobar`, { method: 'POST' });
+        const r = await res.json().catch(() => ({}));
+        if (!res.ok) { setTransfErr(r.error || 'Could not approve transfer.'); return; }
+        renderTransferencias();
+      } catch (err) {
+        console.error('[transf-aprobar]', err); setTransfErr('Could not reach the server. Try again.');
+      } finally { if (btn.isConnected) btn.disabled = false; }
     }));
     cont.querySelectorAll('[data-transf-rechazar]').forEach((btn) => btn.addEventListener('click', async () => {
-      try { await fetch(`${API}/transferencias/${btn.dataset.transfRechazar}/rechazar`, { method: 'POST' }); }
-      catch (err) { console.error('[transf-rechazar]', err); alert('Could not reach the server. Try again.'); return; }
-      renderTransferencias();
+      if (btn.disabled) return;
+      btn.disabled = true; setTransfErr('');
+      try {
+        const res = await fetch(`${API}/transferencias/${btn.dataset.transfRechazar}/rechazar`, { method: 'POST' });
+        if (!res.ok) { const r = await res.json().catch(() => ({})); setTransfErr(r.error || 'Could not reject transfer.'); return; }
+        renderTransferencias();
+      } catch (err) {
+        console.error('[transf-rechazar]', err); setTransfErr('Could not reach the server. Try again.');
+      } finally { if (btn.isConnected) btn.disabled = false; }
     }));
     cont.querySelectorAll('[data-transf-confirmar]').forEach((btn) => btn.addEventListener('click', async () => {
-      let res, r;
-      try { res = await fetch(`${API}/transferencias/${btn.dataset.transfConfirmar}/confirmar-recepcion`, { method: 'POST' }); r = await res.json(); }
-      catch (err) { console.error('[transf-confirmar]', err); alert('Could not reach the server. Try again.'); return; }
-      if (!res.ok) { alert(r.error); return; }
-      renderTransferencias();
-      cargar(); // re-render del grid de perchas (el stock cambió)
+      if (btn.disabled) return;
+      btn.disabled = true; setTransfErr('');
+      try {
+        const res = await fetch(`${API}/transferencias/${btn.dataset.transfConfirmar}/confirmar-recepcion`, { method: 'POST' });
+        const r = await res.json().catch(() => ({}));
+        if (!res.ok) { setTransfErr(r.error || 'Could not confirm receipt.'); return; }
+        renderTransferencias();
+        cargar(); // re-render del grid de perchas (el stock cambió)
+      } catch (err) {
+        console.error('[transf-confirmar]', err); setTransfErr('Could not reach the server. Try again.');
+      } finally { if (btn.isConnected) btn.disabled = false; }
     }));
     return true;
   }
