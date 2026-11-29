@@ -1,8 +1,7 @@
 #!/usr/bin/env node
-// Local-only air-gapped sandbox server for projects/ux-ui-33-v0937/docs.
-// Uses Content-Security-Policy: connect-src 'self' data: blob: so outbound sync
-// relays, license workers, Firebase, and Supabase are hard-blocked by the browser
-// even if you import a real backup JSON with your own products and PINs.
+// Local preview server for projects/ux-ui-33-v0937/docs.
+// Full network & sync enabled by default so you can join/activate with your own
+// test/Lord license directly in your browser. Pass --offline to block outbound sync.
 const fs = require("node:fs");
 const http = require("node:http");
 const os = require("node:os");
@@ -11,6 +10,7 @@ const path = require("node:path");
 const DOCS_DIR = path.resolve(__dirname, "..", "docs");
 const args = process.argv.slice(2);
 const allowLan = args.includes("--lan");
+const offlineOnly = args.includes("--offline");
 const portArgIdx = args.indexOf("--port");
 const PORT = Number((portArgIdx >= 0 && args[portArgIdx + 1]) || process.env.PORT || 4133);
 const HOST = allowLan ? "0.0.0.0" : "127.0.0.1";
@@ -52,8 +52,7 @@ const srv = http.createServer((req, res) => {
     "Content-Type": MIME[ext] || "application/octet-stream",
     "Cache-Control": "no-store",
   };
-  if (ext === ".html") {
-    // Hard browser-level air-gap: blocks all outbound WebSocket/fetch to relays/workers.
+  if (ext === ".html" && offlineOnly) {
     headers["Content-Security-Policy"] = "connect-src 'self' data: blob:";
   }
   res.writeHead(200, headers);
@@ -61,7 +60,7 @@ const srv = http.createServer((req, res) => {
 });
 
 srv.listen(PORT, HOST, () => {
-  console.log(`friendly-123 UX-UI-33 air-gapped sandbox ready:`);
+  console.log(`friendly-123 UX-UI-33 local preview ready:`);
   console.log(`  App:         http://127.0.0.1:${PORT}/ux-ui-33.html`);
   console.log(`  Dashboard:   http://127.0.0.1:${PORT}/dashboard-ux-ui-33.html`);
   if (allowLan) {
@@ -72,5 +71,5 @@ srv.listen(PORT, HOST, () => {
       }
     });
   }
-  console.log(`  Air-gap CSP: connect-src 'self' data: blob: (zero sync/worker traffic)`);
+  console.log(`  Network:     ${offlineOnly ? "offline-only CSP (--offline)" : "full sync & license join enabled"}`);
 });
