@@ -1,0 +1,29 @@
+diff --git a/docs/index.html b/docs/index.html
+index c308bec..7022011 100644
+--- a/docs/index.html
++++ b/docs/index.html
+@@ -523,7 +523,7 @@
+          cliente ya elegido arriba. Ninguna reemplaza a la otra. -->
+     <div style="display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap;">
+       <button id="btnModoQuick" data-modo-venta="quick" style="font-size:14px;font-weight:700;padding:7px 14px;border-radius:20px;border:2px solid var(--azul-medio,#2c4a68);cursor:pointer;">⚡ Quick tap</button>
+-      <button id="btnModoCarrito" data-modo-venta="carrito" style="font-size:14px;font-weight:700;padding:7px 14px;border-radius:20px;border:2px solid var(--azul-medio,#2c4a68);cursor:pointer;">🧺 Fill a basket</button>
++      <button id="btnModoCarrito" data-modo-venta="carrito" style="font-size:14px;font-weight:700;padding:7px 14px;border-radius:20px;border:2px solid var(--azul-medio,#2c4a68);cursor:pointer;">🧺 Fill a basket<span id="basketUnitCount"></span></button>
+     </div>
+     <!-- Buscador/filtro rapido ANTES del grid tactil (JFC 2026-07-30). Solo
+          filtra los botones ya renderizados por cargarGridVender() - no
+diff --git a/src/app/app-inline-01.js b/src/app/app-inline-01.js
+index 84ee75a..3457dc9 100644
+--- a/src/app/app-inline-01.js
++++ b/src/app/app-inline-01.js
+@@ -126,6 +126,11 @@ function agregarAlCarrito(p) {
+ }
+ 
+ function pintarCarrito() {
++  const count = document.getElementById("basketUnitCount");
++  if (count) {
++    const units = _carritoVenta.reduce((total, line) => total + line.cantidad, 0);
++    count.textContent = units ? ` (${units})` : "";
++  }
+   const panel = document.getElementById("panelCarrito");
+   const lista = document.getElementById("listaCarrito");
+   const subtotalEl = document.getElementById("subtotalCarrito");
