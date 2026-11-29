@@ -1,0 +1,106 @@
+diff --git a/src/dashboard/dashboard-main.js b/src/dashboard/dashboard-main.js
+index 73dfab3..24a0d40 100644
+--- a/src/dashboard/dashboard-main.js
++++ b/src/dashboard/dashboard-main.js
+@@ -1953,7 +1953,7 @@
+       '<button type="button" data-x="xlsx">Excel</button>' +
+       '<button type="button" data-x="pdf">PDF</button>' +
+       '<button type="button" data-x="json">JSON</button>' +
+-      '<button type="button" data-x="copy">Copy</button>';
++      '<button type="button" data-x="copy" aria-live="polite">Copy</button>';
+     /* M10: tres reportes de UNA pagina, listos para el contador o el banco.
+        Un CSV de 4.000 filas no le sirve a nadie; un resumen firmado con fecha
+        si. Se arman con jsPDF directo, no con el export de la tabla, porque no
+@@ -1975,7 +1975,8 @@
+           "No cargó la herramienta de exportación. Recarga la página con internet y vuelve a intentarlo.";
+         return;
+       }
+-      ejecutarExportacion(b, b.dataset.x, function () { exportar(b.dataset.x); });
++      if (b.dataset.x === "copy") { copiarTabla(b); return; }
++       ejecutarExportacion(b, b.dataset.x, function () { exportar(b.dataset.x); });
+     });
+     $("buscar").addEventListener("input", function () { filtrar(this.value); });
+     montarPeriodoRapido();
+@@ -2151,6 +2152,7 @@
+       renderVertical: "virtual",     /* miles de filas sin matar un teléfono viejo */
+       placeholder: "Nada que mostrar todavía.",
+       movableColumns: true,
++      clipboard: "copy",
+       /* El nombre largo se corta por ancho; el tooltip lo devuelve entero sin
+          obligar a ensanchar la columna ni a hacer scroll lateral. */
+       /* El tooltip devuelve lo que se VE, no el dato crudo: sobre la columna
+@@ -2252,6 +2254,23 @@
+     doc.save(filename);
+   }
+ 
++  var avisoCopiar = 0;
++  function copiarTabla(boton) {
++    var origen = tabla, copiado = false;
++    var confirmar = function () { copiado = true; };
++    origen.on("clipboardCopied", confirmar);
++    try { origen.copyToClipboard("all"); }
++    catch (_) {}
++    finally { origen.off("clipboardCopied", confirmar); }
++    var es = localStorage.getItem("f123_lang") === "es";
++    boton.textContent = copiado ? (es ? "Copiado ✓" : "Copied ✓") :
++      (es ? "No se pudo copiar" : "Could not copy");
++    clearTimeout(avisoCopiar);
++    avisoCopiar = setTimeout(function () {
++      boton.textContent = localStorage.getItem("f123_lang") === "es" ? "Copiar" : "Copy";
++    }, 1800);
++  }
++
+   function exportar(tipo) {
+     /* \w no incluye acentos ni ñ: "Panadería Ñusta" salia como "Panadera usta".
+        Se quitan solo los caracteres que los sistemas de archivos prohiben. */
+@@ -2268,7 +2287,6 @@
+       if (tipo === "csv") tabla.download("csv", f + ".csv", { bom: true });
+       else if (tipo === "xlsx") tabla.download("xlsx", f + ".xlsx", { sheetName: titulo });
+       else if (tipo === "json") tabla.download("json", f + ".json");
+-      else if (tipo === "copy") { tabla.copyToClipboard("all"); }
+       else if (tipo === "pdf") pdfDeTabla(f + ".pdf", nombre);
+     } catch (e) {
+       $("cierre").innerHTML = "<strong>No se pudo exportar.</strong>Puede que no haya cargado la herramienta de exportación. Recarga la página e inténtalo de nuevo.";
+diff --git a/test/ux-port31-dashboard-copy-status.test.cjs b/test/ux-port31-dashboard-copy-status.test.cjs
+new file mode 100644
+index 0000000..e94a4a1
+--- /dev/null
++++ b/test/ux-port31-dashboard-copy-status.test.cjs
+@@ -0,0 +1,37 @@
++'use strict';
++const {test}=require('node:test');
++const assert=require('node:assert/strict');
++const fs=require('node:fs');
++const path=require('node:path');
++const vm=require('node:vm');
++
++test('Dashboard confirms copy only for the action that emitted a native clipboard event',()=>{
++  const docs=process.env.DASHBOARD_COPY_DOCS||path.resolve(__dirname,'../docs');
++  const source=fs.readFileSync(path.join(docs,'dashboard-main.min.js'),'utf8');
++  const copy=source.match(/var avisoCopiar=0;function copiarTabla\(boton\)\{.*?(?=function exportar\()/s)?.[0];
++  assert.ok(copy);
++  assert.match(source,/clipboard:"copy"/);
++  const button={textContent:'Copy'};
++  let lang='en', handler, nativeEvent=true, callback, cancels=0;
++  const sandbox={
++    tabla:{
++      on(name,fn){assert.equal(name,'clipboardCopied');handler=fn;},
++      off(name,fn){assert.equal(name,'clipboardCopied');assert.equal(fn,handler);handler=undefined;},
++      copyToClipboard(rows){assert.equal(rows,'all');if(nativeEvent)handler();}
++    },
++    localStorage:{getItem:()=>lang},
++    setTimeout(fn,delay){assert.equal(delay,1800);callback=fn;return 17;},
++    clearTimeout(handle){if(handle===17)cancels++;}
++  };
++  const run=vm.runInNewContext(copy+';copiarTabla',sandbox);
++  run(button);
++  assert.equal(button.textContent,'Copied ✓');
++  assert.equal(handler,undefined);
++  lang='es';nativeEvent=false;
++  run(button);
++  assert.equal(button.textContent,'No se pudo copiar');
++  assert.equal(handler,undefined);
++  assert.equal(cancels,1);
++  callback();
++  assert.equal(button.textContent,'Copiar');
++});
