@@ -1,0 +1,61 @@
+diff --git a/test/auditoria-belen-v556-e2e.test.js b/test/auditoria-belen-v556-e2e.test.js
+index 4bf0b36..dc77174 100644
+--- a/test/auditoria-belen-v556-e2e.test.js
++++ b/test/auditoria-belen-v556-e2e.test.js
+@@ -7,7 +7,7 @@ const { test, before, after } = require('node:test');
+ const assert = require('node:assert/strict');
+ const path = require('node:path');
+ const fs = require('node:fs');
+-const { startServer, openDevice, enterAs, go, chromium, installPump, pump } = require('./helpers/e2e-app.cjs');
++const { startServer, openDevice, go, chromium, installPump, pump } = require('./helpers/e2e-app.cjs');
+ 
+ const CAPTURAS = path.resolve(__dirname, '../auditoria-belen-v556-capturas');
+ let server, base, web;
+@@ -17,10 +17,22 @@ after(async () => { await web.close(); await new Promise(r => server.close(r));
+ const api = (d, url, method = 'GET', body) => d.page.evaluate(async ([u, m, b]) => {
+   const r = await fetch(u, { method: m, body: b === undefined ? undefined : JSON.stringify(b) }); return r.json();
+ }, [url, method, body]);
++// The audit bypasses the PIN with synthetic roles, but still runs the real post-PIN loader.
++async function enterAuditDevice(page, role) {
++  await page.waitForFunction(() => window.OCAuth && window.OCI18n);
++  await page.evaluate(rol => {
++    OCAuth.rolActual = () => rol;
++    OCI18n.setLang('es');
++    document.getElementById('oc-gate').style.display = 'none';
++    window.dispatchEvent(new CustomEvent('oc-login', { detail: { rol, demo: false } }));
++  }, role);
++  await page.waitForFunction(() => window.__ocPostPinListo === true && typeof window.cargarHoy === 'function');
++  if (await page.locator('#am-welcome.abierto').isVisible()) await page.locator('#am-welcome-ok').click();
++}
+ async function pair(roleA = 'dueno', roleB = 'admin', size) {
+   const errors = [];
+-  const A = await openDevice(web, base, { errors, ...size }), B = await openDevice(web, base, { errors, ...size });
+-  await enterAs(A.page, roleA); await enterAs(B.page, roleB);
++  const A = await openDevice(web, base, { errors, ...size, prePin: true }), B = await openDevice(web, base, { errors, ...size, prePin: true });
++  await enterAuditDevice(A.page, roleA); await enterAuditDevice(B.page, roleB);
+   await A.page.waitForFunction(() => OCYjs.estado === 'activo'); await B.page.waitForFunction(() => OCYjs.estado === 'activo');
+   await installPump([A, B]);
+   return { A, B, errors, close: async () => { await A.ctx.close(); await B.ctx.close(); } };
+@@ -38,7 +50,8 @@ test('item 3: producto nuevo y edicion (nombre, precio) aparecen en el otro apar
+   assert.ok((await stocks(A)).includes('Johnny Walker Black:3:60'));
+   assert.deepEqual(await stocks(B), await stocks(A));
+   // persistencia: recargar un aparato conserva la edicion
+-  await A.page.reload({ waitUntil: 'domcontentloaded' }); await A.page.waitForFunction(() => window.OCYjs && OCYjs.estado === 'activo');
++  await A.page.reload({ waitUntil: 'domcontentloaded' }); await enterAuditDevice(A.page, 'dueno');
++  await A.page.waitForFunction(() => window.OCYjs && OCYjs.estado === 'activo');
+   assert.ok((await stocks(A)).includes('Johnny Walker Black:3:60'));
+   assert.deepEqual(errors, []);
+   await close();
+@@ -118,7 +131,11 @@ test('item 12: gastos de Dueno y Admin convergen (alta, edicion, anulacion, conc
+   assert.deepEqual(await fila(B), await fila(A));
+   const total = async d => Math.round((await api(d, '/api/gastos')).total * 100);
+   assert.equal(await total(A), await total(B));
+-  for (const d of [A, B]) { await d.page.reload({ waitUntil: 'domcontentloaded' }); await d.page.waitForFunction(() => window.OCYjs && OCYjs.estado === 'activo'); }
++  for (const [device, role] of [[A, 'dueno'], [B, 'admin']]) {
++    await device.page.reload({ waitUntil: 'domcontentloaded' });
++    await enterAuditDevice(device.page, role);
++    await device.page.waitForFunction(() => window.OCYjs && OCYjs.estado === 'activo');
++  }
+   assert.equal(await total(A), await total(B));
+   assert.deepEqual(errors, []);
+   await close();
