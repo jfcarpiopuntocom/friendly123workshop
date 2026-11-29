@@ -23,7 +23,7 @@ const patches={
   "docs/simon-config.js": [
     [
       "var ORDEN = { rojo: 0, naranja: 1, negro: 2, amarillo: 3, azul: 4, verde: 5 }; // misma severidad relativa que mock-backend\n\n  function overrideDe(p, ov) {\n    var porProd = (ov.productos || {})[p.id] || {};\n    var porPercha = (ov.perchas || {})[p.ubicacionId] || {};\n    var out = {\n      diasDormido: porProd.diasDormido != null ? porProd.diasDormido : porPercha.diasDormido,\n      vencRojo: porProd.vencRojo,\n      vencNaranja: porProd.vencNaranja\n    };\n    return (out.diasDormido != null || out.vencRojo != null || out.vencNaranja != null) ? out : null;\n  }\n\n  function recalc(p, ov) {\n    var o = overrideDe(p, ov);\n    if (!o) return p;\n    try {\n      var margen = p.precio > 0 ? (p.precio - (p.costo || 0)) / p.precio : 0;\n      var cambiado = false;\n\n      // 1) DORMIDO/NEGRO: solo si hoy está negro y el mensaje trae los días reales.\n      if (o.diasDormido != null && p.estado === \"negro\") {\n        /* BUG (JFC 2026-08-19): esto leia los dias sin venta parseando el\n           TEXTO del mensaje con /hace\\s+(\\d+)\\s+d/i. En friendly-123 el\n           mensaje sale en ingles (\"No sales in 47 days — ...\"), asi que la\n           regex no hacia match NUNCA, sinVenta quedaba null y el override de\n           \"dias dormido\" por producto no hacia absolutamente nada. El dueno\n           configuraba 180 dias para su galeria y no pasaba nada.\n\n           Ahora se calcula del campo estructurado dormidoDesde, que ficha()\n           expone. La regex queda de respaldo y acepta los dos idiomas, para\n           un payload viejo cacheado que todavia no traiga el campo. */\n        var sinVenta = null;\n        if (p.dormidoDesde) {\n          var t0 = new Date(p.dormidoDesde + \"T00:00:00\").getTime();\n          if (isFinite(t0)) sinVenta = Math.floor((Date.now() - t0) / 86400000);\n        }\n        if (sinVenta == null) {\n          var m = /(?:hace|in)\\s+(\\d+)\\s+(?:d|day)/i.exec(p.mensaje || \"\");\n          sinVenta = m ? Number(m[1]) : null;\n        }\n        if (sinVenta != null && sinVenta < Number(o.diasDormido)) {\n          // Mismas reglas de estadoDe() para el caso no-dormido con stock sano:\n          if (margen >= 0.5) { p.estado = \"amarillo\"; p.nivelBloom = margen >= 0.7 ? 3 : margen >= 0.55 ? 2 : 1; p.mensaje = \"Good margin — there is money waiting for you\"; }\n          else if (margen > 0 && margen < 0.25) { p.estado = \"azul\"; p.nivelBloom = margen <= 0.1 ? 3 : margen <= 0.18 ? 2 : 1; p.mensaje = \"Margin \" + (margen * 100).toFixed(0) + \"% — check the price or the cost\"; }\n          else { p.estado = \"verde\"; p.nivelBloom = p.stockActual >= 15 ? 3 : p.stockActual >= 7 ? 2 : 1; p.mensaje = \"Healthy stock\"; }\n          p.__simonOverride = \"dormido:\" + o.diasDormido;\n          cambiado = true;\n        } else if (sinVenta != null) {\n          p.nivelBloom = sinVenta >= Number(o.diasDormido) * 4 ? 3 : sinVenta >= Number(o.diasDormido) * 2 ? 2 : 1;\n          p.__simonOverride = \"dormido:\" + o.diasDormido;\n          cambiado = true;\n        }\n      }\n\n      // 2) VENCIMIENTO con umbrales propios (solo perecibles con fecha).\n      if ((o.vencRojo != null || o.vencNaranja != null) && p.perecible && p.fechaCaducidad) {\n        var dias = p.diasParaVencer != null ? p.diasParaVencer : diasParaVencer(p.fechaCaducidad);\n        var vR = o.vencRojo != null ? Number(o.vencRojo) : 3;\n        var vN = o.vencNaranja != null ? Number(o.vencNaranja) : 7;\n        var porVenc = null;\n        if (dias != null) {\n          if (dias < 0) porVenc = { estado: \"rojo\", nivel: 3, mensaje: \"Expired \" + Math.abs(dias) + \" day\" + (Math.abs(dias) === 1 ? \"\" : \"s\") + \" ago\" };\n          else if (dias <= vR) porVenc = { estado: \"rojo\", nivel: dias <= 1 ? 3 : 2, mensaje: \"Expires in \" + dias + \" day\" + (dias === 1 ? \"\" : \"s\") + \" — sell it now\" };\n          else if (dias <= vN) porVenc = { estado: \"naranja\", nivel: dias <= Math.ceil(vN * 0.7) ? 2 : 1, mensaje: \"Expires in \" + dias + \" days — sell it first\" };\n        }\n        if (porVenc && ORDEN[porVenc.estado] <= ORDEN[p.estado]) {\n          p.estado = porVenc.estado; p.nivelBloom = porVenc.nivel; p.mensaje = porVenc.mensaje;\n          p.__simonOverride = (p.__simonOverride ? p.__simonOverride + \" \" : \"\") + \"venc:\" + vR + \"/\" + vN;\n          cambiado = true;\n        /* Mismo bug que arriba: se detectaba \"lo marco el global por\n           vencimiento\" buscando las palabras \"vence|vencio\" en el mensaje, que\n           en ingles no aparecen. Ahora se usa el dato: el producto es\n           perecible y trae dias para vencer. */\n        } else if (porVenc === null && (p.estado === \"rojo\" || p.estado === \"naranja\") && p.perecible && p.diasParaVencer != null) {\n          // El global lo marcó por vencimiento pero con TUS umbrales aún falta:\n          if (margen >= 0.5) { p.estado = \"amarillo\"; p.nivelBloom = 1; p.mensaje = \"Good margin — there is money waiting for you\"; }\n          else { p.estado = \"verde\"; p.nivelBloom = p.stockActual >= 15 ? 3 : p.stockActual >= 7 ? 2 : 1; p.mensaje = \"Healthy stock\"; }\n          p.__simonOverride = (p.__simonOverride ? p.__simonOverride + \" \" : \"\") + \"venc:\" + vR + \"/\" + vN;\n          cambiado = true;\n        }\n      }\n      if (cambiado) logAmg(\"DEBUG\", \"Estado recalculado\", { id: p.id, nombre: p.nombre, estado: p.estado });\n    } catch (_) { /* ante cualquier duda, dejar el producto tal cual */ }\n    return p;\n  }",
-      "var ORDEN = { rojo: 0, naranja: 1, negro: 2, amarillo: 3, azul: 4, verde: 5 }; // misma severidad relativa que mock-backend\n\n  function overrideDe(p, ov) {\n    var porProd = (ov.productos || {})[p.id] || {};\n    var porPercha = (ov.perchas || {})[p.ubicacionId] || {};\n    var out = {\n      diasDormido: porProd.diasDormido != null ? porProd.diasDormido : porPercha.diasDormido,\n      vencRojo: porProd.vencRojo,\n      vencNaranja: porProd.vencNaranja\n    };\n    return (out.diasDormido != null || out.vencRojo != null || out.vencNaranja != null) ? out : null;\n  }\n\n  function recalc(p, ov) {\n    var o = overrideDe(p, ov);\n    if (!o) return p;\n    try {\n      function restoreStockBand() {\n        var band = global.OCBusinessReadModel.stockBand(p);\n        p.estado = band.estado; p.nivelBloom = band.nivel;\n        p.mensaje = typeof global.tf === \"function\" ? global.tf(band.key, { n: p.stockActual }) : band.key;\n      }\n      var cambiado = false;\n\n      // 1) DORMIDO/NEGRO: solo si hoy está negro y el mensaje trae los días reales.\n      if (o.diasDormido != null && p.estado === \"negro\") {\n        /* BUG (JFC 2026-08-19): esto leia los dias sin venta parseando el\n           TEXTO del mensaje con /hace\\s+(\\d+)\\s+d/i. En friendly-123 el\n           mensaje sale en ingles (\"No sales in 47 days — ...\"), asi que la\n           regex no hacia match NUNCA, sinVenta quedaba null y el override de\n           \"dias dormido\" por producto no hacia absolutamente nada. El dueno\n           configuraba 180 dias para su galeria y no pasaba nada.\n\n           Ahora se calcula del campo estructurado dormidoDesde, que ficha()\n           expone. La regex queda de respaldo y acepta los dos idiomas, para\n           un payload viejo cacheado que todavia no traiga el campo. */\n        var sinVenta = null;\n        if (p.dormidoDesde) {\n          var t0 = new Date(p.dormidoDesde + \"T00:00:00\").getTime();\n          if (isFinite(t0)) sinVenta = Math.floor((Date.now() - t0) / 86400000);\n        }\n        if (sinVenta == null) {\n          var m = /(?:hace|in)\\s+(\\d+)\\s+(?:d|day)/i.exec(p.mensaje || \"\");\n          sinVenta = m ? Number(m[1]) : null;\n        }\n        if (sinVenta != null && sinVenta < Number(o.diasDormido)) {\n          // Mismas reglas de estadoDe() para el caso no-dormido con stock sano:\n          restoreStockBand();\n          p.__simonOverride = \"dormido:\" + o.diasDormido;\n          cambiado = true;\n        } else if (sinVenta != null) {\n          p.nivelBloom = sinVenta >= Number(o.diasDormido) * 4 ? 3 : sinVenta >= Number(o.diasDormido) * 2 ? 2 : 1;\n          p.__simonOverride = \"dormido:\" + o.diasDormido;\n          cambiado = true;\n        }\n      }\n\n      // 2) VENCIMIENTO con umbrales propios (solo perecibles con fecha).\n      if ((o.vencRojo != null || o.vencNaranja != null) && p.perecible && p.fechaCaducidad) {\n        var dias = p.diasParaVencer != null ? p.diasParaVencer : diasParaVencer(p.fechaCaducidad);\n        var vR = o.vencRojo != null ? Number(o.vencRojo) : 3;\n        var vN = o.vencNaranja != null ? Number(o.vencNaranja) : 7;\n        var porVenc = null;\n        if (dias != null) {\n          if (dias < 0) porVenc = { estado: \"rojo\", nivel: 3, mensaje: \"Expired \" + Math.abs(dias) + \" day\" + (Math.abs(dias) === 1 ? \"\" : \"s\") + \" ago\" };\n          else if (dias <= vR) porVenc = { estado: \"rojo\", nivel: dias <= 1 ? 3 : 2, mensaje: \"Expires in \" + dias + \" day\" + (dias === 1 ? \"\" : \"s\") + \" — sell it now\" };\n          else if (dias <= vN) porVenc = { estado: \"naranja\", nivel: dias <= Math.ceil(vN * 0.7) ? 2 : 1, mensaje: \"Expires in \" + dias + \" days — sell it first\" };\n        }\n        if (porVenc && ORDEN[porVenc.estado] <= ORDEN[p.estado]) {\n          p.estado = porVenc.estado; p.nivelBloom = porVenc.nivel; p.mensaje = porVenc.mensaje;\n          p.__simonOverride = (p.__simonOverride ? p.__simonOverride + \" \" : \"\") + \"venc:\" + vR + \"/\" + vN;\n          cambiado = true;\n        /* Mismo bug que arriba: se detectaba \"lo marco el global por\n           vencimiento\" buscando las palabras \"vence|vencio\" en el mensaje, que\n           en ingles no aparecen. Ahora se usa el dato: el producto es\n           perecible y trae dias para vencer. */\n        } else if (porVenc === null && (p.estado === \"rojo\" || p.estado === \"naranja\") && p.perecible && p.diasParaVencer != null) {\n          // El global lo marcó por vencimiento pero con TUS umbrales aún falta:\n          restoreStockBand();\n          p.__simonOverride = (p.__simonOverride ? p.__simonOverride + \" \" : \"\") + \"venc:\" + vR + \"/\" + vN;\n          cambiado = true;\n        }\n      }\n      if (cambiado) logAmg(\"DEBUG\", \"Estado recalculado\", { id: p.id, nombre: p.nombre, estado: p.estado });\n    } catch (_) { /* ante cualquier duda, dejar el producto tal cual */ }\n    return p;\n  }"
+      "var ORDEN = { rojo: 0, naranja: 1, negro: 2, amarillo: 3, azul: 4, verde: 5 }; // misma severidad relativa que mock-backend\n\n  function overrideDe(p, ov) {\n    var porProd = (ov.productos || {})[p.id] || {};\n    var porPercha = (ov.perchas || {})[p.ubicacionId] || {};\n    var out = {\n      diasDormido: porProd.diasDormido != null ? porProd.diasDormido : porPercha.diasDormido,\n      vencRojo: porProd.vencRojo,\n      vencNaranja: porProd.vencNaranja\n    };\n    return (out.diasDormido != null || out.vencRojo != null || out.vencNaranja != null) ? out : null;\n  }\n\n  function recalc(p, ov) {\n    var o = overrideDe(p, ov);\n    if (!o) return p;\n    try {\n      function restoreStockBand() {\n        var band = global.OCBusinessReadModel.stockBand(p);\n        var days = global.OCBusinessReadModel.number(p.diasSinVenta);\n        var threshold = o.diasDormido != null ? Number(o.diasDormido) : 45;\n        if ((band.estado === \"verde\" || band.estado === \"amarillo\") && days !== null && days >= threshold) {\n          p.estado = \"negro\"; p.nivelBloom = days >= threshold * 4 ? 3 : days >= threshold * 2 ? 2 : 1;\n          p.mensaje = typeof global.tf === \"function\" ? global.tf(\"alert.dormant\", { n: days }) : \"No sales in \" + days + \" days\";\n        } else {\n          p.estado = band.estado; p.nivelBloom = band.nivel;\n          p.mensaje = typeof global.tf === \"function\" ? global.tf(band.key, { n: p.stockActual }) : band.key;\n        }\n      }\n      var cambiado = false;\n\n      // 1) DORMIDO/NEGRO: solo si hoy está negro y el mensaje trae los días reales.\n      if (o.diasDormido != null && p.estado === \"negro\") {\n        /* BUG (JFC 2026-08-19): esto leia los dias sin venta parseando el\n           TEXTO del mensaje con /hace\\s+(\\d+)\\s+d/i. En friendly-123 el\n           mensaje sale en ingles (\"No sales in 47 days — ...\"), asi que la\n           regex no hacia match NUNCA, sinVenta quedaba null y el override de\n           \"dias dormido\" por producto no hacia absolutamente nada. El dueno\n           configuraba 180 dias para su galeria y no pasaba nada.\n\n           Ahora se calcula del campo estructurado dormidoDesde, que ficha()\n           expone. La regex queda de respaldo y acepta los dos idiomas, para\n           un payload viejo cacheado que todavia no traiga el campo. */\n        var sinVenta = global.OCBusinessReadModel.number(p.diasSinVenta);\n        if (sinVenta == null && p.dormidoDesde) {\n          var t0 = new Date(p.dormidoDesde + \"T00:00:00\").getTime();\n          if (isFinite(t0)) sinVenta = Math.floor((Date.now() - t0) / 86400000);\n        }\n        if (sinVenta == null) {\n          var m = /(?:hace|in)\\s+(\\d+)\\s+(?:d|day)/i.exec(p.mensaje || \"\");\n          sinVenta = m ? Number(m[1]) : null;\n        }\n        if (sinVenta != null && sinVenta < Number(o.diasDormido)) {\n          // Mismas reglas de estadoDe() para el caso no-dormido con stock sano:\n          restoreStockBand();\n          p.__simonOverride = \"dormido:\" + o.diasDormido;\n          cambiado = true;\n        } else if (sinVenta != null) {\n          p.nivelBloom = sinVenta >= Number(o.diasDormido) * 4 ? 3 : sinVenta >= Number(o.diasDormido) * 2 ? 2 : 1;\n          p.__simonOverride = \"dormido:\" + o.diasDormido;\n          cambiado = true;\n        }\n      }\n\n      // 2) VENCIMIENTO con umbrales propios (solo perecibles con fecha).\n      if ((o.vencRojo != null || o.vencNaranja != null) && p.perecible && p.fechaCaducidad) {\n        var dias = p.diasParaVencer != null ? p.diasParaVencer : diasParaVencer(p.fechaCaducidad);\n        var vR = o.vencRojo != null ? Number(o.vencRojo) : 3;\n        var vN = o.vencNaranja != null ? Number(o.vencNaranja) : 7;\n        var porVenc = null;\n        if (dias != null) {\n          if (dias < 0) porVenc = { estado: \"rojo\", nivel: 3, mensaje: \"Expired \" + Math.abs(dias) + \" day\" + (Math.abs(dias) === 1 ? \"\" : \"s\") + \" ago\" };\n          else if (dias <= vR) porVenc = { estado: \"rojo\", nivel: dias <= 1 ? 3 : 2, mensaje: \"Expires in \" + dias + \" day\" + (dias === 1 ? \"\" : \"s\") + \" — sell it now\" };\n          else if (dias <= vN) porVenc = { estado: \"naranja\", nivel: dias <= Math.ceil(vN * 0.7) ? 2 : 1, mensaje: \"Expires in \" + dias + \" days — sell it first\" };\n        }\n        if (porVenc && ORDEN[porVenc.estado] <= ORDEN[p.estado]) {\n          p.estado = porVenc.estado; p.nivelBloom = porVenc.nivel; p.mensaje = porVenc.mensaje;\n          p.__simonOverride = (p.__simonOverride ? p.__simonOverride + \" \" : \"\") + \"venc:\" + vR + \"/\" + vN;\n          cambiado = true;\n        /* Mismo bug que arriba: se detectaba \"lo marco el global por\n           vencimiento\" buscando las palabras \"vence|vencio\" en el mensaje, que\n           en ingles no aparecen. Ahora se usa el dato: el producto es\n           perecible y trae dias para vencer. */\n        } else if (porVenc === null && (p.estado === \"rojo\" || p.estado === \"naranja\") && p.perecible && p.diasParaVencer != null) {\n          // El global lo marcó por vencimiento pero con TUS umbrales aún falta:\n          restoreStockBand();\n          p.__simonOverride = (p.__simonOverride ? p.__simonOverride + \" \" : \"\") + \"venc:\" + vR + \"/\" + vN;\n          cambiado = true;\n        }\n      }\n      if (cambiado) logAmg(\"DEBUG\", \"Estado recalculado\", { id: p.id, nombre: p.nombre, estado: p.estado });\n    } catch (_) { /* ante cualquier duda, dejar el producto tal cual */ }\n    return p;\n  }"
     ],
     [
       "     regla de margen (amarillo si margen>=50%, azul si <25%, verde normal).",
@@ -91,6 +91,80 @@ const patches={
       "    amarillo: [\"Start thinking about restocking\", \"Getting close to restock time\", \"Last unit — don't wait any longer\"],",
       "    amarillo: [\"Healthy stock\", \"Healthy stock\", \"Healthy stock\"],"
     ]
+  ],
+  "docs/manual.html": [
+    [
+      "Stock por encima del umbral amarillo, margen normal, se ha vendido recientemente",
+      "Stock por encima de la banda amarilla; no dormido"
+    ],
+    [
+      "Stock sano y no dormido (menos de 45 días sin ventas), y margen ≥ 50%",
+      "Stock saludable, casi verde, por encima del nivel de reposición"
+    ],
+    [
+      "Empújalo: está dejando plata sobre la mesa",
+      "Sin acción urgente"
+    ],
+    [
+      ">Amarillo</td><td>Oportunidad</td>",
+      ">Amarillo</td><td>Stock normal</td>"
+    ],
+    [
+      "¿qué producto me está dejando más plata y debería empujar?",
+      "¿qué producto tiene stock normal, todavía saludable?"
+    ],
+    [
+      "Define el margen y por tanto si el producto puede ser amarillo (oportunidad)",
+      "Define el margen comercial, independiente del color de stock"
+    ],
+    [
+      "Oportunidad (amarillo)",
+      "Stock normal (amarillo)"
+    ],
+    [
+      "Productos negro y amarillo-oportunidad no afectan el hero",
+      "Productos negro y amarillo saludable no afectan el hero"
+    ],
+    [
+      "margen 73% → amarillo",
+      "margen 73%"
+    ],
+    [
+      "los aretes de filigrana tienen margen altísimo (costo $6 sobre precio $22) — la app los marca amarillo automáticamente. El dueño los usa como \"producto de entrada\" en redes sociales porque cada venta deja mucha plata.",
+      "el amarillo identifica stock todavía saludable. El margen de los aretes se consulta por separado."
+    ],
+    [
+      "Stock above the yellow threshold, normal margin, sold recently",
+      "Stock above the yellow band; not dormant"
+    ],
+    [
+      "Healthy stock and not dormant (less than 45 days without sales), and margin ≥ 50%",
+      "Healthy stock, near green, above the restock level"
+    ],
+    [
+      "Push it: it is leaving money on the table",
+      "No urgent action"
+    ],
+    [
+      ">Yellow</td><td>Opportunity</td>",
+      ">Yellow</td><td>Normal stock</td>"
+    ],
+    [
+      "which product is making me the most money and should be pushed?",
+      "which product has normal, still healthy stock?"
+    ],
+    [
+      "Sets the margin and therefore whether the product can be yellow (opportunity)",
+      "Sets the commercial margin, independent of stock color"
+    ],
+    [
+      "Opportunity (yellow)",
+      "Normal stock (yellow)"
+    ],
+    [
+      "Black and yellow-opportunity products do not affect the hero",
+      "Black and healthy yellow products do not affect the hero"
+    ]
   ]
 };
 const expected={
@@ -101,7 +175,8 @@ const expected={
   "docs/i18n.js": "5f489c92a67e932b45ff774091c55edf8a580847",
   "docs/help-ui.js": "000c3276274c117f805b49fd63d5971cff13db02",
   "docs/index.html": "4b9caa48d3bf1d705445a9cdd86020a1e41e3c2d",
-  "src/app/app-inline-01.js": "aae1f96cc6e8c193c82687c22be73530649f1bf2"
+  "src/app/app-inline-01.js": "aae1f96cc6e8c193c82687c22be73530649f1bf2",
+  "docs/manual.html": "f925e7ee64f703e1d2806406ccc0f03a98f719fe"
 };
 const changes=[];
 for(const [p,edits] of Object.entries(patches)){
