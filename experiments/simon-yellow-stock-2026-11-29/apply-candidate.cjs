@@ -164,6 +164,14 @@ const patches={
     [
       "Black and yellow-opportunity products do not affect the hero",
       "Black and healthy yellow products do not affect the hero"
+    ],
+    [
+      "73% margin → yellow",
+      "73% margin"
+    ],
+    [
+      "the filigree earrings have a very high margin (cost $6 against a $22 price) — the app automatically flags them yellow. The owner uses them as an \"entry product\" on social media because each sale leaves a lot of profit.",
+      "yellow identifies still-healthy stock. The earrings' margin is assessed separately."
     ]
   ]
 };
