@@ -1,0 +1,13 @@
+'use strict';
+const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs');
+const src=fs.readFileSync('docs/core/payout-ledger.js','utf8'),op=require('./i031-experiment.json');
+assert.equal(src.split(op.old).length,2);
+const load=x=>new Function('module','globalThis',x+';return module.exports')({exports:{}},{});
+const O=load(src),R=load(src.replace(op.old,op.next)),M=Number.MAX_SAFE_INTEGER;
+const sales=[{id:'s',ubicacionId:'u',promotoraId:'a',split:{montoComisionSocio:1},fecha:'2026-11-30'}];
+const pay=(id,n,rev)=>({id,opId:id,status:'paid',locationId:'u',payeeId:'a',amountCents:n,reversalOf:rev,items:[{kind:'sale',sourceId:'s',payeeId:'a',amountCents:n}]});
+const row=(P,payouts)=>P.buildObligations({sales,payouts})[0];
+test('I031 historical RED and exact cancellation',()=>{const p=[pay('a',M),pay('b',2),pay('c',M,'a')];for(const x of p)assert.equal(O.validatePayoutRecord(x),null);assert.equal(row(O,p).paidCents,1);assert.equal(row(R,p).paidCents,2);assert.equal(row(R,p).dueCents,98)});
+test('I031 600 permutations with independent integer oracle',()=>{for(let n=1;n<=100;n++){const p=[pay('a',M),pay('b',n),pay('c',M,'a')];for(const ix of [[0,1,2],[0,2,1],[1,0,2],[1,2,0],[2,0,1],[2,1,0]]){const a=ix.map(i=>p[i]),exact=Number(a.reduce((s,r)=>s+(r.reversalOf?-1n:1n)*BigInt(r.amountCents),0n));assert.equal(row(R,a).paidCents,exact);assert.equal(row(R,a).dueCents,100-exact)}}});
+test('I031 unsafe final projection explicitly rejected in experiment',()=>{assert.equal(Number.isSafeInteger(row(O,[pay('a',M),pay('b',2)]).paidCents),false);assert.throws(()=>row(R,[pay('a',M),pay('b',2)]),/unsafe payout projection/)});
+test('I031 4000 ordinary histories preserve entire obligation projection',()=>{let x=941;const rnd=n=>{x^=x<<13;x^=x>>>17;x^=x<<5;return(x>>>0)%n};for(let i=0;i<4000;i++){const p=Array.from({length:1+rnd(20)},(_,j)=>pay('p'+j,1+rnd(100),j%3===0?'r':undefined));assert.deepEqual(row(R,p),row(O,p),'seed '+i)}});

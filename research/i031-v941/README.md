@@ -1,0 +1,3 @@
+# I031 experimental arithmetic boundary
+
+Pinned live snapshot f9c18bd8. Inspired by lab 2323a233. Source-only experiment, not applied to runtime. Promote safe deltas to BigInt before precision loss; reject unsafe positive final map result rather than silently round. Throw is a diagnostic policy, not a production UX decision: uncaught callers could crash. Remaining: unsafe legacy data, ledgerAnomalies, subsequent legacy addition and balance aggregation overflow, API admission, browser rendering, performance. No full financial exactness claim. Run from snapshot root: node --test research/i031-v941/i031.test.cjs.

@@ -1,0 +1,15 @@
+name: I031 exact cents boundary experiment
+on:
+  push:
+    branches: [lab/live-v941-i031-experiment]
+permissions:
+  contents: read
+jobs:
+  experiment:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test research/i031-v941/i031.test.cjs
