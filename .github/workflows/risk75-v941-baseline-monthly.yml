@@ -1,0 +1,43 @@
+name: RISK75 v941 published baseline monthly fixture diagnostic
+on:
+  push:
+    branches: [lab/risk75-v941-identity-20261130]
+permissions:
+  contents: read
+jobs:
+  baseline:
+    runs-on: ubuntu-24.04
+    container:
+      image: mcr.microsoft.com/playwright:v1.62.1-noble
+    defaults:
+      run:
+        shell: bash -e {0}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: jfcarpiopuntocom/friendly-123
+          ref: f9c18bd898426c2c9cb7cbaa706007dc576629a3
+          path: product
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --prefix product --no-audit --no-fund
+      - name: Diagnose unmodified published baseline
+        working-directory: product
+        run: |
+          set +e
+          node --require ./test/helpers/sin-red-produccion.cjs --test test/commissions-money-ux-browser-v448.test.js > /tmp/old-money-ux.log 2>&1
+          code=$?
+          cat /tmp/old-money-ux.log
+          echo "Original fixture exit code: $code"
+          if [[ "$code" != 0 ]]; then
+            grep -q 'not ok 1' /tmp/old-money-ux.log && grep -q 'not ok 2' /tmp/old-money-ux.log && grep -q 'edit.click' /tmp/old-money-ux.log || exit 1
+          fi
+      - run: node projects/risk75-v941-20261130/monthly-fixture.cjs product
+      - name: Same assertions with explicit monthly settlement scope
+        working-directory: product
+        run: node --require ./test/helpers/sin-red-produccion.cjs --test test/commissions-money-ux-browser-v448.test.js

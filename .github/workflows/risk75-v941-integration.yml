@@ -59,6 +59,8 @@ jobs:
           (( ${#TESTS[@]} > 0 ))
           printf '%s\n' "${TESTS[@]}" >> "$GITHUB_STEP_SUMMARY"
           node --require ./test/helpers/sin-red-produccion.cjs --test --test-concurrency=2 --test-timeout=120000 "${TESTS[@]}"
+      - name: Adapt legacy monthly fixture without changing its assertions
+        run: node projects/risk75-v941-20261130/monthly-fixture.cjs product
       - name: Combined financial tests and explicit app-dashboard browser contract
         working-directory: product
         run: |
