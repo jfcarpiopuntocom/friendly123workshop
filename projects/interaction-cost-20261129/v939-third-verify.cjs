@@ -1,0 +1,16 @@
+'use strict';
+async function verify(originals,candidate) {
+ const eq=(a,b,m)=>{if(JSON.stringify(a)!==JSON.stringify(b))throw Error(m+' '+JSON.stringify([a,b]).slice(0,500))};
+ const t=Date.UTC(2026,10,10,12),now=new Date(Date.UTC(2026,10,29,12)),ids=Array.from({length:100},(_,i)=>'c'+i);
+ const facts=Array.from({length:10000},(_,i)=>({id:'noise-'+i,tipo:'venta',ts:t+i,datos:{productoId:'synthetic'}}));
+ const add=(id,tipo,datos,ts=t)=>facts.push({id,tipo,ts,datos});
+ for(let i=0;i<10;i++){let clienteId=ids[i];add('p'+i,'plan_pago_creado',{clienteId,montoTotal:35,numCuotas:5,montoCuota:7,primerVencimiento:'2026-11-10T12:00:00Z',frecuencia:'mensual',diaAncla:10});add('d'+i,'cartera_cargo',{clienteId,monto:35});if(i%3===0)add('a'+i,'cartera_abono',{clienteId,monto:10},t+1000);if(i%3===1)add('a'+i,'cartera_abono',{clienteId,monto:35},t+1000);if(i===9)add('cancel','plan_pago_anulado',{clienteId},t+2000);}
+ async function plan(files,batch){let reads=0,checks=0,checkedRows=0;const w={AMG:{Hechos:{todos:async()=>{reads++;return facts.slice()},verificarCadenas:async x=>{checks++;checkedRows+=x.length;return{ok:true}}}}};for(const p of ['docs/cartera.js','docs/plan-pagos.js'])new Function('window','console',files[p])(w,{error(){}});const before=JSON.stringify(facts);const result=batch?await w.AMG.PlanPagos.estadosDePlanes(ids,now):await Promise.all(ids.map(id=>w.AMG.PlanPagos.estadoDelPlan(id,now)));eq(JSON.stringify(facts),before,'no mutations');return{result,reads,checks,checkedRows};}
+ const red=await plan(originals,false),green=await plan(candidate,true);eq(red.result,green.result,'plan parity');eq(green.reads,1,'batch read');eq(green.checks,1,'shared integrity verification');
+ const evidence={H04:{red:{reads:red.reads,checks:red.checks,checkedRows:red.checkedRows},green:{reads:green.reads,checks:green.checks,checkedRows:green.checkedRows},exactParity:true,customers:ids.length,facts:facts.length}};
+ const cut=(s,a,b)=>{const i=s.indexOf(a),j=s.indexOf(b,i+1);if(i<0||j<=i)throw Error(a);return s.slice(i,j)};
+ async function refresh(s){let pending=[],peak=0,total=0,active=0;const box={innerHTML:'',classList:{add(){},remove(){}},querySelector(){return{addEventListener(){}}}};const g={AMG:{PlanPagos:{estadoDelPlan:()=>{active++;peak=Math.max(peak,active);total++;return new Promise(r=>pending.push(e=>{active--;r(e)}))}},Cartera:{alertaActiva:()=>true}}};const f=new Function('global','document','fetch','API','esDueno','fmt','setTimeout',cut(s,'function clientesConEstado()','function montar()')+';return refrescarHoy;')(g,{getElementById:id=>id==='pp-hoy'?box:null},async()=>({ok:true,json:async()=>[{id:'c'}]}),'/api',()=>true,String,()=>{});const flush=async()=>{for(let i=0;i<60;i++)await Promise.resolve()};f();await flush();for(let i=0;i<4;i++)f();await flush();while(pending.length){const work=pending.splice(0);for(const r of work)r({hayPlan:true,estado:'atrasado',diferencia:total===2?-8:-7});await flush();}return{peak,total,summary:box.innerHTML};}
+ const x=await refresh(originals['docs/plan-pagos-ui.js']),y=await refresh(candidate['docs/plan-pagos-ui.js']);eq(x.peak,5,'refresh RED');eq(y.peak,1,'refresh peak');eq(y.total,2,'trailing refresh retained');eq(y.summary.includes('8 in total'),true,'latest summary');evidence.H05={red:x,green:y};
+ return evidence;
+}
+module.exports=verify;

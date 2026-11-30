@@ -1,0 +1,32 @@
+{
+  "base": "d303b687f783d66cc432650239a31360de8ff41c",
+  "evidence": {
+    "H04": {
+      "red": {
+        "reads": 115,
+        "checks": 9,
+        "checkedRows": 90252
+      },
+      "green": {
+        "reads": 1,
+        "checks": 1,
+        "checkedRows": 10028
+      },
+      "exactParity": true,
+      "customers": 100,
+      "facts": 10028
+    },
+    "H05": {
+      "red": {
+        "peak": 5,
+        "total": 5,
+        "summary": "<p class=\"t\">1 payment has not arrived</p><p class=\"s\">7 in total, from one customer on a payment plan.</p><button type=\"button\" id=\"pp-ver\">See who they are</button>"
+      },
+      "green": {
+        "peak": 1,
+        "total": 2,
+        "summary": "<p class=\"t\">1 payment has not arrived</p><p class=\"s\">8 in total, from one customer on a payment plan.</p><button type=\"button\" id=\"pp-ver\">See who they are</button>"
+      }
+    }
+  }
+}

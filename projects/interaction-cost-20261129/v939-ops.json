@@ -148,5 +148,75 @@
     "path": "src/app/app-inline-01.js",
     "old": "  if (!gastos.length) { if (cont) cont.innerHTML = '<p style=\"font-size:14px;color:var(--ink-soft);\">No expenses recorded yet. Add the first one above.</p>';",
     "next": "  if (window.OCExpenseReceipt) window.OCExpenseReceipt.destinations(ventasParaGastos || [], zone, perchasParaGastos);\n  if (!gastos.length) { if (cont) cont.innerHTML = '<p style=\"font-size:14px;color:var(--ink-soft);\">No expenses recorded yet. Add the first one above.</p>';"
+  },
+  {
+    "path": "docs/cartera.js",
+    "old": "    return global.AMG.Hechos.todos().then(function (todos) {\n      var r = calcularSaldo(todos, clienteId, _ventasActuales(ventas));\n      return Promise.resolve(global.AMG.Hechos.verificarCadenas(todos)).then(function (integridad) {",
+    "next": "    return global.AMG.Hechos.todos().then(function (todos) {\n      return saldoDesdeHechos(todos, clienteId, ventas);\n    });\n  }\n\n  function saldoDesdeHechos(todos, clienteId, ventas, verificacion) {\n      var r = calcularSaldo(todos, clienteId, _ventasActuales(ventas));\n      return Promise.resolve(verificacion ? verificacion() : global.AMG.Hechos.verificarCadenas(todos)).then(function (integridad) {"
+  },
+  {
+    "path": "docs/cartera.js",
+    "old": "          aplicacionesAceptadas: r.aplicacionesAceptadas };\n      });\n    });\n  }\n\n  /* Claude 2026-10-07 — VINCULO",
+    "next": "          aplicacionesAceptadas: r.aplicacionesAceptadas };\n      });\n  }\n\n  /* Claude 2026-10-07 — VINCULO"
+  },
+  {
+    "path": "docs/cartera.js",
+    "old": "saldoDeCliente: saldoDeCliente,",
+    "next": "saldoDeCliente: saldoDeCliente,\n    saldoDesdeHechos: saldoDesdeHechos,"
+  },
+  {
+    "path": "docs/plan-pagos.js",
+    "old": "  function hechosDe(clienteId) {\n    if (!global.AMG",
+    "next": "  function hechosDe(clienteId, contexto) {\n    if (contexto) return Promise.resolve(_sinDuplicados(contexto.todos.filter(function (h) { return String(_d(h).clienteId || \"\") === String(clienteId); }), \"clienteId\"));\n    if (!global.AMG"
+  },
+  {
+    "path": "docs/plan-pagos.js",
+    "old": "  function planActivo(clienteId) {\n    return hechosDe(clienteId).then",
+    "next": "  function planActivo(clienteId, contexto) {\n    return hechosDe(clienteId, contexto).then"
+  },
+  {
+    "path": "docs/plan-pagos.js",
+    "old": "  function saldoActual(duenoId) {",
+    "next": "  function saldoActual(duenoId, contexto) {"
+  },
+  {
+    "path": "docs/plan-pagos.js",
+    "old": "        return global.AMG.Cartera.saldoDeCliente(duenoId).then(function (s) { return s.saldo; });",
+    "next": "        var C = global.AMG.Cartera;\n        return (contexto && C.saldoDesdeHechos ? C.saldoDesdeHechos(contexto.todos, duenoId, undefined, contexto.verificar) : C.saldoDeCliente(duenoId)).then(function (s) { return s.saldo; });"
+  },
+  {
+    "path": "docs/plan-pagos.js",
+    "old": "  function estadoDelPlan(clienteId, ahora) {\n    var hoy = aDia(ahora || Date.now());\n    return planActivo(clienteId).then(function (plan) {",
+    "next": "  function estadoDelPlan(clienteId, ahora, contexto) {\n    var hoy = aDia(ahora || Date.now());\n    return planActivo(clienteId, contexto).then(function (plan) {"
+  },
+  {
+    "path": "docs/plan-pagos.js",
+    "old": "      return saldoActual(clienteId).then(function (saldo) {",
+    "next": "      return saldoActual(clienteId, contexto).then(function (saldo) {"
+  },
+  {
+    "path": "docs/plan-pagos.js",
+    "old": "        return hechosDe(clienteId).then(function (hs) {\n        var abonado",
+    "next": "        return hechosDe(clienteId, contexto).then(function (hs) {\n        var abonado"
+  },
+  {
+    "path": "docs/plan-pagos.js",
+    "old": "  /* Fecha en palabras: \"15 de septiembre\". Nunca 2026-09-15 en pantalla. */",
+    "next": "  // One immutable-in-use snapshot per list projection. Keep chain verification;\n  // memoize its promise only inside this call, never across revisions.\n  function estadosDePlanes(ids, ahora) {\n    var H = global.AMG && global.AMG.Hechos;\n    if (!H || typeof H.todos !== \"function\") return Promise.reject(new Error(\"Plan ledger unavailable\"));\n    return H.todos().then(function (todos) {\n      if (!Array.isArray(todos)) throw new Error(\"Plan ledger unavailable\");\n      var verificacion;\n      var contexto = { todos: todos, verificar: function () {\n        if (!verificacion) verificacion = Promise.resolve().then(function () { return H.verificarCadenas(todos); });\n        return verificacion;\n      } };\n      var corte = ahora || Date.now();\n      return Promise.all(ids.map(function (id) { return estadoDelPlan(id, corte, contexto); }));\n    });\n  }\n\n  /* Fecha en palabras: \"15 de septiembre\". Nunca 2026-09-15 en pantalla. */"
+  },
+  {
+    "path": "docs/plan-pagos.js",
+    "old": "    estadoDelPlan: estadoDelPlan,",
+    "next": "    estadoDelPlan: estadoDelPlan,\n    estadosDePlanes: estadosDePlanes,"
+  },
+  {
+    "path": "docs/plan-pagos-ui.js",
+    "old": "      return Promise.all(lista.map(function (c) {\n        return global.AMG.PlanPagos.estadoDelPlan(c.id).then(function (e) {\n          return { id: c.id, nombre: c.nombre, estado: e };\n        });\n      }));",
+    "next": "      var planes = global.AMG.PlanPagos;\n      var estados = typeof planes.estadosDePlanes === \"function\"\n        ? planes.estadosDePlanes(lista.map(function (c) { return c.id; }))\n        : Promise.all(lista.map(function (c) { return planes.estadoDelPlan(c.id); }));\n      return estados.then(function (resultados) {\n        return lista.map(function (c, i) { return { id: c.id, nombre: c.nombre, estado: resultados[i] }; });\n      });"
+  },
+  {
+    "path": "docs/plan-pagos-ui.js",
+    "old": "  function refrescarHoy() {\n    var caja = document.getElementById(\"pp-hoy\");",
+    "next": "  var resumenEnCurso = null;\n  function refrescarHoy() {\n    var identidad = identidadPlanes();\n    if (identidad === null || !esDueno()) { revisionResumenHoy++; limpiarResumenHoy(); return Promise.resolve(); }\n    if (resumenEnCurso && resumenEnCurso.identidad === identidad) {\n      resumenEnCurso.trailing = true;\n      revisionResumenHoy++;\n      return resumenEnCurso.promise;\n    }\n    var trabajo = { identidad: identidad, trailing: false };\n    resumenEnCurso = trabajo;\n    trabajo.promise = Promise.resolve().then(function repetir() {\n      if (resumenEnCurso !== trabajo || identidad !== identidadPlanes() || !esDueno()) return;\n      trabajo.trailing = false;\n      return Promise.resolve(ejecutarResumenHoy()).then(function () {\n        if (trabajo.trailing) return repetir();\n      });\n    }).finally(function () {\n      if (resumenEnCurso === trabajo) resumenEnCurso = null;\n    });\n    return trabajo.promise;\n  }\n\n  function ejecutarResumenHoy() {\n    var caja = document.getElementById(\"pp-hoy\");"
   }
 ]
