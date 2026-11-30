@@ -348,5 +348,50 @@
     "path": "docs/pago-intento-idb.mjs",
     "old": "  function open(){\n    return new Promise((resolve,reject)=>{\n      let req;\n      try{req=indexedDB.open(DB_NAME,1);}catch(error){reject(error);return;}\n      req.onupgradeneeded=()=>{\n        if(!req.result.objectStoreNames.contains(STORE))\n          req.result.createObjectStore(STORE,{keyPath:'key'});\n      };\n      req.onsuccess=()=>resolve(req.result);\n      req.onerror=()=>reject(req.error||new Error('Payment intent persistence unavailable'));\n      req.onblocked=()=>reject(new Error('Payment intent IndexedDB blocked'));\n    });\n  }\n",
     "next": "  function open(){\n    return new Promise((resolve,reject)=>{\n      let req, settled=false, timer;\n      const finish=(error,db)=>{\n        if(settled){try{db?.close();}catch(_){}return;}\n        settled=true;clearTimeout(timer);\n        if(error)reject(error);else resolve(db);\n      };\n      try{req=indexedDB.open(DB_NAME,1);}catch(error){finish(error);return;}\n      // Opening a connection has not started the payment transaction.\n      // A lost terminal event must not strand the receipt intent indefinitely.\n      timer=setTimeout(()=>finish(new Error('Payment intent IndexedDB open timeout')),8000);\n      req.onupgradeneeded=()=>{\n        if(settled){try{req.transaction.abort();}catch(_){}return;}\n        try{\n          if(!req.result.objectStoreNames.contains(STORE))\n            req.result.createObjectStore(STORE,{keyPath:'key'});\n        }catch(error){try{req.transaction.abort();}catch(_){}finish(error);}\n      };\n      req.onsuccess=()=>finish(null,req.result);\n      req.onerror=()=>finish(req.error||new Error('Payment intent persistence unavailable'));\n      req.onblocked=()=>finish(new Error('Payment intent IndexedDB blocked'));\n    });\n  }\n"
+  },
+  {
+    "path": "docs/cartera.js",
+    "old": "  function opcionesVinculo(clienteId, cargoId, ventas) {",
+    "next": "  function opcionesVinculo(clienteId, cargoId, ventas, opcionesLectura) {"
+  },
+  {
+    "path": "docs/cartera.js",
+    "old": "      var opciones = ventasVinculables(clienteId, ventas, base).map(function (v) {\n        var hip = { id: \"hipotesis\", tipo: VINCULO, ts: Number.MAX_SAFE_INTEGER,\n          datos: { clienteId: String(clienteId), cargoId: String(cargoId), ventaId: v.id, accion: \"vincular\" } };\n        return { ventaId: v.id, valorActual: _centavosVenta(v) / 100, saldoAntes: base.saldo,\n          saldoDespues: calcularSaldo(todos.concat([hip]), clienteId, ventas).saldo };\n      });",
+    "next": "      var elegibles = ventasVinculables(clienteId, ventas, base);\n      var diferido = opcionesLectura && Object.prototype.hasOwnProperty.call(opcionesLectura, \"previewId\");\n      var elegido = diferido ? String(opcionesLectura.previewId || (elegibles[0] && elegibles[0].id) || \"\") : \"\";\n      var opciones = elegibles.map(function (v) {\n        var item = { ventaId: v.id, valorActual: _centavosVenta(v) / 100, saldoAntes: base.saldo };\n        if (!diferido || String(v.id) === elegido) {\n          var hip = { id: \"hipotesis\", tipo: VINCULO, ts: Number.MAX_SAFE_INTEGER,\n            datos: { clienteId: String(clienteId), cargoId: String(cargoId), ventaId: v.id, accion: \"vincular\" } };\n          item.saldoDespues = calcularSaldo(todos.concat([hip]), clienteId, ventas).saldo;\n        }\n        return item;\n      });"
+  },
+  {
+    "path": "docs/mock-backend.js",
+    "old": "        const r = await window.AMG.Cartera.opcionesVinculo(c.id, decodeURIComponent(mCliOpc[2]), ventas);",
+    "next": "        const r = await window.AMG.Cartera.opcionesVinculo(c.id, decodeURIComponent(mCliOpc[2]), ventas, q.has('preview') ? {previewId:q.get('preview')} : undefined);"
+  },
+  {
+    "path": "docs/mock-backend.js",
+    "old": "            const r = await window.AMG.Cartera.opcionesVinculo(c.id, cargoId, ventas);",
+    "next": "            const r = await window.AMG.Cartera.opcionesVinculo(c.id, cargoId, ventas, {previewId:String(body.ventaId || '')});"
+  },
+  {
+    "path": "src/app/app-inline-01.js",
+    "old": "  const res = await fetch(`${API}/clientes/${clienteId}/cartera/${encodeURIComponent(cargoId)}/opciones`);\n  const r = await res.json().catch(() => ({}));",
+    "next": "  const contexto = () => JSON.stringify([window.OC_AUTH_SESSION_EPOCH || 0, window.OCTienda?.cuadernoId?.(), window.OCAuth?.rolActual?.(), window.OCAuth?.usuarioActual?.()?.id]);\n  const inicio = contexto(), url = `${API}/clientes/${clienteId}/cartera/${encodeURIComponent(cargoId)}/opciones?preview=`;\n  let res, r;\n  try { res = await fetch(url); r = await res.json(); }\n  catch (_) { if (inicio === contexto()) await ocAlert(t(\"cust.linkNone\")); return false; }\n  if (inicio !== contexto()) return false;"
+  },
+  {
+    "path": "src/app/app-inline-01.js",
+    "old": "    _ocModalResolve = () => resolve(false);\n    const overlay = document.getElementById(\"oc-modal-overlay\");\n    const msgEl = document.getElementById(\"oc-modal-msg\");\n    const botonesEl = document.getElementById(\"oc-modal-botones\");\n    const opts = r.opciones.map((o, i) => {",
+    "next": "    const resolverVinculo = () => resolve(false);\n    _ocModalResolve = resolverVinculo;\n    const overlay = document.getElementById(\"oc-modal-overlay\");\n    const msgEl = document.getElementById(\"oc-modal-msg\");\n    const botonesEl = document.getElementById(\"oc-modal-botones\");\n    const opts = r.opciones.map((o, i) => {"
+  },
+  {
+    "path": "src/app/app-inline-01.js",
+    "old": "    const pintarPrev = () => {\n      const o = r.opciones.find((x) => x.ventaId === sel.value) || r.opciones[0];\n      document.getElementById(\"oc-vinc-prev\").textContent = `${t(\"cust.linkBefore\")}: ${_textoSaldoCartera(o.saldoAntes)}  →  ${t(\"cust.linkAfter\")}: ${_textoSaldoCartera(o.saldoDespues)}`;\n    };\n    sel.addEventListener(\"change\", pintarPrev);\n    pintarPrev();",
+    "next": "    const prev = document.getElementById(\"oc-vinc-prev\");\n    let revisionPrev = 0, verificada = \"\";\n    const vigente = () => _ocModalResolve === resolverVinculo && sel.isConnected && inicio === contexto();\n    const pintarPrev = async (inicial) => {\n      const revision = ++revisionPrev, elegido = sel.value;\n      if (!vigente()) return;\n      verificada = \"\"; ok.disabled = true;\n      let o = inicial ? r.opciones.find(x => String(x.ventaId) === elegido) : null;\n      if (!o || !Number.isFinite(o.saldoDespues)) {\n        prev.textContent = \"…\";\n        try {\n          const rr = await fetch(url + encodeURIComponent(elegido));\n          if (!rr.ok) throw new Error(\"Preview unavailable\");\n          const nuevo = await rr.json();\n          o = (nuevo.opciones || []).find(x => String(x.ventaId) === elegido);\n        } catch (_) { o = null; }\n      }\n      if (!vigente() || revision !== revisionPrev || sel.value !== elegido) return;\n      if (!o || !Number.isFinite(o.saldoAntes) || !Number.isFinite(o.saldoDespues)) {\n        prev.textContent = t(\"cust.linkNone\"); return;\n      }\n      prev.textContent = `${t(\"cust.linkBefore\")}: ${_textoSaldoCartera(o.saldoAntes)}  →  ${t(\"cust.linkAfter\")}: ${_textoSaldoCartera(o.saldoDespues)}`;\n      verificada = elegido; ok.disabled = false;\n    };"
+  },
+  {
+    "path": "src/app/app-inline-01.js",
+    "old": "    ok.addEventListener(\"click\", async () => {\n      const ventaId = sel.value;\n      overlay.style.display = \"none\"; _ocModalResolve = null;",
+    "next": "    ok.addEventListener(\"click\", async () => {\n      if (!vigente() || ok.disabled || !verificada || sel.value !== verificada) return;\n      const ventaId = sel.value;\n      overlay.style.display = \"none\"; _ocModalResolve = null;"
+  },
+  {
+    "path": "src/app/app-inline-01.js",
+    "old": "    botonesEl.appendChild(cancel);\n    botonesEl.appendChild(ok);\n    overlay.style.display = \"flex\";\n  });\n}\nasync function ocDesvincularCargo",
+    "next": "    botonesEl.appendChild(cancel);\n    botonesEl.appendChild(ok);\n    overlay.style.display = \"flex\";\n    sel.addEventListener(\"change\", () => pintarPrev(false));\n    pintarPrev(true);\n  });\n}\nasync function ocDesvincularCargo"
   }
 ]
