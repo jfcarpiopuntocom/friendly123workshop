@@ -393,5 +393,10 @@
     "path": "src/app/app-inline-01.js",
     "old": "    botonesEl.appendChild(cancel);\n    botonesEl.appendChild(ok);\n    overlay.style.display = \"flex\";\n  });\n}\nasync function ocDesvincularCargo",
     "next": "    botonesEl.appendChild(cancel);\n    botonesEl.appendChild(ok);\n    overlay.style.display = \"flex\";\n    sel.addEventListener(\"change\", () => pintarPrev(false));\n    pintarPrev(true);\n  });\n}\nasync function ocDesvincularCargo"
+  },
+  {
+    "path": "docs/idb-fotos.js",
+    "old": "  async function migrarSiHaceFalta() {\n    if (!SOPORTADO) return;",
+    "next": "  // H19: share only work in the same wave, never cache a completed rescue.\n  // Calls arriving after a scan begins request a trailing pass: an import can\n  // introduce new legacy bytes during any await. No evidence is skipped.\n  let rescateActual = null, rescateSiguiente = null;\n  function migrarSiHaceFalta() {\n    if (!SOPORTADO) return Promise.resolve();\n    if (!rescateActual) {\n      const ciclo = { iniciado: false, promesa: null };\n      rescateActual = ciclo;\n      ciclo.promesa = Promise.resolve().then(() => {\n        ciclo.iniciado = true;\n        return migrarFotosLegacy();\n      }).finally(() => {\n        if (rescateActual === ciclo) rescateActual = null;\n      });\n      return ciclo.promesa;\n    }\n    if (!rescateActual.iniciado) return rescateActual.promesa;\n    if (!rescateSiguiente) {\n      rescateSiguiente = rescateActual.promesa.catch(() => {}).then(() => {\n        rescateSiguiente = null;\n        return migrarSiHaceFalta();\n      });\n    }\n    return rescateSiguiente;\n  }\n  async function migrarFotosLegacy() {"
   }
 ]
