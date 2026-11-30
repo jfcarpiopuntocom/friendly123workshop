@@ -1,0 +1,50 @@
+name: Expenses i18n exact v946
+on:
+  push:
+    branches: [audit/expenses-i18n-v945-20261130]
+    paths: ['projects/expenses-i18n-v945/**', '.github/workflows/expenses-i18n-v946.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    container:
+      image: mcr.microsoft.com/playwright:v1.62.1-noble
+    timeout-minutes: 12
+    defaults:
+      run:
+        shell: bash -e {0}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: jfcarpiopuntocom/friendly-123
+          ref: f24c61076f4618142b2cf208b490521c44c40599
+          path: product
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install exact product dependencies
+        working-directory: product
+        run: npm ci --no-audit --no-fund
+      - name: RED baseline and GREEN candidate source gate
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/product"
+          node projects/expenses-i18n-v945/gate.cjs product
+          cat projects/expenses-i18n-v945/browser-acceptance.cjs >> product/test/tab-session-handoff.test.js
+      - name: Native browser baseline
+        working-directory: product
+        env:
+          F123_EXPECT_EXPENSES_RED: '1'
+        run: node --require ./test/helpers/sin-red-produccion.cjs --test --test-name-pattern='Expenses i18n actual app' test/tab-session-handoff.test.js
+      - name: Apply patch, regenerate assets, verify build
+        run: |
+          node projects/expenses-i18n-v945/gate.cjs product --apply
+          cd product
+          node scripts/build-app-entry.cjs
+          node scripts/gen-manifest.js
+          node scripts/build-app-entry.cjs --check
+          git diff --check
+      - name: Native browser candidate
+        working-directory: product
+        run: node --require ./test/helpers/sin-red-produccion.cjs --test --test-name-pattern='Expenses i18n actual app' test/tab-session-handoff.test.js
