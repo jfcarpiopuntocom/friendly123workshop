@@ -1,0 +1,18 @@
+name: I029 live baseline conflict regression
+on:
+  push:
+    branches: [lab/live-v941-i029-20261130]
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test test/risk75-i029-live.test.cjs
