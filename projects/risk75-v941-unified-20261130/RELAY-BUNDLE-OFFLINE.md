@@ -1,0 +1,1 @@
+Synthetic public config only; never deploy this bundle. Reproducible build twice, offline browser interception for inactive route and topic rejection, gateway and bridge regressions, then cumulative gate. Does not prove F39 on actual hosted RPC, valid Realtime subscription, or physical iPhone. Production configuration must be restored from approved source before release.
