@@ -1,0 +1,12 @@
+[
+  {
+    "path": "docs/mock-backend.js",
+    "old": "    return repartir(t, montoBruto, acumuladoPrevio, costoTotal);",
+    "next": "    // Only active goal tiers consume monthly history; ordinary sales do not.\n    const acumulado = typeof acumuladoPrevio === \"function\"\n      ? (t && t.escalas.length && t.metaMensual ? acumuladoPrevio() : 0)\n      : acumuladoPrevio;\n    return repartir(t, montoBruto, acumulado, costoTotal);"
+  },
+  {
+    "path": "docs/mock-backend.js",
+    "old": "        const acumuladoPrevio = ubicP ? ventasActivas()",
+    "next": "        const acumuladoPrevio = () => ubicP ? ventasActivas()"
+  }
+]
