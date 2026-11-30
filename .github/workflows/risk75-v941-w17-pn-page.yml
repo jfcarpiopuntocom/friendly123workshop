@@ -1,0 +1,23 @@
+name: RISK75 W17 PN causal page diagnostic
+on:
+  push:
+    branches: [lab/live-v941-w17-pn-page]
+permissions:
+  contents: read
+jobs:
+  witness:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: jfcarpiopuntocom/friendly-123
+          ref: f9c18bd898426c2c9cb7cbaa706007dc576629a3
+          path: product
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test projects/risk75-v941-w17-pn-page/pn-page.test.cjs
