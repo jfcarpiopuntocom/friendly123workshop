@@ -33,5 +33,12 @@
     "tests": [
       "i025-sheet-replay.property.test.cjs"
     ]
+  },
+  {
+    "sha": "328173aa34d282f926e052ee58250614528255fd",
+    "end": 18,
+    "tests": [
+      "i026-legacy-reuse.property.test.cjs"
+    ]
   }
 ]

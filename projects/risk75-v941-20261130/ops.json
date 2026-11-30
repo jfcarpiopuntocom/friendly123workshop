@@ -83,5 +83,10 @@
     "path": "docs/core/ledger.js",
     "old": "      const isRev = e.id.slice(-4) === \":rev\";",
     "next": "      const isRev = e.id === \"venta:\" + str(e.factId) + \":rev\";"
+  },
+  {
+    "path": "docs/core/ledger.js",
+    "old": "    const legacyObs = PL.buildObligations({ sales: ventas.map((v) => v.anulada ? { ...v, anulada: false } : v),\n      adjustments: ajustes, locations, payouts:inp.payouts || [], payoutConflicts:inp.payoutConflicts || [] });",
+    "next": "    const legacyObs = ventas.some(v => v.anulada) ? PL.buildObligations({ sales: ventas.map((v) => v.anulada ? { ...v, anulada: false } : v),\n      adjustments: ajustes, locations, payouts:inp.payouts || [], payoutConflicts:inp.payoutConflicts || [] }) : obs;"
   }
 ]
