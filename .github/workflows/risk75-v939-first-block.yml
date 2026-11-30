@@ -1,7 +1,7 @@
 name: Risk75 v939 isolated H02 H07 H08 H09 H21 H22
 on:
   push:
-    branches: [lab/risk75-v939-20261129]
+    branches: [lab/risk75-v939-20261129, lab/prepublish-v940-20261130]
 permissions:
   contents: read
 jobs:
@@ -37,6 +37,7 @@ jobs:
           node projects/interaction-cost-20261129/v939-seventh-run.cjs baseline product
           node projects/interaction-cost-20261129/v939-eighth-run.cjs baseline product
           cp projects/interaction-cost-20261129/v939-tests/*.cjs product/test/
+          if [[ "$GITHUB_REF_NAME" == 'lab/prepublish-v940-20261130' ]]; then node projects/interaction-cost-20261129/v940-seal.cjs product; fi
       - run: npm ci --no-audit --no-fund
         working-directory: product
       - run: |
@@ -45,5 +46,33 @@ jobs:
           node scripts/gen-manifest.js
           node scripts/build-app-entry.cjs --check
           node scripts/build-dashboard-entry.cjs --check
-          node --test test/interaction-cost-expenses-cash.test.cjs test/interaction-cost-plans-session.test.cjs test/ux-port31-customer-plan-filter.test.cjs test/p0-v939-expenses-indexed-abonos.test.cjs test/photo-prime-directive-g04.test.js test/photo-recovery-all-evidence-g06.test.js test/perchas-foto-no-bloquea-grid.test.js test/risk75-labels-page.test.cjs test/risk75-photo-migrations.test.cjs test/risk75-payment-idb-boundaries.test.cjs test/p0-belen-payment-intent-idb.test.cjs test/risk75-link-preview.test.cjs test/risk75-photo-recovery-waves.test.cjs test/risk75-cartera-batch.test.cjs test/risk75-event-occurrence.test.cjs test/risk75-blob-lifetime.test.cjs test/risk75-hechos-read-terminal.test.cjs test/risk75-business-day.test.cjs test/risk75-count-convergence.test.cjs test/risk75-exact-receipt.test.cjs test/risk75-payout-intent.test.cjs test/risk75-monthly-identity.test.cjs test/risk75-payout-tuple.test.cjs test/risk75-sale-history.test.cjs
+          node --test test/interaction-cost-expenses-cash.test.cjs test/interaction-cost-plans-session.test.cjs test/ux-port31-customer-plan-filter.test.cjs test/p0-v939-expenses-indexed-abonos.test.cjs test/photo-prime-directive-g04.test.js test/photo-recovery-all-evidence-g06.test.js test/perchas-foto-no-bloquea-grid.test.js test/risk75-labels-page.test.cjs test/risk75-photo-migrations.test.cjs test/risk75-payment-idb-boundaries.test.cjs test/p0-belen-payment-intent-idb.test.cjs test/risk75-link-preview.test.cjs test/risk75-photo-recovery-waves.test.cjs test/risk75-cartera-batch.test.cjs test/risk75-event-occurrence.test.cjs test/risk75-blob-lifetime.test.cjs test/risk75-hechos-read-terminal.test.cjs test/risk75-business-day.test.cjs test/risk75-count-convergence.test.cjs test/risk75-exact-receipt.test.cjs test/risk75-payout-intent.test.cjs test/risk75-monthly-identity.test.cjs test/risk75-payout-tuple.test.cjs test/risk75-sale-history.test.cjs test/risk75-ledger-index.test.cjs
         working-directory: product
+      - name: Seal candidate and produce reversible package (never deploy)
+        if: github.ref_name == 'lab/prepublish-v940-20261130'
+        working-directory: product
+        run: |
+          set -euo pipefail
+          git config --global --add safe.directory "$PWD"
+          git config user.name 'Workshop QA'
+          git config user.email 'workshop@example.invalid'
+          node .claude/check-inline.cjs docs/index.html
+          bash check-sw.sh
+          git add -A -- docs src test
+          git diff --cached --check
+          git commit -m 'candidate: v0.9.40 isolated RISK75'
+          node scripts/release-control.cjs validate d303b687f783d66cc432650239a31360de8ff41c
+          mkdir -p ../candidate-package
+          git diff --binary d303b687f783d66cc432650239a31360de8ff41c HEAD > ../candidate-package/v940.patch
+          git diff --stat d303b687f783d66cc432650239a31360de8ff41c HEAD > ../candidate-package/diffstat.txt
+          git rev-parse HEAD^{tree} > ../candidate-package/product-tree.txt
+          printf '%s\n' 'd303b687f783d66cc432650239a31360de8ff41c' > ../candidate-package/base-sha.txt
+          printf '%s\n' "$GITHUB_SHA" > ../candidate-package/workshop-sha.txt
+          cp docs/version.json docs/version-manifest.json ../candidate-package/
+          (cd ../candidate-package && sha256sum v940.patch > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        if: github.ref_name == 'lab/prepublish-v940-20261130'
+        with:
+          name: v940-candidate-package
+          path: candidate-package/
+          if-no-files-found: error

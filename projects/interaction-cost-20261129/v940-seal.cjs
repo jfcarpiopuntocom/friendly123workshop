@@ -1,0 +1,8 @@
+'use strict';
+const fs=require('node:fs'),path=require('node:path');
+const root=process.argv[2];if(!root)throw Error('product checkout required');
+function edit(rel,fn){const p=path.join(root,rel),old=fs.readFileSync(p,'utf8'),next=fn(old);if(next===old)throw Error('no version edit '+rel);fs.writeFileSync(p,next);}
+function exact(s,a,b){if(s.split(a).length!==2)throw Error('identity anchor '+a);return s.replace(a,b);}
+edit('docs/version.json',s=>{const v=JSON.parse(s);if(v.version!=='v0.9.39'||v.shell!=='f123-shell-v939'||v.cacheGeneration!=='golden477')throw Error('unexpected baseline identity');return JSON.stringify({...v,version:'v0.9.40',fecha:'2026-11-30',changelog:'v0.9.40: integridad de operaciones, reportes y rendimiento.',shell:'f123-shell-v940',releaseName:'v0.9.40',cacheGeneration:'golden478'},null,2)+'\n';});
+edit('docs/sw.js',s=>exact(exact(s,'const CACHE = "f123-shell-v939";','const CACHE = "f123-shell-v940";'),'const CACHE_GENERACION = "-golden477";','const CACHE_GENERACION = "-golden478";'));
+edit('docs/dashboard.html',s=>exact(exact(exact(s,'content="f123-shell-v939"','content="f123-shell-v940"'),'content="v0.9.39"','content="v0.9.40"'),'Dashboard v0.9.39','Dashboard v0.9.40'));

@@ -1,7 +1,7 @@
 name: Risk75 cumulative regression and preventive coverage (isolated)
 on:
   push:
-    branches: [lab/risk75-v939-20261129]
+    branches: [lab/risk75-v939-20261129, lab/prepublish-v940-20261130]
 permissions:
   contents: read
 jobs:
@@ -29,6 +29,7 @@ jobs:
           mkdir baseline
           cp -a product/src product/docs baseline/
           node projects/interaction-cost-20261129/v939-apply.cjs product
+          if [[ "$GITHUB_REF_NAME" == 'lab/prepublish-v940-20261130' ]]; then node projects/interaction-cost-20261129/v940-seal.cjs product; fi
           cp projects/interaction-cost-20261129/v939-tests/*.cjs product/test/
       - run: npm ci --no-audit --no-fund
         working-directory: product
@@ -82,6 +83,7 @@ jobs:
           node-version: '22'
       - run: |
           node projects/interaction-cost-20261129/v939-apply.cjs product
+          if [[ "$GITHUB_REF_NAME" == 'lab/prepublish-v940-20261130' ]]; then node projects/interaction-cost-20261129/v940-seal.cjs product; fi
           npm ci --prefix product --no-audit --no-fund
           npm install --no-save --prefix "$RUNNER_TEMP/p0-s4-idb" fake-indexeddb@6.2.5 --ignore-scripts --no-audit --no-fund
       - name: Existing preventive contracts outside the exact v939 P0 log

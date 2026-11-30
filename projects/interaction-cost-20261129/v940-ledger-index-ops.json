@@ -1,0 +1,12 @@
+[
+  {
+    "path": "docs/core/ledger.js",
+    "old": "    ajustes.forEach((a) => {\n      // A linked return",
+    "next": "    const adjustmentRows = new Map();\n    for (const o of obs) {\n      if (o.kind !== \"adjustment\") continue;\n      if (!adjustmentRows.has(o.sourceId)) adjustmentRows.set(o.sourceId, []);\n      adjustmentRows.get(o.sourceId).push(o);\n    }\n    ajustes.forEach((a) => {\n      // A linked return"
+  },
+  {
+    "path": "docs/core/ledger.js",
+    "old": "obs.filter((o) => o.kind === \"adjustment\" && o.sourceId === str(a.id))",
+    "next": "adjustmentRows.get(str(a.id)) || []"
+  }
+]
