@@ -1,0 +1,7 @@
+[
+  {
+    "path": "docs/core/payout-ledger.js",
+    "old": "  function key(kind, id, payeeId) { return [kind, String(id || \"\"), String(payeeId || \"__unassigned__\")].join(\"|\"); }",
+    "next": "  function key(kind, id, payeeId) { return JSON.stringify([kind, String(id || \"\"), payeeId ? String(payeeId) : null]); }"
+  }
+]
