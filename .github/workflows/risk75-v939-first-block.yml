@@ -45,5 +45,5 @@ jobs:
           node scripts/gen-manifest.js
           node scripts/build-app-entry.cjs --check
           node scripts/build-dashboard-entry.cjs --check
-          node --test test/interaction-cost-expenses-cash.test.cjs test/interaction-cost-plans-session.test.cjs test/ux-port31-customer-plan-filter.test.cjs test/p0-v939-expenses-indexed-abonos.test.cjs test/photo-prime-directive-g04.test.js test/photo-recovery-all-evidence-g06.test.js test/perchas-foto-no-bloquea-grid.test.js test/risk75-labels-page.test.cjs test/risk75-photo-migrations.test.cjs test/risk75-payment-idb-boundaries.test.cjs test/p0-belen-payment-intent-idb.test.cjs test/risk75-link-preview.test.cjs test/risk75-photo-recovery-waves.test.cjs
+          node --test test/interaction-cost-expenses-cash.test.cjs test/interaction-cost-plans-session.test.cjs test/ux-port31-customer-plan-filter.test.cjs test/p0-v939-expenses-indexed-abonos.test.cjs test/photo-prime-directive-g04.test.js test/photo-recovery-all-evidence-g06.test.js test/perchas-foto-no-bloquea-grid.test.js test/risk75-labels-page.test.cjs test/risk75-photo-migrations.test.cjs test/risk75-payment-idb-boundaries.test.cjs test/p0-belen-payment-intent-idb.test.cjs test/risk75-link-preview.test.cjs test/risk75-photo-recovery-waves.test.cjs test/risk75-cartera-batch.test.cjs
         working-directory: product

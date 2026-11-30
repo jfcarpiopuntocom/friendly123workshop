@@ -398,5 +398,70 @@
     "path": "docs/idb-fotos.js",
     "old": "  async function migrarSiHaceFalta() {\n    if (!SOPORTADO) return;",
     "next": "  // H19: share only work in the same wave, never cache a completed rescue.\n  // Calls arriving after a scan begins request a trailing pass: an import can\n  // introduce new legacy bytes during any await. No evidence is skipped.\n  let rescateActual = null, rescateSiguiente = null;\n  function migrarSiHaceFalta() {\n    if (!SOPORTADO) return Promise.resolve();\n    if (!rescateActual) {\n      const ciclo = { iniciado: false, promesa: null };\n      rescateActual = ciclo;\n      ciclo.promesa = Promise.resolve().then(() => {\n        ciclo.iniciado = true;\n        return migrarFotosLegacy();\n      }).finally(() => {\n        if (rescateActual === ciclo) rescateActual = null;\n      });\n      return ciclo.promesa;\n    }\n    if (!rescateActual.iniciado) return rescateActual.promesa;\n    if (!rescateSiguiente) {\n      rescateSiguiente = rescateActual.promesa.catch(() => {}).then(() => {\n        rescateSiguiente = null;\n        return migrarSiHaceFalta();\n      });\n    }\n    return rescateSiguiente;\n  }\n  async function migrarFotosLegacy() {"
+  },
+  {
+    "path": "docs/cartera.js",
+    "old": "function contarVinculos(clienteId, cargoIds, ventas) {\n    return global.AMG.Hechos.todos().then(function (todos) {",
+    "next": "function contarVinculos(clienteId, cargoIds, ventas, contexto) {\n    return (contexto ? Promise.resolve(contexto.todos) : global.AMG.Hechos.todos()).then(function (todos) {"
+  },
+  {
+    "path": "docs/cartera.js",
+    "old": "ventasVinculables(clienteId, ventas, calcularSaldo(todos, clienteId, ventas)).length",
+    "next": "ventasVinculables(clienteId, ventas, contexto ? contexto.info : calcularSaldo(todos, clienteId, ventas)).length"
+  },
+  {
+    "path": "docs/mock-backend.js",
+    "old": "async function _vistaCarteraConVinculos(clienteId, info, rol) {\n    const vista = window.AMG.Cartera.vistaCarteraSegunRol(info, rol);\n    // A historical credit receipt can reference a sale assigned to a different\n    // customer. Preserve its accounting history, but NEVER offer it for payment\n    // allocation under this customer; ownership requires manual investigation.\n    let enRevision = 0;\n    vista.consumosPendientes = (vista.consumosPendientes || []).filter((cargo) => {\n      const key = String(cargo && cargo.cargoKey || \"\");\n      if (!key.startsWith(\"venta:\")) return true;\n      const v = ventas.find((x) => x && String(x.id) === key.slice(6));\n      const cruzado = v && v.clienteId && String(v.clienteId) !== String(clienteId);\n      if (cruzado) enRevision++;\n      return !cruzado;\n    });\n    if (enRevision) vista.consumosEnRevision = enRevision;\n    if ((rol === \"dueno\" || rol === \"admin\") && Array.isArray(vista.historial)) {\n      const pendientes = vista.historial.filter(m => m.tipo === \"cargo\" && !m.ventaId);\n      if (pendientes.length) {\n        if (typeof window.AMG.Cartera.contarVinculos === \"function\") {\n          const counts = await window.AMG.Cartera.contarVinculos(clienteId, pendientes.map(m => m.id), ventas);\n          pendientes.forEach((m, i) => { m.vinculables = counts[i]; });\n        } else {\n          for (const m of pendientes) {\n            const r = await window.AMG.Cartera.opcionesVinculo(clienteId, m.id, ventas);\n            m.vinculables = r ? r.opciones.length : 0;\n          }\n        }\n      }\n    }\n    return vista;\n  }",
+    "next": "async function _vistaCarteraConVinculos(clienteId, info, rol, contexto) {\n    const ventasVista = contexto ? contexto.ventas : ventas;\n    const vista = window.AMG.Cartera.vistaCarteraSegunRol(info, rol);\n    // A historical credit receipt can reference a sale assigned to a different\n    // customer. Preserve its accounting history, but NEVER offer it for payment\n    // allocation under this customer; ownership requires manual investigation.\n    let enRevision = 0;\n    vista.consumosPendientes = (vista.consumosPendientes || []).filter((cargo) => {\n      const key = String(cargo && cargo.cargoKey || \"\");\n      if (!key.startsWith(\"venta:\")) return true;\n      const v = ventasVista.find((x) => x && String(x.id) === key.slice(6));\n      const cruzado = v && v.clienteId && String(v.clienteId) !== String(clienteId);\n      if (cruzado) enRevision++;\n      return !cruzado;\n    });\n    if (enRevision) vista.consumosEnRevision = enRevision;\n    if ((rol === \"dueno\" || rol === \"admin\") && Array.isArray(vista.historial)) {\n      const pendientes = vista.historial.filter(m => m.tipo === \"cargo\" && !m.ventaId);\n      if (pendientes.length) {\n        if (typeof window.AMG.Cartera.contarVinculos === \"function\") {\n          const counts = await window.AMG.Cartera.contarVinculos(clienteId, pendientes.map(m => m.id), ventasVista, contexto && {todos:contexto.todos,info});\n          pendientes.forEach((m, i) => { m.vinculables = counts[i]; });\n        } else {\n          for (const m of pendientes) {\n            const r = await window.AMG.Cartera.opcionesVinculo(clienteId, m.id, ventasVista);\n            m.vinculables = r ? r.opciones.length : 0;\n          }\n        }\n      }\n    }\n    return vista;\n  }"
+  },
+  {
+    "path": "docs/mock-backend.js",
+    "old": "      const mCliCartera = path.match(",
+    "next": "      // H10: owner/admin visible cards share one facts snapshot and one chain verification.\n      // Do not expose a batch of customer history to staff; the individual route remains unchanged.\n      if (path === \"/api/clientes/carteras\" && (!opts || !opts.method || opts.method === \"GET\")) {\n        const rol = _rolLocal();\n        if (rol !== \"dueno\" && rol !== \"admin\") return J({ error: \"Owner or admin required.\" }, 403);\n        const ids = [...new Set(q.getAll(\"id\"))];\n        if (!ids.length || ids.length > 32 || ids.some(id => !id || id.length > 180)) return J({ error: \"Invalid customer batch.\" }, 400);\n        const C = window.AMG && window.AMG.Cartera, H = window.AMG && window.AMG.Hechos;\n        if (!C || !C.saldoDesdeHechos || !H || !H.todos || !H.verificarCadenas) return J({ error: \"Customer credit is not available.\" }, 503);\n        const scope = () => JSON.stringify([window.OC_AUTH_SESSION_EPOCH || 0,_rolLocal(),window.OCAuth?.usuarioActual?.()?.id,window.OCTienda?.cuadernoId?.(),window.OCTienda?.licenciaActual?.(),_localRev,selloUltimo]);\n        const corte = scope(), ventasCorte = clonar(ventas), permitidos = new Set(clientes.filter(c => !c.borrado).map(c=>String(c.id)));\n        const todos = await H.todos();\n        if (!Array.isArray(todos) || scope() !== corte) return J({ error: \"Customer snapshot changed.\" }, 409);\n        let verificacion;\n        const verificar = () => verificacion || (verificacion = Promise.resolve().then(() => H.verificarCadenas(todos)));\n        const resultados = [];\n        for (const id of ids) {\n          if (scope() !== corte) return J({ error: \"Customer snapshot changed.\" }, 409);\n          if (!permitidos.has(id)) { resultados.push({id,error:\"Customer not found.\"}); continue; }\n          const info = await C.saldoDesdeHechos(todos,id,ventasCorte,verificar);\n          const vista = await _vistaCarteraConVinculos(id,info,rol,{todos,ventas:ventasCorte});\n          resultados.push({id,info:vista});\n        }\n        if (scope() !== corte) return J({ error: \"Customer snapshot changed.\" }, 409);\n        return J({resultados});\n      }\n      const mCliCartera = path.match("
+  },
+  {
+    "path": "src/app/app-inline-01.js",
+    "old": "async function pintarSaldoCartera(clienteId) {",
+    "next": "function _contextoCarteraUI() {\n  return JSON.stringify([window.OC_AUTH_SESSION_EPOCH || 0, window.OCAuth?.rolActual?.(), window.OCAuth?.usuarioActual?.()?.id, window.OCTienda?.cuadernoId?.(), window.OCTienda?.licenciaActual?.()]);\n}\nfunction pintarCarterasVisibles(visibles) {\n  const rol = window.OCAuth?.rolActual?.();\n  if (!window.OC_DEMO || window.OC_PB_CONNECTED || (rol !== \"dueno\" && rol !== \"admin\")) {\n    visibles.forEach(c => pintarSaldoCartera(c.id)); return;\n  }\n  const ids = [...new Set(visibles.map(c => String(c.id)))];\n  for (let i = 0; i < ids.length; i += 32) {\n    const lote = ids.slice(i,i+32), q = new URLSearchParams();\n    lote.forEach(id=>q.append(\"id\",id));\n    const datos = fetch(API + \"/clientes/carteras?\" + q.toString()).then(async res => {\n      if (!res.ok) throw Error(\"Balance batch unavailable\");\n      const body = await res.json();\n      if (!Array.isArray(body.resultados)) throw Error(\"Balance batch unavailable\");\n      return new Map(body.resultados.map(r=>[String(r.id),r.info]));\n    });\n    // The plan projection has its own single-snapshot API from H04.\n    const planes = window.AMG?.PlanPagos?.estadosDePlanes;\n    const estados = planes ? Promise.resolve().then(()=>planes(lote)).catch(()=>null) : null;\n    lote.forEach((id,j)=>pintarSaldoCartera(id,datos.then(m=>m.get(id)),estados && estados.then(r=>r && r[j])));\n  }\n}\nasync function pintarSaldoCartera(clienteId, datoPrometido) {"
+  },
+  {
+    "path": "src/app/app-inline-01.js",
+    "old": "  const lectura = el.__carteraLectura = (el.__carteraLectura || 0) + 1;\n  try {\n    const response = await fetch(`${API}/clientes/${clienteId}/cartera`);\n    if (!response.ok) throw new Error(\"Balance request failed\");\n    const dato = await response.json();",
+    "next": "  const lectura = el.__carteraLectura = (el.__carteraLectura || 0) + 1, contexto = _contextoCarteraUI();\n  const vigente = () => document.getElementById(\"cartera-\" + clienteId) === el && el.__carteraLectura === lectura && contexto === _contextoCarteraUI();\n  try {\n    let dato;\n    if (datoPrometido !== undefined) dato = await datoPrometido;\n    else {\n      const response = await fetch(`${API}/clientes/${clienteId}/cartera`);\n      if (!response.ok) throw new Error(\"Balance request failed\");\n      dato = await response.json();\n    }"
+  },
+  {
+    "path": "src/app/app-inline-01.js",
+    "old": "    if (el.__carteraLectura !== lectura) return; // a late read cannot undo a payment repaint",
+    "next": "    if (!vigente()) return false; // a late read cannot undo a payment repaint"
+  },
+  {
+    "path": "src/app/app-inline-01.js",
+    "old": "    if (el.__carteraLectura !== lectura) return;\n    console.error(\"[pintarSaldoCartera]\", e);",
+    "next": "    if (!vigente()) return false;\n    console.error(\"[pintarSaldoCartera]\", e);"
+  },
+  {
+    "path": "src/app/app-inline-01.js",
+    "old": "alPintar: (visibles) => visibles.forEach((c) => pintarSaldoCartera(c.id)),",
+    "next": "alPintar: pintarCarterasVisibles,"
+  },
+  {
+    "path": "src/app/app-inline-01.js",
+    "old": "    todos.forEach((c) => pintarSaldoCartera(c.id));",
+    "next": "    pintarCarterasVisibles(todos);"
+  },
+  {
+    "path": "docs/plan-pagos-ui.js",
+    "old": "function adornar(clienteId) {",
+    "next": "function adornar(clienteId, estadoPrometido, vigente) {"
+  },
+  {
+    "path": "docs/plan-pagos-ui.js",
+    "old": "    global.AMG.PlanPagos.estadoDelPlan(clienteId).then(function (e) {\n      if (!e.hayPlan) return;",
+    "next": "    (estadoPrometido ? Promise.resolve(estadoPrometido) : global.AMG.PlanPagos.estadoDelPlan(clienteId)).then(function (e) {\n      if ((vigente && !vigente()) || document.getElementById(\"cartera-\" + clienteId) !== el || !e || !e.hayPlan) return;"
+  },
+  {
+    "path": "docs/plan-pagos-ui.js",
+    "old": "      var r = original.apply(this, arguments);\n      Promise.resolve(r).then(function () { adornar(clienteId); }).catch(function () {});\n      return r;",
+    "next": "      var el = document.getElementById(\"cartera-\" + clienteId);\n      var scope = function () { return JSON.stringify([global.OC_AUTH_SESSION_EPOCH || 0, global.OCAuth?.rolActual?.(), global.OCAuth?.usuarioActual?.()?.id, global.OCTienda?.cuadernoId?.(), global.OCTienda?.licenciaActual?.()]); };\n      var contexto = scope(), estadoPrometido = arguments[2];\n      var r = original.apply(this, arguments), lectura = el && el.__carteraLectura;\n      var vigente = function () { return el && document.getElementById(\"cartera-\" + clienteId) === el && el.__carteraLectura === lectura && contexto === scope(); };\n      Promise.resolve(r).then(function (ok) { if (ok !== false && vigente()) adornar(clienteId, estadoPrometido, vigente); }).catch(function () {});\n      return r;"
   }
 ]
