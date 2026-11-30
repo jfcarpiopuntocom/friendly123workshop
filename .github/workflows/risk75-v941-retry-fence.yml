@@ -1,0 +1,28 @@
+name: RISK75 v941 legacy retry generation fence
+on:
+  push:
+    branches: [lab/live-v941-retry-fence]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: jfcarpiopuntocom/friendly-123
+          ref: f9c18bd898426c2c9cb7cbaa706007dc576629a3
+          path: product
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: APPLY_CANDIDATE=1 node --test projects/risk75-v941-retry-fence/retry.test.cjs
+      - name: Existing legacy session and handoff regressions
+        working-directory: product
+        run: |
+          node --check docs/sync-realtime.js
+          node --require ./test/helpers/sin-red-produccion.cjs --test test/p0-c38-legacy-transport-quiescence.test.cjs test/c127-s4-legacy-boundary.test.cjs test/e1b3-legacy-visible-tab.test.cjs
