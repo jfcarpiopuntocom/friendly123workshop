@@ -16,7 +16,7 @@ for (const [name, engine] of [['Chromium', chromium], ['WebKit', webkit]]) {
         if (!r.ok) throw Error('Synthetic expense fixture: '+await r.text());
       });
       const lang = async l => {
-        await page.locator('.oc-lang-btn[data-lang="'+l+'"]').click();
+        await page.locator('body > header .oc-lang-btn[data-lang="'+l+'"]').click();
         await page.waitForFunction(l=>window.OCI18n.getLang()===l,l);
       };
       await lang('en');
