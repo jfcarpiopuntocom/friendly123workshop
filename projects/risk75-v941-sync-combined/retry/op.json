@@ -1,0 +1,5 @@
+{
+  "path": "docs/sync-realtime.js",
+  "old": "    setTimeout(conectar, Math.round(reintentoMs * jitter));",
+  "next": "    const generacion = _conexionGeneracion;\n    const salaProgramada = normalizarCodigo((leerSala() || {}).codigo || \"\");\n    setTimeout(function () {\n      if (generacion !== _conexionGeneracion || !puedeConectarLegado() ||\n          !salaProgramada || normalizarCodigo((leerSala() || {}).codigo || \"\") !== salaProgramada ||\n          codigoCuadernoActivo() !== salaProgramada) return;\n      conectar();\n    }, Math.round(reintentoMs * jitter));"
+}
