@@ -1,0 +1,112 @@
+diff --git a/docs/core/commission-history.js b/docs/core/commission-history.js
+index 1a07748..9cfad9f 100644
+--- a/docs/core/commission-history.js
++++ b/docs/core/commission-history.js
+@@ -80,12 +80,13 @@
+     if(Array.isArray(v.reparto)&&v.reparto.length){
+       // Payee order can change across peers. Prefer stable payee IDs, then
+       // the same role-based display fallback used by the actual grouping.
++      var actual=_saleAssociates(v,"en");
+       return JSON.stringify(v.reparto.map(function(r,i){
+         var rol=String(r&&r.rol||"");
+         var fallback=rol==="asistente"?v.asistenteNombre:
+           rol==="vendedor"?v.asociadoNombre:
+           (i===1?v.asistenteNombre:v.asociadoNombre);
+-        return String(r&&(r.promotoraId||r.payeeId||r.nombre)||fallback||"");
++        return JSON.stringify([String(r&&(r.promotoraId||r.payeeId||r.nombre)||fallback||""),actual[i].id,actual[i].commissionCents]);
+       }).sort());
+     }
+     return String(v.promotoraId||v.asociadoNombre||"");
+@@ -230,7 +231,8 @@
+         if(shares!==commission)splitMismatch=true;
+       }
+       if(splitMismatch){tot.splitConflicts++;commission=null;}
+-      if(assocSel&&!splitMismatch&&hasShares&&!(receiptId&&conflictingAssociateIds.has(receiptId))){
++      if(assocSel&&receiptId&&conflictingAssociateIds.has(receiptId))commission=null;
++      else if(assocSel&&!splitMismatch&&hasShares){
+         var matchedShare=0,shareBad=false;
+         _saleAssociates(v,lang).forEach(function(a){
+           if(assocSel.indexOf(a.id)<0)return;
+@@ -330,7 +332,7 @@
+       +(t.conflicts?'<p role="alert">'+(es?"Recibos con el mismo ID y valores distintos: importes por verificar.":"Receipt IDs with conflicting economic values: totals need review.")+'</p>':"")
+       +(t.splitConflicts?'<p role="alert">'+(es?"El reparto de comisiones no coincide con el total registrado: importes por verificar.":"Commission shares do not match the recorded total: amounts need review.")+'</p>':"")
+       +(t.customerConflicts?'<p role="alert">'+(es?"Una venta aparece con clientes distintos: importe conservado, cliente por verificar.":"A receipt has conflicting customer IDs: amount preserved, customer needs review.")+'</p>':"")
+-      +(t.associateConflicts?'<p role="alert">'+(es?"Una venta aparece con comisionistas distintos: importe conservado, comisionista por verificar.":"A receipt has conflicting associates: amount preserved, associate needs review.")+'</p>':"")
++      +(t.associateConflicts?'<p role="alert">'+(es?"Dos copias de una venta discrepan sobre el reparto: importe conservado, comisionista por verificar.":"Copies of a receipt disagree on commission allocation: amount preserved, associate needs review.")+'</p>':"")
+       +'<h3 style="font-size:18px;font-weight:800;color:var(--ink,#0F1923);">'+title+'</h3>'
+       +'<p style="font-size:14px;color:var(--ink,#0F1923);">'+info+'</p>'
+       +'<div class="cm-grid" style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0;">'
+diff --git a/test/risk75-f29-legacy-commission-attribution.test.cjs b/test/risk75-f29-legacy-commission-attribution.test.cjs
+new file mode 100644
+index 0000000..cea4a32
+--- /dev/null
++++ b/test/risk75-f29-legacy-commission-attribution.test.cjs
+@@ -0,0 +1,68 @@
++'use strict';
++const {test}=require('node:test'),assert=require('node:assert/strict');
++const R=require('../docs/core/commission-history.js');
++const a={id:'s',fecha:'2026-11-01',cantidad:1,precioUnit:35,comisionAsociado:10,asociadoNombre:'A',asistenteNombre:'B',reparto:[{monto:7},{monto:3}]};
++const b={...a,reparto:a.reparto.slice().reverse()};
++test('control: explicit legacy roles preserve share identity under replay',()=>{
++ const v={...a,reparto:[{rol:'vendedor',monto:7},{rol:'asistente',monto:3}]};
++ const w={...v,reparto:v.reparto.slice().reverse()};
++ for(const sales of [[v,w],[w,v]]){
++ const r=R.project({sales,group:'comisionista',associateDetails:true});
++ assert.equal(r.totals.associateConflicts,0);
++ assert.equal(r.groups.find(g=>g.id==='A').commission,7);
++ assert.equal(r.groups.find(g=>g.id==='B').commission,3);
++ }
++});
++test('legacy position-only shares cannot certify who receives 7 vs 3 after reordered replay',()=>{
++ for(const sales of [[a,b],[b,a]]){
++ const r=R.project({sales,group:'comisionista',associateDetails:true});
++ assert.equal(r.totals.associateConflicts,1,'position-only attribution is ambiguous');
++ assert.equal(r.totals.commission,10);assert.equal(r.totals.unknownCommission,0);
++ assert.equal(r.groups.length,1);assert.equal(r.groups[0].id,'__f123_comisionista_por_verificar__');
++ }
++});
++test('filtered legacy conflict must not certify full or arbitrary associate commission',()=>{
++ for(const sales of [[a,b],[b,a]]){
++ const r=R.project({sales,group:'comisionista',filtros:{comisionista:['A']},associateDetails:true});
++ assert.equal(r.totals.unknownCommission,1,'filtered attribution must be unknown');
++ }
++});
++
++test('1000 generated legacy splits: ambiguous unequal shares quarantined, explicit identities preserved',()=>{
++ for(let i=0;i<1000;i++){
++ const x=1+(i%99),y=101-x;
++ for(const mode of ['position','role','id']){
++ const reparto=[{monto:x},{monto:y}];
++ if(mode==='role'){reparto[0].rol='vendedor';reparto[1].rol='asistente';}
++ if(mode==='id'){reparto[0].promotoraId='A';reparto[1].promotoraId='B';}
++ const v={...a,comisionAsociado:x+y,reparto},w={...v,reparto:reparto.slice().reverse()};
++ for(const sales of [[v,w],[w,v]]){
++ const r=R.project({sales,group:'comisionista',associateDetails:true});
++ assert.equal(r.totals.commission,x+y);
++ assert.equal(r.totals.associateConflicts,mode==='position'?1:0);
++ if(mode!=='position'){
++ assert.equal(r.groups.find(g=>g.id==='A').commission,x);
++ assert.equal(r.groups.find(g=>g.id==='B').commission,y);
++ }
++ const q=R.project({sales,group:'total',filtros:{comisionista:['A']}});
++ assert.equal(q.totals.unknownCommission,mode==='position'?1:0);
++ if(mode!=='position')assert.equal(q.totals.commission,x);
++ }
++ }
++ }
++});
++test('equal position-only amounts do not create a monetary attribution conflict',()=>{
++ const v={...a,reparto:[{monto:5},{monto:5}]};
++ const w={...v,reparto:v.reparto.slice().reverse()};
++ assert.equal(R.project({sales:[v,w],group:'comisionista'}).totals.associateConflicts,0);
++});
++
++test('whitespace-only legacy names use actual fallback identity and cannot conceal conflicting attribution',()=>{
++ const v={...a,reparto:[{nombre:' ',monto:7},{nombre:' ',monto:3}]},w={...v,reparto:v.reparto.slice().reverse()};
++ for(const sales of [[v,w],[w,v]])for(const lang of ['en','es']){
++ const r=R.project({sales,lang,group:'comisionista',associateDetails:true});
++ assert.equal(r.totals.associateConflicts,1);
++ assert.equal(r.totals.commission,10);
++ assert.equal(r.groups[0].id,'__f123_comisionista_por_verificar__');
++ }
++});
