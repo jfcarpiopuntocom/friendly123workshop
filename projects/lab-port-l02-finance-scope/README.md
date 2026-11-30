@@ -1,0 +1,7 @@
+# L02 · Informes por percha y evento sobre v0.9.46
+
+El parche aplica el hunk de [Workshop 5637a345](https://github.com/jfcarpiopuntocom/friendly123workshop/commit/5637a3453a434cb17e4bf1d0ff35b418b1cb4655) al producto [v0.9.46](https://github.com/jfcarpiopuntocom/friendly-123/commit/f24c61076f4618142b2cf208b490521c44c40599). La base ya exporta `indexReceipts`. La [evidencia del Lab](https://github.com/jfcarpiopuntocom/friendly123lab/blob/dc32cd8d9e435fad1d7272c7797b6ec63481cc45/lab/v941-research/L02-SCOPED-EVIDENCE.md) documenta los conflictos entre grupos, los ajustes sobre ventas históricas y el límite de referencias adicionales.
+
+Desde un checkout de la app en esa base, guardar una copia independiente de `docs/core/finance-report.js` con la misma ruta relativa. Aplicar `product.patch` con `git apply --unidiff-zero` y ejecutar `node --test test/finance-scope.test.cjs`. Con Playwright instalado, ejecutar `node dashboard-native.cjs PRODUCTO COPIA chromium` y repetir con `webkit`. PRODUCTO y COPIA se pasan como rutas absolutas.
+
+La prueba nativa carga el componente del Dashboard y el Worker real por loopback. Hace clic en Calcular reporte y compara toda la salida visible en las dos agrupaciones. Con ventas sintéticas, un conflicto cruzado, gastos y un ajuste histórico, las entradas al núcleo bajaron de 164.082 a 8.006 en cada recorrido. El test verifica también una sola carga del Worker por clic. La medición cuenta referencias entregadas al núcleo. El perfil es aislado y el ensayo usa datos sintéticos.
