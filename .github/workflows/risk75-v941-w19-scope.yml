@@ -1,0 +1,29 @@
+name: RISK75 W19 W21 queue async scope
+on:
+  push:
+    branches: [lab/live-v941-w19-queue-scope]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: jfcarpiopuntocom/friendly-123
+          ref: f9c18bd898426c2c9cb7cbaa706007dc576629a3
+          path: product
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test projects/risk75-v941-w19-queue-scope/scope.test.cjs
+      - name: Syntax and existing replay controls
+        run: |
+          node -e "const fs=require('fs'),p='product/docs/sync-realtime.js',o=require('./projects/risk75-v941-w19-queue-scope/op.json'),s=fs.readFileSync(p,'utf8');if(s.split(o.old).length!==2)throw Error('anchor');fs.writeFileSync(p,s.replace(o.old,o.next))"
+          cd product
+          node --check docs/sync-realtime.js
+          node --test test/p0-legacy-manual-replay-http-ack.test.cjs test/realtime-sale-ack-barrier.test.cjs
