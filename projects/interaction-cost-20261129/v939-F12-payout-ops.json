@@ -1,0 +1,12 @@
+[
+  {
+    "path": "docs/core/payout-ledger.js",
+    "old": "if ((existing.payeeId || null) !== pid || (input.amountCents != null && Number(input.amountCents) !== Number(existing.amountCents))) {",
+    "next": "if ((existing.payeeId || null) !== pid || (input.amountCents != null && Number(input.amountCents) !== Number(existing.amountCents)) ||\n          (input.locationId != null && String(input.locationId) !== String(existing.locationId || \"\")) ||\n          ((input.period != null || input.month != null) && String(input.period || input.month || \"\") !== String(existing.period || \"\")) ||\n          (input.method != null && input.method !== \"\" && (METHODS.has(String(input.method)) ? String(input.method) : \"otro\") !== existing.method)) {"
+  },
+  {
+    "path": "docs/mock-backend.js",
+    "old": "    if (body && body.amountCents != null && Number(body.amountCents) !== Number(prior.amountCents)) return false;\n    return true;",
+    "next": "    if (body && body.amountCents != null && Number(body.amountCents) !== Number(prior.amountCents)) return false;\n    if (body && body.medioPago != null && body.medioPago !== \"\") {\n      const raw = String(body.medioPago);\n      const method = [\"efectivo\", \"transferencia\", \"cheque\", \"credito-tienda\", \"otro\"].includes(raw) ? raw : \"otro\";\n      if (method !== prior.method) return false;\n    }\n    return true;"
+  }
+]
