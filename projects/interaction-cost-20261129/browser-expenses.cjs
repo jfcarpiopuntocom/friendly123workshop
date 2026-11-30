@@ -4,18 +4,39 @@ const root=path.resolve(process.argv[2]||'');
 const expected=process.argv[3];
 if(!process.argv[2]||!['red','green'].includes(expected))throw Error('usage: node browser-expenses.cjs PRODUCT_CHECKOUT red|green');
 const {chromium,webkit}=require(path.join(root,'node_modules/playwright'));
-const {startServer,openDevice,enterAs}=require(path.join(root,'test/helpers/e2e-app.cjs'));
+const docs=path.join(root,'docs'),origin='https://app.synthetic.test';
+const MIME={'.html':'text/html; charset=utf-8','.js':'application/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json; charset=utf-8','.svg':'image/svg+xml','.png':'image/png','.webp':'image/webp','.woff2':'font/woff2','.ico':'image/x-icon'};
 const sizes=(process.env.SIZES||'0,1000,20000,50000').split(',').map(Number);
 const dwell=30000;
 async function run(engine,name,n){
- let browser,srv,ctx;
+ let browser,ctx,page;const bootErrors=[];
  try{
-  const s=await startServer();srv=s.srv;
   browser=await engine.launch({headless:true});
-  const d=await openDevice(browser,s.base,{width:390,height:844});ctx=d.ctx;const page=d.page;
+  ctx=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'block'});
   await ctx.routeWebSocket(/.*/,socket=>socket.close({code:1008,reason:'Synthetic fixture: no sockets'}));
-  await enterAs(page,'dueno','en');
-  await page.waitForFunction(()=>typeof cargarGastos==='function'&&window.AMG?.Hechos&&window.OCBusinessReadModel&&window.OCSalesAudit);
+  await ctx.route('**/*',route=>{
+   const u=new URL(route.request().url());
+   if(u.origin!==origin)return route.abort();
+   const file=path.resolve(docs,'.'+u.pathname);
+   if(!file.startsWith(docs+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile())return route.fulfill({status:404,body:''});
+   return route.fulfill({status:200,contentType:MIME[path.extname(file)]||'application/octet-stream',body:fs.readFileSync(file)});
+  });
+  page=await ctx.newPage();page.on('pageerror',e=>bootErrors.push(e.message));
+  await page.goto(origin+'/index.html',{waitUntil:'load'});
+  await page.waitForSelector('#oc-gate',{state:'visible',timeout:15000});
+  // v937 deliberately defers the business JS until oc-login. Reuse the proven
+  // boot fixture in product/test/p0-pin-js-split-action46.test.cjs.
+  await page.evaluate(()=>{
+   const g=document.getElementById('oc-gate');if(g)g.style.display='none';
+   sessionStorage.setItem('f123_sesion',JSON.stringify({rol:'dueno',demo:true,ts:Date.now()}));
+   window.OCAuth.rolActual=()=> 'dueno';
+   document.body.classList.add('rol-demo');
+   window.dispatchEvent(new CustomEvent('oc-login',{detail:{rol:'dueno',demo:true}}));
+  });
+  await page.waitForFunction(()=>window.__ocPostPinListo===true&&typeof cargarGastos==='function'&&window.AMG?.Hechos&&window.OCBusinessReadModel&&window.OCSalesAudit,null,{timeout:25000});
+  await page.evaluate(()=>window.OCI18n.setLang('en'));
+  if(await page.locator('#am-welcome.abierto').isVisible())await page.locator('#am-welcome button').last().click();
+  assert.deepEqual(bootErrors,[],'boot errors');
   // Fixture storage, never a customer notebook. The native IDB implementation is exercised;
   // synthetic rows have no cryptographic chain and are NOT evidence for chain integrity.
   const seeded=await page.evaluate(async n=>{
@@ -61,6 +82,6 @@ async function run(engine,name,n){
   assert.ok(expenseCalls.length>0,'Expenses call observed (instrumentation must not pass vacuously)');
   if(expected==='green') {assert.ok(expenseCalls.every(c=>c.args[0]==='cartera_abono'));assert.ok(result.reads.some(r=>r.kind==='index'&&r.key==='cartera_abono'&&r.count>=5));}
   else {assert.ok(expenseCalls.some(c=>c.args.length===0));assert.ok(result.reads.some(r=>r.kind==='store'&&r.count>=n+5));}
- }finally{await ctx?.close();await browser?.close();if(srv)await new Promise(resolve=>srv.close(resolve));}
+ }catch(error){console.error(JSON.stringify({engine:name,n,expected,bootErrors,url:page?.url(),state:await page?.evaluate(()=>({postPin:window.__ocPostPinListo,role:window.OCAuth?.rolActual?.(),gate:document.getElementById('oc-gate')?.style.display,journey:window.__journey,summary:document.getElementById('gastosResumen')?.textContent,active:document.querySelector('nav button.activo')?.dataset.vista})).catch(()=>null)}));throw error;}finally{await ctx?.close();await browser?.close();}
 }
 (async()=>{for(const [name,engine] of [['chromium',chromium],['webkit',webkit]])for(const n of sizes)await run(engine,name,n);})().catch(e=>{console.error(e.stack||e);process.exitCode=1});
