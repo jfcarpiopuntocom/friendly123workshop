@@ -1,0 +1,7 @@
+[
+  {
+    "path": "test/dashboard-money-conflicts.test.js",
+    "old": "   await app.evaluate(async()=>{document.getElementById('oc-gate')?.remove();await (_ocMesComisiones=",
+    "next": "   // The synthetic owner fixture must activate the real post-PIN loader before invoking UI functions.\n   await app.evaluate(()=>{const gate=document.getElementById('oc-gate');if(!gate)throw Error('missing PIN gate');gate.style.display='none';window.dispatchEvent(new CustomEvent('oc-login',{detail:{rol:'dueno',demo:false}}));});\n   await app.waitForFunction(()=>window.__ocPostPinListo===true&&typeof window.cargarComisiones==='function'&&typeof window.cambiarVistaComisiones==='function');\n   await app.evaluate(async()=>{document.getElementById('oc-gate')?.remove();await (_ocMesComisiones="
+  }
+]
