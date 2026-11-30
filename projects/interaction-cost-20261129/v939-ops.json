@@ -278,5 +278,25 @@
     "path": "src/app/app-inline-01.js",
     "old": "    </div>`).join(\"\");\n}\nasync function registrarGasto(){",
     "next": "    </div>`).join(\"\");\n  }\n  if (window.OCExpenseReceipt) window.OCExpenseReceipt.destinations(ventasParaGastos || [], zone, perchasParaGastos);\n  pintarFiltroGastos();\n}\nasync function registrarGasto(){"
+  },
+  {
+    "path": "docs/idb-fotos.js",
+    "old": "  async function blindarEvidencia() {\n    const porId = await leerTodas();\n    const legacy = leerLegacyTodas();\n    const mapaIdHash = {};",
+    "next": "  async function blindarEvidencia(snapshot) {\n    const porId = snapshot === undefined ? await leerTodas() : snapshot;\n    const legacy = leerLegacyTodas();\n    const mapaIdHash = {};\n    const hashes = new Map();\n    async function blindar(dataUrl) {\n      if (hashes.has(dataUrl)) return hashes.get(dataUrl);\n      const hash = await guardarFotoContenido(dataUrl);\n      if (hash) hashes.set(dataUrl, hash);\n      return hash;\n    }"
+  },
+  {
+    "path": "docs/idb-fotos.js",
+    "old": "        const hash = await guardarFotoContenido(dataUrl);\n        if (hash) mapaIdHash[id] = hash;",
+    "next": "        const hash = await blindar(dataUrl);\n        if (hash) mapaIdHash[id] = hash;"
+  },
+  {
+    "path": "docs/idb-fotos.js",
+    "old": "      try { await guardarFotoContenido(dataUrl); } catch (_) {}\n    }\n    return mapaIdHash;",
+    "next": "      try { await blindar(dataUrl); } catch (_) {}\n    }\n    return mapaIdHash;"
+  },
+  {
+    "path": "docs/vista-perchas.js",
+    "old": "    await window.OCFotos.migrarSiHaceFalta(); // G04: copy-only, nunca borra origen\n    if (window.OCFotos.blindarEvidencia) {\n      try { await window.OCFotos.blindarEvidencia(); } catch (_) {}\n    }\n    const fotos = await window.OCFotos.leerTodas();",
+    "next": "    await window.OCFotos.migrarSiHaceFalta(); // G04: copy-only, nunca borra origen\n    const fotos = await window.OCFotos.leerTodas();\n    if (window.OCFotos.blindarEvidencia) {\n      try { await window.OCFotos.blindarEvidencia(fotos); } catch (_) {}\n    }"
   }
 ]

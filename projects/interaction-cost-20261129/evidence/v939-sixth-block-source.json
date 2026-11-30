@@ -1,0 +1,66 @@
+{
+  "ref": "d303b687f783d66cc432650239a31360de8ff41c",
+  "evidence": {
+    "H20": {
+      "red": {
+        "reads": 2,
+        "calls": [
+          "A",
+          "B",
+          "A",
+          "OLD",
+          "B",
+          "A"
+        ],
+        "uniqueWritten": [
+          "A",
+          "B",
+          "OLD"
+        ],
+        "cache": {
+          "a": "A",
+          "b": "B",
+          "c": "A"
+        }
+      },
+      "green": {
+        "reads": 1,
+        "calls": [
+          "A",
+          "B",
+          "OLD"
+        ],
+        "uniqueWritten": [
+          "A",
+          "B",
+          "OLD"
+        ],
+        "cache": {
+          "a": "A",
+          "b": "B",
+          "c": "A"
+        }
+      },
+      "retry": {
+        "reads": 1,
+        "calls": [
+          "A",
+          "B",
+          "A",
+          "OLD"
+        ],
+        "uniqueWritten": [
+          "A",
+          "B",
+          "OLD"
+        ],
+        "cache": {
+          "a": "A",
+          "b": "B",
+          "c": "A"
+        }
+      },
+      "migrationStillRuns": true
+    }
+  }
+}
