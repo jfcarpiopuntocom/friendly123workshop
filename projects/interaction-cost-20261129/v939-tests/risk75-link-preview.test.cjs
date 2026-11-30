@@ -22,10 +22,10 @@ for(const [name,engine] of [['Chromium',chromium],['WebKit',webkit]])test('H12 s
  const page=await browser.newPage();await page.setContent('<div id="oc-modal-overlay"><div id="oc-modal-msg"></div><div id="oc-modal-botones"></div></div>');
  await page.addScriptTag({content:'const API="/api";let _ocModalResolve=null;window.t=x=>x;const escHtml=x=>String(x),fmtMoney=x=>String(x),_textoSaldoCartera=x=>String(x),ocAlert=async()=>{},_refrescarTrasVinculo=()=>{};window.OCAuth={rolActual:()=>"dueno"};window.OCTienda={cuadernoId:()=>"a"};window.pending=[];window.posts=0;const opts=[{ventaId:"1",valorActual:1,saldoAntes:-10,saldoDespues:-1},{ventaId:"2",valorActual:2,saldoAntes:-10},{ventaId:"3",valorActual:3,saldoAntes:-10}];window.fetch=async(url,init)=>{if(init){posts++;return {ok:true,json:async()=>({})}}if(url.endsWith("preview="))return {ok:true,json:async()=>({cargo:{monto:10},opciones:opts})};return new Promise(resolve=>pending.push({url,resolve}));};window.answer=(n,id,amount)=>pending[n].resolve({ok:true,json:async()=>({opciones:[{ventaId:id,saldoAntes:-10,saldoDespues:amount}]})});'+app.slice(i,j)});
  await page.evaluate(()=>{window.modal=ocVincularCargo("c","cargo")});
- const sel=page.locator('#oc-vinc-sel'),ok=page.locator('[data-ui="cartera.link-accept"]');await sel.waitFor();assert.match(await page.locator('#oc-vinc-prev').textContent(),/→ -1/);
+ const sel=page.locator('#oc-vinc-sel'),ok=page.locator('[data-ui="cartera.link-accept"]');await sel.waitFor();assert.equal(await page.locator('#oc-vinc-prev').textContent(),'cust.linkBefore: -10  →  cust.linkAfter: -1');
  await sel.selectOption('2');assert.equal(await ok.isDisabled(),true);await sel.selectOption('3');
  await page.evaluate(()=>answer(1,'3',-3));await page.waitForFunction(()=>!document.querySelector('[data-ui="cartera.link-accept"]').disabled);
- await page.evaluate(()=>answer(0,'2',-2));assert.match(await page.locator('#oc-vinc-prev').textContent(),/→ -3/);
+ await page.evaluate(()=>answer(0,'2',-2));assert.equal(await page.locator('#oc-vinc-prev').textContent(),'cust.linkBefore: -10  →  cust.linkAfter: -3');
  await sel.selectOption('2');assert.equal(await ok.isDisabled(),true);
  await page.evaluate(()=>{window.OC_AUTH_SESSION_EPOCH=1;answer(2,'2',-2)});assert.equal(await ok.isDisabled(),true);assert.equal(await page.evaluate(()=>posts),0);
  }finally{await browser.close()}
