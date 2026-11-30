@@ -1,0 +1,109 @@
+name: Risk75 cumulative regression and preventive coverage (isolated)
+on:
+  push:
+    branches: [lab/risk75-v939-20261129]
+permissions:
+  contents: read
+jobs:
+  p0:
+    runs-on: ubuntu-24.04
+    container:
+      image: mcr.microsoft.com/playwright:v1.62.1-noble
+    defaults:
+      run:
+        shell: bash -e {0}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: jfcarpiopuntocom/friendly-123
+          ref: d303b687f783d66cc432650239a31360de8ff41c
+          path: product
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          mkdir baseline
+          cp -a product/src product/docs baseline/
+          node projects/interaction-cost-20261129/v939-apply.cjs product
+          cp projects/interaction-cost-20261129/v939-tests/*.cjs product/test/
+      - run: npm ci --no-audit --no-fund
+        working-directory: product
+      - name: Canonical build and frozen historic fixtures
+        working-directory: product
+        run: |
+          set -euo pipefail
+          git config --global --add safe.directory "$PWD"
+          node scripts/build-app-entry.cjs
+          node scripts/build-dashboard-entry.cjs
+          node scripts/gen-manifest.js
+          node scripts/build-app-entry.cjs --check
+          node scripts/build-dashboard-entry.cjs --check
+          node .claude/check-inline.cjs docs/index.html
+          bash check-sw.sh
+          git diff --check
+          git show 82952a84958641010c48bfbee6aab80007ba12e9:docs/sync-yjs.js > /tmp/f123_v607_sync_yjs.js
+          git show 7e51ed51560d6138866dae98e4a01ff1772db51c:docs/sync-yjs.js > /tmp/f123_v606_sync_yjs.js
+          npm install --no-save --prefix "$RUNNER_TEMP/p0-s4-idb" fake-indexeddb@6.2.5 --ignore-scripts --no-audit --no-fund
+      - name: Exact P0 mandatory and touched-area tests
+        working-directory: product
+        env:
+          NODE_PATH: ${{ runner.temp }}/p0-s4-idb/node_modules
+          F123_V607_SYNC_FILE: /tmp/f123_v607_sync_yjs.js
+          F123_V606_SYNC_FILE: /tmp/f123_v606_sync_yjs.js
+        run: |
+          set -euo pipefail
+          node -e "const {execFileSync}=require('node:child_process');const {selectP0Tests}=require('./scripts/p0-hotfix-tests.cjs');const changed=execFileSync('git',['diff','--name-only','HEAD'],{encoding:'utf8'}).trim().split(/\\r?\\n/).filter(Boolean);const tests=selectP0Tests(changed);if(!tests.length)throw Error('empty gate');console.log(tests.join('\\n'))" > /tmp/risk75-p0-tests
+          mapfile -t TESTS < /tmp/risk75-p0-tests
+          (( ${#TESTS[@]} > 0 ))
+          printf '%s\n' "${TESTS[@]}" >> "$GITHUB_STEP_SUMMARY"
+          node --require ./test/helpers/sin-red-produccion.cjs --test --test-concurrency=2 --test-timeout=120000 "${TESTS[@]}"
+  preventive:
+    runs-on: ubuntu-24.04
+    container:
+      image: mcr.microsoft.com/playwright:v1.62.1-noble
+    defaults:
+      run:
+        shell: bash -e {0}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: jfcarpiopuntocom/friendly-123
+          ref: d303b687f783d66cc432650239a31360de8ff41c
+          path: product
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          node projects/interaction-cost-20261129/v939-apply.cjs product
+          npm ci --prefix product --no-audit --no-fund
+          npm install --no-save --prefix "$RUNNER_TEMP/p0-s4-idb" fake-indexeddb@6.2.5 --ignore-scripts --no-audit --no-fund
+      - name: Existing preventive contracts outside the exact v939 P0 log
+        working-directory: product
+        env:
+          NODE_PATH: ${{ runner.temp }}/p0-s4-idb/node_modules
+        run: |
+          node scripts/build-app-entry.cjs
+          node scripts/build-dashboard-entry.cjs
+          node scripts/gen-manifest.js
+          node --require ./test/helpers/sin-red-produccion.cjs --test --test-concurrency=1 --test-timeout=120000 test/p0-sync-outbox-blocked-late-close.test.cjs test/p0-v766-diario-yjs-poda.test.cjs test/p0-v835-sw-cloudflare-redirect-navigation.test.cjs test/p0-yparty-bfcache-pageshow.test.cjs test/import-durable-rollback.test.cjs test/import-postcommit-browser.test.cjs test/hechos-import-recovery.test.cjs
+      - name: F36 search push entrypoints in tracked application source
+        if: always()
+        working-directory: product
+        run: |
+          set +e
+          git grep -nEi 'pushManager|PushManager|pushsubscriptionchange|addEventListener\(.{0,3}push.{0,3},|onpush[[:space:]]*=' -- src docs ':!docs/vendor' ':!*.min.js' ':!*.map'
+          status=$?
+          if [ "$status" -eq 1 ]; then echo "No direct Web Push entrypoint in scanned first-party app source"; elif [ "$status" -ne 0 ]; then exit "$status"; fi
+      - name: F38 real Workerd allowlist preflights
+        if: always()
+        working-directory: product/cloudflare-yparty-worker
+        run: |
+          npm ci --no-audit --no-fund
+          node --test qa/p0-c189-official-pages-cors-workerd.test.mjs
