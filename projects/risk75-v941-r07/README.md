@@ -1,0 +1,2 @@
+# R07 selective transfer
+Base f9c18bd898426c2c9cb7cbaa706007dc576629a3; lab source 86c387228d19d231de6bf0ba5c5626efb15077b7. Only one historical comment line changed. Original text kept outside runtime; exact reconstruction is tested. Fixture adjusts manifest.shell to match synthetic canary/rewind identity; baseline and candidate use identical fixture. No published shell version change. No assertion of 66.8% faster startup, or logical LOC removal. Candidate must receive fresh release identity before any deployment. No production, actual network or lab changes.

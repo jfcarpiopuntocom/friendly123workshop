@@ -1,0 +1,15 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),cp=require('node:child_process'),path=require('node:path');
+const dir=process.argv[2],root=__dirname;
+const p=path.join(dir,'docs/sw.js');
+const original=fs.readFileSync(p,'utf8'),candidate=fs.readFileSync(path.join(root,'sw.js'),'utf8'),history=fs.readFileSync(path.join(root,'SW-CACHE-HISTORY.txt'),'utf8');
+const old=original.split('\n').find(x=>x.startsWith('const CACHE_GENERACION')),next=candidate.split('\n').find(x=>x.startsWith('const CACHE_GENERACION'));
+assert.ok(old&&next);
+assert.equal(original.replace(old,next),candidate);
+assert.equal(old.slice(old.indexOf(' // v448 GOLDEN')),history.trimEnd());
+assert.equal(old.split('//')[0],next.split('//')[0]);
+assert.equal(candidate.replace(next,old),original);
+assert.equal(Buffer.byteLength(original),119617);assert.equal(Buffer.byteLength(candidate),39702);
+new (require('node:vm').Script)(original);new (require('node:vm').Script)(candidate);
+fs.writeFileSync(p,candidate);
+console.log(JSON.stringify({originalBytes:Buffer.byteLength(original),candidateBytes:Buffer.byteLength(candidate),historyPreserved:true,exactReconstruction:true,scope:'comment extraction only'}));
