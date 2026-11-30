@@ -1,0 +1,17 @@
+[
+  {
+    "path": "docs/core/payout-ledger.js",
+    "old": "    let net=0;\n    for(const it of p.items){",
+    "next": "    let net=0n;\n    for(const it of p.items){"
+  },
+  {
+    "path": "docs/core/payout-ledger.js",
+    "old": "      net+=(it.offset===true?-1:1)*it.amountCents;",
+    "next": "      net+=BigInt(it.offset===true?-it.amountCents:it.amountCents);"
+  },
+  {
+    "path": "docs/core/payout-ledger.js",
+    "old": "    if(!Number.isSafeInteger(net) || net!==p.amountCents)return 'Payment items do not reconcile to cash paid.';",
+    "next": "    if(net!==BigInt(p.amountCents))return 'Payment items do not reconcile to cash paid.';"
+  }
+]
