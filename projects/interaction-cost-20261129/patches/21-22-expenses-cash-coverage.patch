@@ -1,0 +1,153 @@
+diff --git a/src/app/app-inline-01.js b/src/app/app-inline-01.js
+index acbc679..477a829 100644
+--- a/src/app/app-inline-01.js
++++ b/src/app/app-inline-01.js
+@@ -6372,7 +6372,7 @@ async function cargarGastos(){
+   const _mesActual = window.OCSalesAudit.dayOf({fecha:new Date().toISOString()},zone).slice(0,7);
+   // Ingresos del mes (ventas) para el neto.
+   let ventasMes = null, margenTrasGastos = null, resultadoCasa = null;
+-  let ventasParaGastos = [];
++  let ventasParaGastos = null;
+   /* v521 flecha de comision: comisiones del mes por direccion. Casa paga = gasto; asociado paga = ingreso
+      (la parte de la casa). Monto desconocido -> null -> "—", nunca 0 inventado. Mismas ventas, cero red extra. */
+   let comPaga = null, comRecibe = null;
+@@ -6413,23 +6413,53 @@ async function cargarGastos(){
+      favor (motivo con [for:] o [exp:]) NO son dinero recibido. Si algo no se puede leer: "—". */
+   let recibidoMes = null;
+   try {
+-    const centsVentas = ventasParaGastos.filter((v) => {
+-      if (!v || v.anulada || v.devuelta) return false;
++    const hechos = window.AMG && window.AMG.Hechos;
++    if (!Array.isArray(ventasParaGastos) || !hechos || typeof hechos.todos !== "function") throw new Error("Incomplete cash coverage");
++    let centsVentas = 0;
++    for (const v of ventasParaGastos) {
++      if (!v || v.anulada || v.devuelta) continue;
+       const fp = (v.info && v.info.formaPago) || "";
+-      return fp !== "fiado" && fp !== "cortesia" && window.OCSalesAudit.dayOf(v, zone).slice(0, 7) === _mesActual;
+-    }).reduce((n, v) => n + Math.round((Number(v.precioUnit) || 0) * (Number(v.cantidad) || 0) * 100), 0);
++      if (fp === "fiado" || fp === "cortesia") continue;
++      const dia = window.OCSalesAudit.dayOf(v, zone);
++      if (!dia) throw new Error("Unknown sale date");
++      if (dia.slice(0, 7) !== _mesActual) continue;
++      const precio = window.OCBusinessReadModel.number(v.precioUnit);
++      const cantidad = window.OCBusinessReadModel.number(v.cantidad);
++      const cents = precio === null || cantidad === null ? NaN : Math.round(precio * cantidad * 100);
++      if (!Number.isSafeInteger(cents)) throw new Error("Unknown sale amount");
++      centsVentas += cents;
++    }
++    const hs = await hechos.todos("cartera_abono");
++    if (!Array.isArray(hs)) throw new Error("Missing payment coverage");
++    const vistos = new Map();
+     let centsAbonos = 0;
+-    if (window.AMG && window.AMG.Hechos && window.AMG.Hechos.todos) {
+-      const hs = await window.AMG.Hechos.todos("cartera_abono");
+-      hs.forEach((h) => {
+-        if (!h || h.tipo !== "cartera_abono") return;
+-        const d = (h.datos && h.datos.payload) ? h.datos.payload : (h.datos || {});
+-        if (/\[(for|exp):/.test(String(d.motivo || ""))) return;
+-        const mes = window.OCBusinessReadModel.day(new Date(Number(h.ts) || 0).toISOString(), zone).slice(0, 7);
+-        if (mes === _mesActual) centsAbonos += Math.round((Number(d.monto) || 0) * 100);
+-      });
++    for (const h of hs) {
++      if (!h || h.tipo !== "cartera_abono") continue;
++      const d = (h.datos && h.datos.payload) ? h.datos.payload : (h.datos || {});
++      const motivo = String(d.motivo || "");
++      const importe = window.OCBusinessReadModel.number(d.monto);
++      const ts = window.OCBusinessReadModel.number(h.ts);
++      const mes = ts === null ? "" : window.OCBusinessReadModel.day(new Date(ts).toISOString(), zone).slice(0, 7);
++      const cash = !/\[(for|exp):/.test(motivo);
++      const cents = importe === null ? NaN : Math.round(importe * 100);
++      const key = d.opId ? "op:" + String(d.opId) : h.id ? "fact:" + String(h.id) : "";
++      if (key) {
++        const firma = JSON.stringify([d.clienteId || "", importe, motivo, mes]);
++        const anterior = vistos.get(key);
++        if (anterior) {
++          if (anterior.firma !== firma && (anterior.mes === _mesActual || mes === _mesActual)) throw new Error("Conflicting payment operation");
++          continue;
++        }
++        vistos.set(key, { firma, mes });
++      }
++      if (!cash) continue;
++      if (!mes) throw new Error("Unknown payment date");
++      if (mes !== _mesActual) continue;
++      if (!Number.isSafeInteger(cents)) throw new Error("Unknown payment amount");
++      centsAbonos += cents;
+     }
+-    recibidoMes = (centsVentas + centsAbonos) / 100;
++    const total = centsVentas + centsAbonos;
++    if (Number.isSafeInteger(total)) recibidoMes = total / 100;
+   } catch (_) { recibidoMes = null; }
+   const tarjeta = (label, valor, color) => `<div style="flex:1;min-width:120px;background:#FFFFFF;border:2px solid var(--linea,#D7E0E8);border-radius:10px;padding:12px 14px;">
+     <div style="font-size:13px;color:var(--ink-soft);">${label}</div>
+@@ -6496,7 +6526,7 @@ async function cargarGastos(){
+         if (Array.isArray(shelves)) perchasParaGastos = shelves;
+       }
+     } catch (_) {}
+-    window.OCExpenseReceipt.destinations(ventasParaGastos, zone, perchasParaGastos);
++    window.OCExpenseReceipt.destinations(ventasParaGastos || [], zone, perchasParaGastos);
+   }
+   if (!gastos.length) { if (cont) cont.innerHTML = '<p style="font-size:14px;color:var(--ink-soft);">No expenses recorded yet. Add the first one above.</p>'; return; }
+   _gastosCache = gastos;
+diff --git a/test/interaction-cost-expenses-cash.test.cjs b/test/interaction-cost-expenses-cash.test.cjs
+new file mode 100644
+index 0000000..db69eb7
+--- /dev/null
++++ b/test/interaction-cost-expenses-cash.test.cjs
+@@ -0,0 +1,57 @@
++'use strict';
++const {test}=require('node:test');
++const assert=require('node:assert/strict');
++const fs=require('node:fs');
++const path=require('node:path');
++const root=path.resolve(__dirname,'..');
++const read=require('../docs/core/business-read-model.js');
++const auditScope={};
++new Function('globalThis',fs.readFileSync(path.join(root,'docs/core/sales-audit.js'),'utf8'))(auditScope);
++const salesAudit=auditScope.OCSalesAudit;
++
++for(const artifact of ['src/app/app-inline-01.js','docs/app-inline-01.min.js']){
++  test(artifact+' counts each cash payment identity once and requires complete inputs',async()=>{
++    const source=fs.readFileSync(path.join(root,artifact),'utf8');
++    const start=source.indexOf('async function cargarGastos(){');
++    const end=source.indexOf('async function registrarGasto(',start);
++    assert.ok(start>=0&&end>start);
++    const run=async ({payments,failSales=false,role='dueno',sales}={})=>{
++      const now=new Date(),ts=now.getTime(),fecha=now.toISOString();
++      const sale={id:'cash',fecha,precioUnit:10,costoUnit:5,cantidad:2,info:{formaPago:'efectivo'}};
++      const payment={id:'f1',tipo:'cartera_abono',ts,datos:{clienteId:'c1',monto:10,opId:'payment-1',motivo:'abono'}};
++      const expense={id:'e1',fecha,categoria:'rent',concepto:'Synthetic expense',monto:5};
++      const gastos=[expense], ventas=sales===undefined?[sale]:sales;
++      const ui={gastosResumen:{innerHTML:''}};
++      const calls=[];
++      const window={OCSalesAudit:salesAudit,OCBusinessReadModel:read,OCAuth:{rolActual:()=>role},AMG:{Hechos:{
++        async todos(type){calls.push(type);return payments===undefined?[payment]:payments(payment);}
++      }}};
++      const reply=(data,ok=true)=>({ok,json:async()=>data});
++      const fetch=async url=>{
++        calls.push(url);
++        if(url==='/api/reporting/corte') return failSales?reply({},false):reply({schema:1,ventas,gastos,ajustesComision:[]});
++        if(url==='/api/gastos') return reply({gastos});
++        if(url==='/api/ventas/todas') return failSales?reply({},false):reply(ventas);
++        throw new Error('Unexpected request '+url);
++      };
++      const doc={getElementById:id=>ui[id]||null};
++      const fn=new Function('window','document','localStorage','fetch','API','fmtMoney','escHtml','gastoCatLabel','fechaGastoVisible','argHtml',
++        'let _gastoCatFiltro="",_gastosCache;'+source.slice(start,end)+';return cargarGastos;')(
++        window,doc,{getItem:k=>k==='f123_timezone'?'UTC':'en'},fetch,'/api',x=>'$'+x.toFixed(2),String,String,String,JSON.stringify);
++      await fn();
++      const value=ui.gastosResumen.innerHTML.match(/Money received this month \(paid sales \+ payments on account\)<\/div>\s*<div[^>]*>([^<]+)/)?.[1];
++      return {value,calls};
++    };
++    assert.equal((await run()).value,'$30.00');
++    assert.equal((await run({payments:p=>[p,{...p,id:'f2',datos:{payload:p.datos}}]})).value,'$30.00');
++    assert.equal((await run({payments:p=>[p,{...p,id:'f2',datos:{...p.datos,opId:'payment-2'}}]})).value,'$40.00');
++    assert.equal((await run({payments:p=>[p,{...p,id:'f2',datos:{...p.datos,monto:11}}]})).value,'—');
++    assert.equal((await run({payments:p=>[p,{...p,id:'f2',datos:{...p.datos,opId:'payment-2',motivo:'[for:synthetic]'}}]})).value,'$30.00');
++    assert.equal((await run({failSales:true})).value,'—');
++    assert.equal((await run({payments:()=>null})).value,'—');
++    assert.equal((await run({sales:[],payments:()=>[]})).value,'$0.00');
++    const result=await run();
++    assert.equal(result.calls.filter(x=>x==='cartera_abono').length,1);
++    assert.deepEqual(result.calls.filter(x=>x.includes('reporting/corte')),['/api/reporting/corte']);
++  });
++}
