@@ -2,11 +2,14 @@ name: Workshop interaction cost (isolated QA)
 on:
   push:
     paths:
-      - 'projects/interaction-cost-20261129/**'
+      - 'projects/interaction-cost-20261129/*.cjs'
       - '.github/workflows/workshop-interaction-cost.yml'
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: workshop-interaction-cost-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   source:
     runs-on: ubuntu-latest
@@ -24,12 +27,18 @@ jobs:
           ref: f63cae4b027575c1710f048a882e18a93cac95a5
           path: candidate
           persist-credentials: false
-      - run: node projects/interaction-cost-20261129/expenses-cost.cjs baseline candidate > source-results.json
+      - run: |
+          node projects/interaction-cost-20261129/expenses-cost.cjs baseline candidate > source-results.json
+          node projects/interaction-cost-20261129/ledger-journeys.cjs candidate > ledger-results.json
+          node projects/interaction-cost-20261129/nav-dispatch-cost.cjs candidate > nav-results.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: expenses-source
-          path: source-results.json
+          path: |
+            source-results.json
+            ledger-results.json
+            nav-results.json
   browser:
     runs-on: ubuntu-latest
     timeout-minutes: 25
