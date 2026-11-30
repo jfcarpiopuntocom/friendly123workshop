@@ -1,0 +1,307 @@
+{
+  "ops": [
+    {
+      "path": "docs/index.html",
+      "old": "letter-spacing:.1em;margin-top:1px;\">Cash out · under control",
+      "next": "letter-spacing:.1em;margin-top:1px;\" data-i18n=\"exp.tagline\">Cash out · under control"
+    },
+    {
+      "path": "docs/index.html",
+      "old": "placeholder=\"What was it? (e.g. rent, supplies, transport)\"",
+      "next": "placeholder=\"What was it? (e.g. rent, supplies, transport)\" data-i18n-attr=\"placeholder:exp.conceptPlaceholder\""
+    },
+    {
+      "path": "docs/index.html",
+      "old": "id=\"gastoCategoria\" title=\"Category\"",
+      "next": "id=\"gastoCategoria\" title=\"Category\" data-i18n-attr=\"title:exp.category\""
+    },
+    {
+      "path": "docs/index.html",
+      "old": "id=\"gastoMonto\" type=\"number\" inputmode=\"decimal\" enterkeyhint=\"done\" min=\"0\" step=\"any\" placeholder=\"Amount\"",
+      "next": "id=\"gastoMonto\" type=\"number\" inputmode=\"decimal\" enterkeyhint=\"done\" min=\"0\" step=\"any\" placeholder=\"Amount\" data-i18n-attr=\"placeholder:exp.amount\""
+    },
+    {
+      "path": "docs/index.html",
+      "old": "onclick=\"registrarGasto()\" style=\"font-size:14px;padding:9px 16px;\">+ Add expense",
+      "next": "onclick=\"registrarGasto()\" style=\"font-size:14px;padding:9px 16px;\" data-i18n=\"exp.add\">+ Add expense"
+    },
+    {
+      "path": "docs/i18n.js",
+      "old": "      \"exp.heading\": \"Expenses\",",
+      "next": "      \"exp.heading\": \"Expenses\",\n      \"exp.tagline\": \"Cash out · under control\",\n      \"exp.conceptPlaceholder\": \"What was it? (e.g. rent, supplies, transport)\",\n      \"exp.category\": \"Category\",\n      \"exp.amount\": \"Amount\",\n      \"exp.add\": \"+ Add expense\",\n      \"exp.unavailable\": \"Expense totals unavailable.\",\n      \"exp.loadError\": \"Could not load expenses. Reload the view.\",\n      \"exp.month\": \"Expenses this month\",\n      \"exp.allTime\": \"Expenses (all time)\",\n      \"exp.salesMonth\": \"Sales this month\",\n      \"exp.net\": \"Sales less expenses (before costs and commissions)\",\n      \"exp.all\": \"All\",\n      \"exp.empty\": \"No expenses recorded yet. Add the first one above.\",\n      \"exp.emptyCategory\": \"No expenses in {category}.\",\n      \"exp.invoice\": \"Invoice\",\n      \"exp.edit\": \"Edit this expense\",\n      \"exp.delete\": \"Delete this expense\",\n      \"exp.descriptionRequired\": \"Enter a description for the expense.\",\n      \"exp.amountRequired\": \"Enter a valid amount.\",\n      \"exp.notSaved\": \"The expense was not saved.\",\n      \"exp.saveError\": \"Could not save the expense.\",\n      \"exp.saved\": \"Expense recorded.\",\n      \"exp.deleteConfirm\": \"Delete this expense? It stays in the activity log.\",\n      \"exp.deleteError\": \"The expense was not deleted.\",\n      \"exp.deleteOffline\": \"The expense was not deleted. Connection unavailable.\",\n      \"exp.concept\": \"Concept\",\n      \"exp.save\": \"Save\",\n      \"exp.cancel\": \"Cancel\",\n      \"exp.editError\": \"The expense edit was not saved.\",\n      \"exp.editOffline\": \"The expense edit was not saved. Connection unavailable.\","
+    },
+    {
+      "path": "docs/i18n.js",
+      "old": "      \"exp.heading\": \"Gastos\",",
+      "next": "      \"exp.heading\": \"Gastos\",\n      \"exp.tagline\": \"Salidas de dinero · bajo control\",\n      \"exp.conceptPlaceholder\": \"¿Qué fue? (ej. arriendo, insumos, transporte)\",\n      \"exp.category\": \"Categoría\",\n      \"exp.amount\": \"Monto\",\n      \"exp.add\": \"+ Agregar gasto\",\n      \"exp.unavailable\": \"Totales de gastos no disponibles.\",\n      \"exp.loadError\": \"No se pudieron cargar los gastos. Vuelve a abrir la vista.\",\n      \"exp.month\": \"Gastos de este mes\",\n      \"exp.allTime\": \"Gastos (histórico)\",\n      \"exp.salesMonth\": \"Ventas de este mes\",\n      \"exp.net\": \"Ventas menos gastos (antes de costos y comisiones)\",\n      \"exp.all\": \"Todas\",\n      \"exp.empty\": \"Aún no hay gastos registrados. Agrega el primero arriba.\",\n      \"exp.emptyCategory\": \"No hay gastos en {category}.\",\n      \"exp.invoice\": \"Factura\",\n      \"exp.edit\": \"Editar este gasto\",\n      \"exp.delete\": \"Eliminar este gasto\",\n      \"exp.descriptionRequired\": \"Escribe una descripción del gasto.\",\n      \"exp.amountRequired\": \"Ingresa un monto válido.\",\n      \"exp.notSaved\": \"No se guardó el gasto.\",\n      \"exp.saveError\": \"No se pudo guardar el gasto.\",\n      \"exp.saved\": \"Gasto registrado.\",\n      \"exp.deleteConfirm\": \"¿Eliminar este gasto? Permanecerá en el registro de actividad.\",\n      \"exp.deleteError\": \"No se eliminó el gasto.\",\n      \"exp.deleteOffline\": \"No se eliminó el gasto. Conexión no disponible.\",\n      \"exp.concept\": \"Concepto\",\n      \"exp.save\": \"Guardar\",\n      \"exp.cancel\": \"Cancelar\",\n      \"exp.editError\": \"No se guardó la edición del gasto.\",\n      \"exp.editOffline\": \"No se guardó la edición del gasto. Conexión no disponible.\","
+    },
+    {
+      "path": "src/app/app-inline-01.js",
+      "old": "  catch (_) { if (!vigente()) return; if (resumen) resumen.textContent='Expense totals unavailable.'; if (cont) cont.innerHTML = '<p style=\"font-size:14px;color:var(--rojo-ink,#a3392a);\">Could not load expenses. Reload the view.</p>'; return; }",
+      "next": "  catch (_) { if (!vigente()) return; if (resumen) resumen.textContent=t('exp.unavailable'); if (cont) cont.innerHTML = '<p style=\"font-size:14px;color:var(--rojo-ink,#a3392a);\">Could not load expenses. Reload the view.</p>'; return; }"
+    },
+    {
+      "path": "src/app/app-inline-01.js",
+      "old": "  catch (_) { if (!vigente()) return; if (resumen) resumen.textContent=t('exp.unavailable'); if (cont) cont.innerHTML = '<p style=\"font-size:14px;color:var(--rojo-ink,#a3392a);\">Could not load expenses. Reload the view.</p>'; return; }",
+      "next": "  catch (_) { if (!vigente()) return; if (resumen) resumen.textContent=t('exp.unavailable'); if (cont) cont.innerHTML = '<p style=\"font-size:14px;color:var(--rojo-ink,#a3392a);\">'+escHtml(t('exp.loadError'))+'</p>'; return; }"
+    },
+    {
+      "path": "src/app/app-inline-01.js",
+      "old": "    tarjeta(\"Expenses this month\", gastosMes, \"var(--rojo-ink)\") +",
+      "next": "    tarjeta(t(\"exp.month\"), gastosMes, \"var(--rojo-ink)\") +"
+    },
+    {
+      "path": "src/app/app-inline-01.js",
+      "old": "    tarjeta(\"Expenses (all time)\", totalGastos, \"var(--rojo-ink)\") +",
+      "next": "    tarjeta(t(\"exp.allTime\"), totalGastos, \"var(--rojo-ink)\") +"
+    },
+    {
+      "path": "src/app/app-inline-01.js",
+      "old": "      ? tarjeta(\"Sales this month\", ventasMes, \"var(--dinero-verde-dk)\") +",
+      "next": "      ? tarjeta(t(\"exp.salesMonth\"), ventasMes, \"var(--dinero-verde-dk)\") +"
+    },
+    {
+      "path": "src/app/app-inline-01.js",
+      "old": "        tarjeta(\"Sales less expenses (before costs and commissions)\", neto,",
+      "next": "        tarjeta(t(\"exp.net\"), neto,"
+    },
+    {
+      "path": "src/app/app-inline-01.js",
+      "old": "           ${_gastoCatFiltro ? `<button type=\"button\" data-cat=\"\" class=\"oc-gasto-chip\" style=\"font-size:13px;padding:4px 10px;border-radius:999px;background:var(--azul-medio,#2c4a68);border:1px solid var(--azul-medio,#2c4a68);color:#fff !important;-webkit-text-fill-color:#fff !important;cursor:pointer;\">✕ All</button>` : \"\"}",
+      "next": "           ${_gastoCatFiltro ? `<button type=\"button\" data-cat=\"\" class=\"oc-gasto-chip\" style=\"font-size:13px;padding:4px 10px;border-radius:999px;background:var(--azul-medio,#2c4a68);border:1px solid var(--azul-medio,#2c4a68);color:#fff !important;-webkit-text-fill-color:#fff !important;cursor:pointer;\">✕ ${escHtml(t(\"exp.all\"))}</button>` : \"\"}"
+    },
+    {
+      "path": "src/app/app-inline-01.js",
+      "old": "  if (!gastos.length) { if (cont) cont.innerHTML = '<p style=\"font-size:14px;color:var(--ink-soft);\">No expenses recorded yet. Add the first one above.</p>'; return; }",
+      "next": "  if (!gastos.length) { if (cont) cont.innerHTML = '<p style=\"font-size:14px;color:var(--ink-soft);\">'+escHtml(t('exp.empty'))+'</p>'; return; }"
+    },
+    {
+      "path": "src/app/app-inline-01.js",
+      "old": "  if (cont && !listaGastos.length) { cont.innerHTML = `<p style=\"font-size:14px;color:var(--ink-soft);\">No expenses in ${escHtml(gastoCatLabel(_gastoCatFiltro))}.</p>`; return; }",
+      "next": "  if (cont && !listaGastos.length) { cont.innerHTML = `<p style=\"font-size:14px;color:var(--ink-soft);\">${escHtml(tf(\"exp.emptyCategory\", {category:gastoCatLabel(_gastoCatFiltro)}))}</p>`; return; }"
+    },
+    {
+      "path": "src/app/app-inline-01.js",
+      "old": "        <div style=\"font-size:13px;color:var(--ink-soft);\"><span style=\"display:inline-block;padding:1px 8px;border-radius:999px;background:var(--blanco-calido,#fbf5e8);border:1px solid var(--linea,#D7E0E8);font-size:12px;\">${escHtml(gastoCatLabel(g.categoria))}</span> · ${fechaGastoVisible(g.fecha)}${g.factura ? \" · Invoice \" + escHtml(g.factura) : \"\"}${g.metodoPago ? \" · \" + escHtml(window.t ? window.t(\"exp.\" + g.metodoPago) : g.metodoPago) : \"\"}${/^[a-f0-9]{64}$/.test(g.facturaFotoHash || \"\") ? ` · <button type=\"button\" onclick=\"OCExpenseReceipt.open('${escHtml(g.facturaFotoHash)}')\">${window.t ? window.t(\"exp.viewReceipt\") : \"Receipt photo\"}</button>` : \"\"}${g.usuarioNombre ? \" · \" + escHtml(g.usuarioNombre) : \"\"}</div>",
+      "next": "        <div style=\"font-size:13px;color:var(--ink-soft);\"><span style=\"display:inline-block;padding:1px 8px;border-radius:999px;background:var(--blanco-calido,#fbf5e8);border:1px solid var(--linea,#D7E0E8);font-size:12px;\">${escHtml(gastoCatLabel(g.categoria))}</span> · ${fechaGastoVisible(g.fecha)}${g.factura ? \" · \" + escHtml(t(\"exp.invoice\")) + \" \" + escHtml(g.factura) : \"\"}${g.metodoPago ? \" · \" + escHtml(window.t ? window.t(\"exp.\" + g.metodoPago) : g.metodoPago) : \"\"}${/^[a-f0-9]{64}$/.test(g.facturaFotoHash || \"\") ? ` · <button type=\"button\" onclick=\"OCExpenseReceipt.open('${escHtml(g.facturaFotoHash)}')\">${window.t ? window.t(\"exp.viewReceipt\") : \"Receipt photo\"}</button>` : \"\"}${g.usuarioNombre ? \" · \" + escHtml(g.usuarioNombre) : \"\"}</div>"
+    },
+    {
+      "path": "src/app/app-inline-01.js",
+      "old": "      ${_puedeEditarGasto ? `<button onclick=\"editarGasto(${argHtml(g.id)})\" title=\"Edit this expense\" class=\"oc-edit-btn oc-edit-btn--warn\">✎</button>` : \"\"}",
+      "next": "      ${_puedeEditarGasto ? `<button onclick=\"editarGasto(${argHtml(g.id)})\" title=\"${escHtml(t(\"exp.edit\"))}\" class=\"oc-edit-btn oc-edit-btn--warn\">✎</button>` : \"\"}"
+    },
+    {
+      "path": "src/app/app-inline-01.js",
+      "old": "      ${_puedeEditarGasto ? `<button onclick=\"anularGasto(${argHtml(g.id)})\" title=\"Delete this expense\" style=\"font-size:13px;padding:3px 8px;background:#FDECEA;border:1.5px solid #C0392B;border-radius:6px;color:#C0392B !important;-webkit-text-fill-color:#C0392B !important;cursor:pointer;\">✕</button>` : \"\"}",
+      "next": "      ${_puedeEditarGasto ? `<button onclick=\"anularGasto(${argHtml(g.id)})\" title=\"${escHtml(t(\"exp.delete\"))}\" style=\"font-size:13px;padding:3px 8px;background:#FDECEA;border:1.5px solid #C0392B;border-radius:6px;color:#C0392B !important;-webkit-text-fill-color:#C0392B !important;cursor:pointer;\">✕</button>` : \"\"}"
+    },
+    {
+      "path": "src/app/app-inline-01.js",
+      "old": "  if (!concepto) { msg.style.color = \"var(--rojo-ink,#a3392a)\"; msg.textContent = \"Enter a description for the expense.\"; conceptoEl.focus(); return; }",
+      "next": "  if (!concepto) { msg.style.color = \"var(--rojo-ink,#a3392a)\"; msg.dataset.i18n = \"exp.descriptionRequired\"; msg.textContent = t(\"exp.descriptionRequired\"); conceptoEl.focus(); return; }"
+    },
+    {
+      "path": "src/app/app-inline-01.js",
+      "old": "  if (!Number.isFinite(monto) || monto <= 0) { msg.style.color = \"var(--rojo-ink,#a3392a)\"; msg.textContent = \"Enter a valid amount.\"; montoEl.focus(); return; }",
+      "next": "  if (!Number.isFinite(monto) || monto <= 0) { msg.style.color = \"var(--rojo-ink,#a3392a)\"; msg.dataset.i18n = \"exp.amountRequired\"; msg.textContent = t(\"exp.amountRequired\"); montoEl.focus(); return; }"
+    },
+    {
+      "path": "src/app/app-inline-01.js",
+      "old": "  catch (error) { msg.style.color='var(--rojo-ink,#a3392a)'; msg.textContent=error.message || 'The expense was not saved.'; return; }",
+      "next": "  catch (error) { msg.style.color='var(--rojo-ink,#a3392a)'; msg.textContent=error.message || t('exp.notSaved'); return; }"
+    },
+    {
+      "path": "src/app/app-inline-01.js",
+      "old": "  if (!res.ok) { const r = await res.json().catch(() => ({})); msg.style.color = \"var(--rojo-ink,#a3392a)\"; msg.textContent = r.error || \"Could not save the expense.\"; return; }",
+      "next": "  if (!res.ok) { const r = await res.json().catch(() => ({})); msg.style.color = \"var(--rojo-ink,#a3392a)\"; msg.textContent = r.errorEs && window.OCI18n.getLang() === \"es\" ? r.errorEs : r.error || t(\"exp.saveError\"); return; }"
+    },
+    {
+      "path": "src/app/app-inline-01.js",
+      "old": "  msg.style.color = \"var(--sim-verde-dk,#1a6e3c)\"; msg.textContent = \"Expense recorded.\";",
+      "next": "  msg.style.color = \"var(--sim-verde-dk,#1a6e3c)\"; msg.dataset.i18n = \"exp.saved\"; msg.textContent = t(\"exp.saved\");"
+    },
+    {
+      "path": "src/app/app-inline-01.js",
+      "old": "    if (msg.textContent === \"Expense recorded.\") msg.textContent = \"\";",
+      "next": "    if (msg.dataset.i18n === \"exp.saved\") { msg.textContent = \"\"; delete msg.dataset.i18n; }"
+    },
+    {
+      "path": "src/app/app-inline-01.js",
+      "old": "  const msg = document.getElementById(\"gastoMsg\");",
+      "next": "  const msg = document.getElementById(\"gastoMsg\");\n  delete msg.dataset.i18n;"
+    },
+    {
+      "path": "src/app/app-inline-01.js",
+      "old": " return day ? new Date(day+'T12:00:00').toLocaleDateString() : '—';",
+      "next": " return day ? new Date(day+'T12:00:00').toLocaleDateString(window.OCI18n.locale()) : '—';"
+    },
+    {
+      "path": "src/app/app-inline-01.js",
+      "old": "  if (!(await ocConfirm(\"Delete this expense? It stays in the activity log.\"))) return;",
+      "next": "  if (!(await ocConfirm(t(\"exp.deleteConfirm\")))) return;"
+    },
+    {
+      "path": "src/app/app-inline-01.js",
+      "old": "    if (!response.ok) { const result=await response.json().catch(()=>({})); await ocAlert(result.error || 'The expense was not deleted.'); return; }",
+      "next": "    if (!response.ok) { const result=await response.json().catch(()=>({})); await ocAlert(result.errorEs && window.OCI18n.getLang() === 'es' ? result.errorEs : result.error || t('exp.deleteError')); return; }"
+    },
+    {
+      "path": "src/app/app-inline-01.js",
+      "old": "  } catch (_) { await ocAlert('The expense was not deleted. Connection unavailable.'); }",
+      "next": "  } catch (_) { await ocAlert(t('exp.deleteOffline')); }"
+    },
+    {
+      "path": "src/app/app-inline-01.js",
+      "old": "      <input id=\"ge-concepto\" value=\"${escHtml(g.concepto)}\" placeholder=\"Concept\" style=\"flex:1;min-width:140px;font-size:13px;padding:6px 8px;border:1px solid var(--linea,#D7E0E8);border-radius:6px;\">",
+      "next": "      <input id=\"ge-concepto\" value=\"${escHtml(g.concepto)}\" placeholder=\"${escHtml(t(\"exp.concept\"))}\" style=\"flex:1;min-width:140px;font-size:13px;padding:6px 8px;border:1px solid var(--linea,#D7E0E8);border-radius:6px;\">"
+    },
+    {
+      "path": "src/app/app-inline-01.js",
+      "old": "    <button id=\"ge-guardar\" style=\"font-size:13px;font-weight:700;padding:6px 12px;background:#006B3C;border:1.5px solid #006B3C;border-radius:6px;color:#fff !important;-webkit-text-fill-color:#fff !important;cursor:pointer;\">Save</button>",
+      "next": "    <button id=\"ge-guardar\" style=\"font-size:13px;font-weight:700;padding:6px 12px;background:#006B3C;border:1.5px solid #006B3C;border-radius:6px;color:#fff !important;-webkit-text-fill-color:#fff !important;cursor:pointer;\">${escHtml(t(\"exp.save\"))}</button>"
+    },
+    {
+      "path": "src/app/app-inline-01.js",
+      "old": "    <button id=\"ge-cancelar\" style=\"font-size:13px;padding:6px 12px;background:#fff;border:1.5px solid var(--linea,#D7E0E8);border-radius:6px;color:var(--ink) !important;-webkit-text-fill-color:var(--ink) !important;cursor:pointer;\">Cancel</button>`;",
+      "next": "    <button id=\"ge-cancelar\" style=\"font-size:13px;padding:6px 12px;background:#fff;border:1.5px solid var(--linea,#D7E0E8);border-radius:6px;color:var(--ink) !important;-webkit-text-fill-color:var(--ink) !important;cursor:pointer;\">${escHtml(t(\"exp.cancel\"))}</button>`;"
+    },
+    {
+      "path": "src/app/app-inline-01.js",
+      "old": "      if (!response.ok) { const result=await response.json().catch(()=>({})); await ocAlert(result.error || 'The expense edit was not saved.'); return; }",
+      "next": "      if (!response.ok) { const result=await response.json().catch(()=>({})); await ocAlert(result.errorEs && window.OCI18n.getLang() === 'es' ? result.errorEs : result.error || t('exp.editError')); return; }"
+    },
+    {
+      "path": "src/app/app-inline-01.js",
+      "old": "    } catch (_) { await ocAlert('The expense edit was not saved. Connection unavailable.'); }",
+      "next": "    } catch (_) { await ocAlert(t('exp.editOffline')); }"
+    }
+  ],
+  "keys": {
+    "tagline": [
+      "Cash out · under control",
+      "Salidas de dinero · bajo control"
+    ],
+    "conceptPlaceholder": [
+      "What was it? (e.g. rent, supplies, transport)",
+      "¿Qué fue? (ej. arriendo, insumos, transporte)"
+    ],
+    "category": [
+      "Category",
+      "Categoría"
+    ],
+    "amount": [
+      "Amount",
+      "Monto"
+    ],
+    "add": [
+      "+ Add expense",
+      "+ Agregar gasto"
+    ],
+    "unavailable": [
+      "Expense totals unavailable.",
+      "Totales de gastos no disponibles."
+    ],
+    "loadError": [
+      "Could not load expenses. Reload the view.",
+      "No se pudieron cargar los gastos. Vuelve a abrir la vista."
+    ],
+    "month": [
+      "Expenses this month",
+      "Gastos de este mes"
+    ],
+    "allTime": [
+      "Expenses (all time)",
+      "Gastos (histórico)"
+    ],
+    "salesMonth": [
+      "Sales this month",
+      "Ventas de este mes"
+    ],
+    "net": [
+      "Sales less expenses (before costs and commissions)",
+      "Ventas menos gastos (antes de costos y comisiones)"
+    ],
+    "all": [
+      "All",
+      "Todas"
+    ],
+    "empty": [
+      "No expenses recorded yet. Add the first one above.",
+      "Aún no hay gastos registrados. Agrega el primero arriba."
+    ],
+    "emptyCategory": [
+      "No expenses in {category}.",
+      "No hay gastos en {category}."
+    ],
+    "invoice": [
+      "Invoice",
+      "Factura"
+    ],
+    "edit": [
+      "Edit this expense",
+      "Editar este gasto"
+    ],
+    "delete": [
+      "Delete this expense",
+      "Eliminar este gasto"
+    ],
+    "descriptionRequired": [
+      "Enter a description for the expense.",
+      "Escribe una descripción del gasto."
+    ],
+    "amountRequired": [
+      "Enter a valid amount.",
+      "Ingresa un monto válido."
+    ],
+    "notSaved": [
+      "The expense was not saved.",
+      "No se guardó el gasto."
+    ],
+    "saveError": [
+      "Could not save the expense.",
+      "No se pudo guardar el gasto."
+    ],
+    "saved": [
+      "Expense recorded.",
+      "Gasto registrado."
+    ],
+    "deleteConfirm": [
+      "Delete this expense? It stays in the activity log.",
+      "¿Eliminar este gasto? Permanecerá en el registro de actividad."
+    ],
+    "deleteError": [
+      "The expense was not deleted.",
+      "No se eliminó el gasto."
+    ],
+    "deleteOffline": [
+      "The expense was not deleted. Connection unavailable.",
+      "No se eliminó el gasto. Conexión no disponible."
+    ],
+    "concept": [
+      "Concept",
+      "Concepto"
+    ],
+    "save": [
+      "Save",
+      "Guardar"
+    ],
+    "cancel": [
+      "Cancel",
+      "Cancelar"
+    ],
+    "editError": [
+      "The expense edit was not saved.",
+      "No se guardó la edición del gasto."
+    ],
+    "editOffline": [
+      "The expense edit was not saved. Connection unavailable.",
+      "No se guardó la edición del gasto. Conexión no disponible."
+    ]
+  },
+  "base": "0f81454849e7fc482c3d8c923a529b98f122e6f8",
+  "blobs": {
+    "docs/index.html": "7022011eadd8ec6b9425d89cdccd7207c10c4aa9",
+    "docs/i18n.js": "d654ed1fb3aad647d40be962697d121dbb63f7cb",
+    "src/app/app-inline-01.js": "d33952e27d8c6cc23f3768aa7192cb37494c14d7"
+  }
+}
