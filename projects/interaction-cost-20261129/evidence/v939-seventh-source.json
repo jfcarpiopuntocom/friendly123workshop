@@ -1,0 +1,18 @@
+{
+  "H11": {
+    "cargoIds": 43,
+    "redReads": 43,
+    "greenReads": 1,
+    "exactCounts": true,
+    "exactDialog": true,
+    "cases": [
+      "manual link",
+      "bound charge",
+      "other customer",
+      "missing charge",
+      "cash",
+      "returned",
+      "cancelled"
+    ]
+  }
+}
