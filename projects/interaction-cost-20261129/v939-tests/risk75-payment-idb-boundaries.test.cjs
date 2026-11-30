@@ -32,7 +32,7 @@ for(const [name,engine] of [['Chromium',chromium],['WebKit',webkit]]){
  const store=createPaymentIntentStore({indexedDB,namespace:ns}),value={opId:'synthetic-001',monto:35,abonoId:null};
  const abortAfterSuccess=async(method,work)=>{
  const original=IDBObjectStore.prototype[method];let successes=0,rejected=false;
- IDBObjectStore.prototype[method]=function(...args){const request=original.apply(this,args),tx=this.transaction;request.addEventListener('success',()=>{successes++;tx.abort()},{once:true});return request};
+ IDBObjectStore.prototype[method]=function(...args){const request=original.apply(this,args),tx=this.transaction;queueMicrotask(()=>request.addEventListener('success',()=>{successes++;tx.abort()},{once:true}));return request};
  try{await work()}catch(_){rejected=true}finally{IDBObjectStore.prototype[method]=original}
  return {successes,rejected};
  };
