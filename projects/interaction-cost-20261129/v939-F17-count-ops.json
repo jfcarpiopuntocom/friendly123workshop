@@ -1,0 +1,62 @@
+[
+  {
+    "path": "docs/core/business-read-model.js",
+    "old": " function daily(sales,date,zone){\n  let count=0;const seen=new Set();\n  for(const v of sales||[]){if(!v||v.anulada||v.borrado)continue;if(v.id&&seen.has(String(v.id)))continue;if(v.id)seen.add(String(v.id));\n   if(saleDay(v,zone)===date)count++;\n  }\n  const r=businessResult({sales,period:{from:date,to:date},zone});\n  return {entra:r.netCents===null?null:r.netCents/100,sale:r.costCents===null?null:r.costCents/100,gananciaHoy:r.netCents===null||r.costCents===null?null:(r.netCents-r.costCents)/100,ventasCount:count};\n }\n",
+    "next": " function daily(sales,date,zone){\n  const r=businessResult({sales,period:{from:date,to:date},zone});\n  return {entra:r.netCents===null?null:r.netCents/100,sale:r.costCents===null?null:r.costCents/100,gananciaHoy:r.netCents===null||r.costCents===null?null:(r.netCents-r.costCents)/100,ventasCount:date&&day(date,zone)===date?r.salesCount:null};\n }\n"
+  },
+  {
+    "path": "docs/core/business-read-model.js",
+    "old": "const out={salesCents:0,returnedCents:0,netCents:0,customerGrossCents:0",
+    "next": "const out={salesCount:0,salesCents:0,returnedCents:0,netCents:0,customerGrossCents:0"
+  },
+  {
+    "path": "docs/core/business-read-model.js",
+    "old": "   const original=saleDay(v,zone),returned=v.devuelta?day(v.fechaDevolucion,zone):'';\n   const a=saleAmounts(v);",
+    "next": "   const original=saleDay(v,zone),returned=v.devuelta?day(v.fechaDevolucion,zone):'';\n   if(original&&inPeriod(original)&&out.salesCount!==null)out.salesCount++;else if(!original&&(from||to))out.salesCount=null;\n   const a=saleAmounts(v);"
+  },
+  {
+    "path": "docs/core/business-read-model.js",
+    "old": "  if(saleConflict||unknownReturn||invalidPeriod||!out.coverage.sales){",
+    "next": "  if(saleConflict||invalidPeriod||!out.coverage.sales||coverage.coherent===false)out.salesCount=null;\n  if(saleConflict||unknownReturn||invalidPeriod||!out.coverage.sales){"
+  },
+  {
+    "path": "docs/mock-backend.js",
+    "old": "ventasCount: vh.length }, resumenSemana:",
+    "next": "ventasCount: dailyProjection ? dailyProjection.ventasCount : vh.length }, resumenSemana:"
+  },
+  {
+    "path": "src/app/app-inline-01.js",
+    "old": "    ? tf(\"hoy.subOwner\", { monto: fmtMoneyPend(data.resumenDia.gananciaHoy), n: data.resumenDia.ventasCount })",
+    "next": "    ? tf(\"hoy.subOwner\", { monto: fmtMoneyPend(data.resumenDia.gananciaHoy), n: data.resumenDia.ventasCount ?? \"—\" })"
+  },
+  {
+    "path": "src/app/app-inline-01.js",
+    "old": "    : tf(\"hoy.subStaff\", { n: data.resumenDia.ventasCount });",
+    "next": "    : tf(\"hoy.subStaff\", { n: data.resumenDia.ventasCount ?? \"—\" });"
+  },
+  {
+    "path": "src/app/app-inline-01.js",
+    "old": "document.getElementById(\"resVentasCount\").textContent = data.resumenDia.ventasCount;",
+    "next": "document.getElementById(\"resVentasCount\").textContent = data.resumenDia.ventasCount ?? \"—\";"
+  },
+  {
+    "path": "src/app/app-inline-01.js",
+    "old": "data.resumenDia.entra === undefined ? null : (data.resumenDia.ventasCount > 0",
+    "next": "data.resumenDia.entra === undefined || data.resumenDia.ventasCount == null ? null : (data.resumenDia.ventasCount > 0"
+  },
+  {
+    "path": "src/app/app-inline-01.js",
+    "old": "${rd.ventasCount || 0} sale(s).`\n    : `Today's sales: ${fmtMoney(rd.entra)} in ${rd.ventasCount || 0} sale(s).`",
+    "next": "${rd.ventasCount ?? \"—\"} sale(s).`\n    : `Today's sales: ${fmtMoney(rd.entra)} in ${rd.ventasCount ?? \"—\"} sale(s).`"
+  },
+  {
+    "path": "src/dashboard/dashboard-main.js",
+    "old": "nVentas: sinVentas ? null : Number(d.ventasCount) || 0",
+    "next": "nVentas: sinVentas || d.ventasCount == null ? null : Number(d.ventasCount) || 0"
+  },
+  {
+    "path": "src/dashboard/dashboard-main.js",
+    "old": "d.ventasCount===null ? \"Ventas pendientes\"",
+    "next": "d.ventasCount==null ? \"Ventas pendientes\""
+  }
+]
