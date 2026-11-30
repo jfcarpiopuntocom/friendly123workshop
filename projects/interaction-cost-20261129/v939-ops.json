@@ -603,5 +603,30 @@
     "path": "src/app/app-inline-01.js",
     "old": "  const limpiar = () => document.body.classList.remove(\"oc-print-barcode-only\");\n  window.addEventListener(\"afterprint\", limpiar, { once:true });\n  window.print();\n  setTimeout(limpiar, 1500); // Safari puede omitir afterprint al cancelar.",
     "next": "  let timer;\n  const limpiar=()=>{\n    clearTimeout(timer);\n    window.removeEventListener(\"afterprint\",limpiar);\n    document.body.classList.remove(\"oc-print-barcode-only\");\n  };\n  window.addEventListener(\"afterprint\",limpiar,{once:true});\n  timer=setTimeout(limpiar,1500); // Safari puede omitir afterprint al cancelar.\n  try{window.print()}catch(e){limpiar();throw e}"
+  },
+  {
+    "path": "test/customer-payment-recovery.test.js",
+    "old": "async function pintarSaldoCartera(clienteId) {",
+    "next": "async function pintarSaldoCartera(clienteId, datoPrometido) {"
+  },
+  {
+    "path": "test/customer-payment-recovery.test.js",
+    "old": "app.fetch=async()=>({json:async()=>++requests===1?",
+    "next": "app.fetch=async()=>({ok:true,json:async()=>++requests===1?"
+  },
+  {
+    "path": "test/fiados-quota-cliente-4d.test.js",
+    "old": "  async function _vistaCarteraConVinculos(clienteId, info, rol) {",
+    "next": "  async function _vistaCarteraConVinculos(clienteId, info, rol, contexto) {"
+  },
+  {
+    "path": "test/p0-commerce-integrity.test.cjs",
+    "old": "document, async () => ({ json: async () => info }), '/api'",
+    "next": "document, async () => ({ ok:true, json: async () => info }), '/api'"
+  },
+  {
+    "path": "test/sold-walkin-to-fiado-v489.test.js",
+    "old": " await page.waitForFunction(()=>window.AMG&&AMG.Hechos&&window.OCAuth&&typeof cargarVentasSold==='function');",
+    "next": " await page.waitForFunction(()=>window.AMG&&AMG.Hechos&&window.OCAuth);\n // v937 deliberately defers application scripts until the login event. Use\n // the same synthetic post-PIN initialization as ux-port31-quick-sale-buyer.\n await page.evaluate(()=>{OCAuth.rolActual=()=> 'dueno'; document.getElementById('oc-gate').style.display='none'; document.body.style.overflow='';window.dispatchEvent(new CustomEvent('oc-login',{detail:{rol:'dueno',demo:false}}));});\n await page.waitForFunction(()=>window.__ocPostPinListo&&typeof cargarVentasSold==='function');\n if(await page.locator('#am-welcome.abierto').isVisible())await page.locator('#am-welcome-ok').click();"
   }
 ]
