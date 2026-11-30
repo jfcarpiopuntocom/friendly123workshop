@@ -1,0 +1,27 @@
+[
+  {
+    "path": "docs/core/business-read-model.js",
+    "old": " function monthly(sales,expenses,month,zone){",
+    "next": " function receiptKey(v){return v.id==null||v.id===''?null:String(v.id);}\n function monthly(sales,expenses,month,zone){"
+  },
+  {
+    "path": "docs/core/business-read-model.js",
+    "old": "if(v.id&&seen.has(String(v.id)))continue;if(v.id)seen.add(String(v.id));",
+    "next": "const key=receiptKey(v);if(key!==null){if(seen.has(key))continue;seen.add(key);}"
+  },
+  {
+    "path": "docs/core/business-read-model.js",
+    "old": "  for(const g of expenses||[]){if(!g||g.borrado)continue;const expenseDay=",
+    "next": "  seen.clear();\n  for(const g of expenses||[]){if(!g||g.borrado)continue;const expenseDay="
+  },
+  {
+    "path": "docs/core/business-read-model.js",
+    "old": "if(expenseDay.slice(0,7)!==month)continue;out.expenses.push(g);",
+    "next": "if(expenseDay.slice(0,7)!==month)continue;const key=receiptKey(g);if(key!==null){if(seen.has(key))continue;seen.add(key);}out.expenses.push(g);"
+  },
+  {
+    "path": "docs/core/business-read-model.js",
+    "old": "    if(v.id==null||v.id===''){result.push(v);continue;}\n    const k=String(v.id),g=groups.get(k);",
+    "next": "    const k=receiptKey(v);if(k===null){result.push(v);continue;}\n    const g=groups.get(k);"
+  }
+]
