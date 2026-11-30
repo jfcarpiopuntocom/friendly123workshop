@@ -1,0 +1,12 @@
+[
+  {
+    "path": "test/p0-v939-expenses-indexed-abonos.test.cjs",
+    "old": " let full=0,index=0,request;\n const req=items=>{request={result:items};queueMicrotask(()=>fail?(request.error=Error('read failed'),request.onerror()):request.onsuccess());return request;};",
+    "next": " let full=0,index=0,request,tx;\n const req=items=>{request={result:items};const current=tx;queueMicrotask(()=>{if(fail){request.error=Error('read failed');request.onerror();current.error=request.error;current.onabort?.();}else{request.onsuccess();queueMicrotask(()=>current.oncomplete?.());}});return request;};"
+  },
+  {
+    "path": "test/p0-v939-expenses-indexed-abonos.test.cjs",
+    "old": " const db={transaction:(name,mode)=>{assert.equal(mode,'readonly');return {objectStore:()=>st};}};",
+    "next": " const db={transaction:(name,mode)=>{assert.equal(mode,'readonly');tx={objectStore:()=>st};return tx;}};"
+  }
+]
