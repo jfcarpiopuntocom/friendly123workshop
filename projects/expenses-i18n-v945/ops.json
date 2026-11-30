@@ -298,10 +298,10 @@
       "No se guardó la edición del gasto. Conexión no disponible."
     ]
   },
-  "base": "0f81454849e7fc482c3d8c923a529b98f122e6f8",
+  "base": "f24c61076f4618142b2cf208b490521c44c40599",
   "blobs": {
     "docs/index.html": "7022011eadd8ec6b9425d89cdccd7207c10c4aa9",
     "docs/i18n.js": "d654ed1fb3aad647d40be962697d121dbb63f7cb",
-    "src/app/app-inline-01.js": "d33952e27d8c6cc23f3768aa7192cb37494c14d7"
+    "src/app/app-inline-01.js": "57ec2084a105d115fce704bd676fb262dddafcdf"
   }
 }
