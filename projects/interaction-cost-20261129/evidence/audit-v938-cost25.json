@@ -1,0 +1,181 @@
+{
+  "ref": "f63cae4b027575c1710f048a882e18a93cac95a5",
+  "scope": "Actual source functions with synthetic fixtures and instrumented collaborators or simulated DOM/IDB/API; source checks 10/12/14; no native timing or production data; reproduction is not a fix.",
+  "results": {
+    "10": {
+      "status": "source",
+      "confirmed": true,
+      "scope": "all visible customer cards"
+    },
+    "11": {
+      "status": "reproduced",
+      "manualCharges": 40,
+      "optionQueries": 40
+    },
+    "12": {
+      "status": "source",
+      "confirmed": true,
+      "scope": "one full projection per candidate"
+    },
+    "13": {
+      "status": "reproduced",
+      "dropdownOptions": 1,
+      "occurrences": [
+        "a",
+        "b"
+      ]
+    },
+    "14": {
+      "status": "source",
+      "confirmed": true,
+      "scope": "event selector requests complete sales obligation projection"
+    },
+    "15": {
+      "status": "reproduced",
+      "newVisible": true,
+      "oldOverwrote": true,
+      "requested": [
+        "/api/productos?ubicacionId=A",
+        "/api/productos?ubicacionId=B"
+      ]
+    },
+    "16": {
+      "status": "reproduced",
+      "newVisible": true,
+      "oldOverwrote": true,
+      "requested": [
+        "/api/productos?ubicacionId=A",
+        "/api/productos?ubicacionId=B"
+      ]
+    },
+    "17": {
+      "status": "reproduced",
+      "httpStatus": 404,
+      "thrown": "TypeError",
+      "alerts": 0
+    },
+    "18": {
+      "status": "reproduced",
+      "catalog": 2000,
+      "generatedCards": 2000,
+      "htmlChars": 448670
+    },
+    "19": {
+      "status": "reproduced",
+      "refreshes": 2,
+      "calls": [
+        "migrate",
+        "seal",
+        "all",
+        "migrate",
+        "seal",
+        "all"
+      ]
+    },
+    "20": {
+      "status": "reproduced",
+      "blindarReadsAll": 1,
+      "duplicateContentSaveCalls": 2,
+      "additionalFullReadFromPreload": true
+    },
+    "21": {
+      "status": "reproduced",
+      "single": "$30.00",
+      "duplicateSameOpId": "$40.00",
+      "expected": "$30.00"
+    },
+    "22": {
+      "status": "reproduced",
+      "salesUnavailable": true,
+      "displayed": "$10.00",
+      "expected": "unknown/incomplete"
+    },
+    "23": {
+      "status": "reproduced",
+      "role": "empleado",
+      "displayed": null,
+      "requests": [
+        "/api/gastos",
+        "/api/ventas/todas",
+        "/api/ubicaciones"
+      ],
+      "ledgerCalls": 1
+    },
+    "24": {
+      "status": "reproduced",
+      "newVisible": true,
+      "oldOverwrote": true
+    },
+    "25": {
+      "status": "reproduced",
+      "before": {
+        "requests": [
+          "/api/reporting/corte",
+          "/api/ubicaciones"
+        ],
+        "ledgerCalls": 1
+      },
+      "after": {
+        "requests": [
+          "/api/reporting/corte",
+          "/api/ubicaciones",
+          "/api/reporting/corte",
+          "/api/ubicaciones"
+        ],
+        "ledgerCalls": 2
+      }
+    },
+    "01": {
+      "status": "reproduced",
+      "customers": 200,
+      "sales": 10000,
+      "fullPasses": 400,
+      "rowsInspected": 4000000
+    },
+    "02": {
+      "status": "reproduced",
+      "products": 1000,
+      "sales": 10000,
+      "fullPasses": 2000,
+      "rowsInspected": 20000000
+    },
+    "03": {
+      "status": "reproduced",
+      "shelves": 100,
+      "adjustmentEntriesPassed": 1000000
+    },
+    "04": {
+      "status": "reproduced",
+      "customers": 100,
+      "ledgerRows": 10000,
+      "reads": 100,
+      "peak": 100,
+      "rowsReturned": 1000000
+    },
+    "05": {
+      "status": "reproduced",
+      "refreshes": 5,
+      "inFlight": 5
+    },
+    "06": {
+      "status": "reproduced",
+      "afterNew": "",
+      "afterOld": "none"
+    },
+    "07": {
+      "status": "reproduced",
+      "latePrivateSummary": "<p class=\"t\">1 payment has not arrived</p><p class=\"s\">7 in total, from one customer on a payment plan.</p><button type=\"button\" id=\"pp-ver\">See who they are</button>"
+    },
+    "08": {
+      "status": "reproduced",
+      "missingSaldo": false,
+      "nullSaldo": false,
+      "negative": true
+    },
+    "09": {
+      "status": 403,
+      "prior": "Debt $10.00",
+      "after": ""
+    }
+  }
+}
