@@ -35,7 +35,34 @@ test('H13 guest/export read scoped to selected occurrence; late response cannot 
  let scope='A',answer;const rows=[{id:'a',eventoNombre:'Taller',eventoFecha:'2026-12-01'},{id:'b',eventoNombre:'Taller',eventoFecha:'2026-12-02'}];
  const w={OCBusinessReadModel:RM,OCAuth:{rolActual:()=> 'dueno'},OCTienda:{cuadernoId:()=>scope}};
  const read=new Function('window','localStorage','API','fetch',a.slice(i,j)+';return {read:_ventasDelEventoActivo,info:infoEventoActivo};')(w,localStorage,'/api',()=>new Promise(resolve=>answer=resolve));
- assert.deepEqual(read.info(),{nombreEvento:'Taller',fechaEvento:'2026-12-01',eventoClave:clave});
+ assert.deepEqual(read.info(),{nombreEvento:'Taller',fechaEvento:'2026-12-01',eventoFechaSeleccionada:'2026-12-01',eventoClave:clave});
  let p=read.read();answer({ok:true,json:async()=>rows});assert.deepEqual(await p,[rows[0]]);
  p=read.read();scope='B';answer({ok:true,json:async()=>rows});assert.equal(await p,null);assert.equal(read.info(),undefined);
+});
+
+test('H13 ticket date and ID cannot be taken from an unrelated selected occurrence',()=>{
+ const w={OCBusinessReadModel:RM},ventas=fixtures();
+ const api=new Function('window','ZONA','ventasActivas',b.slice(start,end)+'return {fecha:_fechaEventoVenta,assign:_asignarIdentidadEvento};')(w,'UTC',()=>ventas);
+ const p={nombre:'Taller',fechaEvento:'2026-12-02'};
+ const active={nombreEvento:'Taller',fechaEvento:'2026-12-01',eventoFechaSeleccionada:'2026-12-01',eventoId:'active'};
+ const row={nombreEvento:p.nombre,fechaEvento:api.fecha(p,active,true)};api.assign(row,active,true);
+ assert.equal(row.fechaEvento,'2026-12-02');assert.equal(row.eventoId,undefined);
+ const modal={...active,fechaEventoTicket:'2026-12-01'};const row2={nombreEvento:p.nombre,fechaEvento:api.fecha(p,modal,true)};api.assign(row2,modal,true);
+ assert.equal(row2.fechaEvento,'2026-12-01');assert.equal(row2.eventoId,'active');
+ const old={fechaEvento:'2026-12-09'};assert.equal(api.fecha(p,old,true),'2026-12-09');
+ const regular={nombreEvento:'Taller',fechaEvento:api.fecha({},active,false)};api.assign(regular,active,false);assert.equal(regular.eventoId,'active');
+});
+const {chromium,webkit}=require('playwright');
+for(const [name,engine] of [['Chromium',chromium],['WebKit',webkit]])test('H13 actual select exposes both dated occurrences and sends exact selected identity '+name,async()=>{
+ const browser=await engine.launch();try{
+ const page=await browser.newPage();await page.setContent('<select id="ventaEvento"></select><button id="btnEventoInvitados"></button><button id="btnEventoExport"></button>');
+ const i=a.indexOf('let _eventoActivo = null,'),j=a.indexOf('async function mostrarInvitados()',i);
+ const k=a.indexOf('(function () {\n  const sel = document.getElementById("ventaEvento")',j),l=a.indexOf('const elBtnCierre',k);assert.ok(k>=0&&l>k);
+ await page.addScriptTag({content:model});
+ await page.addScriptTag({content:'const API="/api";const t=x=>x,escHtml=x=>String(x);const localStorage={getItem:k=>k==="f123_timezone"?"UTC":null,setItem(){},removeItem(){}};window.OCAuth={rolActual:()=>"dueno"};window.OCTienda={cuadernoId:()=>"A"};window.fetch=async()=>({ok:true,json:async()=>[{id:"a",eventoNombre:"Taller",eventoFecha:"2026-12-01"},{id:"b",eventoNombre:"Taller",eventoFecha:"2026-12-02"}]});async function mostrarInvitados(){}async function exportarEventoCSV(){}'+a.slice(i,j)+a.slice(k,l)});
+ await page.evaluate(()=>poblarSelectEventos());assert.equal(await page.locator('#ventaEvento option').count(),3);
+ await page.selectOption('#ventaEvento','dia:taller|2026-12-02');
+ assert.deepEqual(await page.evaluate(()=>infoEventoActivo()),{nombreEvento:'Taller',fechaEvento:'2026-12-02',eventoFechaSeleccionada:'2026-12-02',eventoClave:'dia:taller|2026-12-02'});
+ const rows=await page.evaluate(()=>_ventasDelEventoActivo());assert.equal(rows.length,1);assert.equal(rows[0].id,'b');
+ }finally{await browser.close()}
 });

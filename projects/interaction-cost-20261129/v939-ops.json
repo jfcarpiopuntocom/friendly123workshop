@@ -558,5 +558,35 @@
     "path": "src/app/app-inline-01.js",
     "old": "  const info = {\n    fechaVenta: g(\"vi-fecha-venta\"), fechaEvento: g(\"vi-fecha\"),",
     "next": "  const eventoVenta=infoEventoActivo();\n  const info = {\n    ...eventoVenta,\n    fechaVenta: g(\"vi-fecha-venta\"), fechaEvento: g(\"vi-fecha\") || (!esTicket && eventoVenta ? eventoVenta.fechaEvento : \"\"),"
+  },
+  {
+    "path": "docs/mock-backend.js",
+    "old": "  function ventasParaDestinos(uid) {",
+    "next": "  // New clients distinguish the date selected for an active event from an\n  // explicit date entered for a ticket. Old callers keep their original API.\n  function _fechaEventoVenta(p,info,esTicket) {\n    const activa=typeof info.eventoFechaSeleccionada===\"string\";\n    const fecha=esTicket&&activa?(info.fechaEventoTicket||p.fechaEvento||\"\"):(info.fechaEvento||p.fechaEvento||\"\");\n    return String(fecha).trim().slice(0,20);\n  }\n  function _asignarIdentidadEvento(infoVenta, infoBody, esTicket) {\n    if (!infoVenta.nombreEvento) return;\n    const fechaActiva=typeof infoBody.eventoFechaSeleccionada===\"string\"?infoBody.eventoFechaSeleccionada:infoBody.fechaEvento;\n    const coincideEvento = !esTicket || (infoVenta.nombreEvento === String(infoBody.nombreEvento || \"\").trim() &&\n      window.OCBusinessReadModel.day(infoVenta.fechaEvento,ZONA) === window.OCBusinessReadModel.day(fechaActiva,ZONA));\n    if (!coincideEvento) return;\n    if (typeof infoBody.eventoId === \"string\" && /^[a-zA-Z0-9:_-]{1,180}$/.test(infoBody.eventoId)) infoVenta.eventoId=infoBody.eventoId;\n    else if (typeof infoBody.eventoClave === \"string\" && /^(dia:|sin-dia:)/.test(infoBody.eventoClave)) {\n      const existe=ventasActivas().some(v=>v.info&&_claveEventoVenta(v)===infoBody.eventoClave&&\n        String(v.info.nombreEvento||\"\").trim()===infoVenta.nombreEvento&&\n        window.OCBusinessReadModel.day(v.info.fechaEvento,ZONA)===window.OCBusinessReadModel.day(infoVenta.fechaEvento,ZONA));\n      if(existe)infoVenta.eventoClave=infoBody.eventoClave;\n    }\n  }\n  function ventasParaDestinos(uid) {"
+  },
+  {
+    "path": "docs/mock-backend.js",
+    "old": "fechaEvento: String(infoBody.fechaEvento || p.fechaEvento || \"\").trim().slice(0, 20),",
+    "next": "fechaEvento: _fechaEventoVenta(p,infoBody,_esTicket),"
+  },
+  {
+    "path": "docs/mock-backend.js",
+    "old": "        // Preserve the ticket's product-defined event. An explicitly selected\n        // occurrence can attach only if its name and civil date agree.\n        const coincideEvento = !_esTicket || (infoVenta.nombreEvento === String(infoBody.nombreEvento || \"\").trim() &&\n          window.OCBusinessReadModel.day(infoVenta.fechaEvento,ZONA) === window.OCBusinessReadModel.day(infoBody.fechaEvento,ZONA));\n        if (coincideEvento && infoVenta.nombreEvento) {\n          if (typeof infoBody.eventoId === \"string\" && /^[a-zA-Z0-9:_-]{1,180}$/.test(infoBody.eventoId)) infoVenta.eventoId = infoBody.eventoId;\n          else if (typeof infoBody.eventoClave === \"string\" && /^(dia:|sin-dia:)/.test(infoBody.eventoClave)) {\n            const existe = ventasActivas().some(v=>v.info && _claveEventoVenta(v) === infoBody.eventoClave &&\n              String(v.info.nombreEvento||\"\").trim() === infoVenta.nombreEvento &&\n              window.OCBusinessReadModel.day(v.info.fechaEvento,ZONA) === window.OCBusinessReadModel.day(infoVenta.fechaEvento,ZONA));\n            if (existe) infoVenta.eventoClave = infoBody.eventoClave;\n          }\n        }\n",
+    "next": "        _asignarIdentidadEvento(infoVenta,infoBody,_esTicket);\n"
+  },
+  {
+    "path": "src/app/app-inline-01.js",
+    "old": "return {nombreEvento:e.nombre,fechaEvento:e.fecha||\"\",...(e.eventoId?{eventoId:e.eventoId}:{eventoClave:e.clave})};",
+    "next": "return {nombreEvento:e.nombre,fechaEvento:e.fecha||\"\",eventoFechaSeleccionada:e.fecha||\"\",...(e.eventoId?{eventoId:e.eventoId}:{eventoClave:e.clave})};"
+  },
+  {
+    "path": "src/app/app-inline-01.js",
+    "old": "_eventoActivo=matches.length===1?matches[0]:null;",
+    "next": "if(matches.length===1)_eventoActivo=matches[0];\n   else if(![...mapa.values()].some(e=>e.nombre===_eventoActivo.nombre)){\n    _eventoActivo=_eventoNuevo(_eventoActivo.nombre,_eventoActivo.fecha||\"\");mapa.set(_eventoActivo.clave,_eventoActivo);\n   }else _eventoActivo=null;"
+  },
+  {
+    "path": "src/app/app-inline-01.js",
+    "old": "fechaVenta: g(\"vi-fecha-venta\"), fechaEvento: g(\"vi-fecha\") || (!esTicket && eventoVenta ? eventoVenta.fechaEvento : \"\"),",
+    "next": "...(esTicket ? {fechaEventoTicket:g(\"vi-fecha\")} : {}),\n    fechaVenta: g(\"vi-fecha-venta\"), fechaEvento: g(\"vi-fecha\") || (!esTicket && eventoVenta ? eventoVenta.fechaEvento : \"\"),"
   }
 ]
