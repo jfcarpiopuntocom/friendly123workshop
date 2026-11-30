@@ -1,0 +1,24 @@
+name: RISK75 monthly projection simplification
+on:
+  push:
+    branches: [lab/live-v941-monthly-simplify]
+permissions:
+  contents: read
+jobs:
+  equivalence:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: jfcarpiopuntocom/friendly-123
+          ref: f9c18bd898426c2c9cb7cbaa706007dc576629a3
+          path: product
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: APPLY=1 node --test projects/risk75-v941-monthly-simplify/monthly.test.cjs
+      - run: node --check docs/core/business-read-model.js
+        working-directory: product
