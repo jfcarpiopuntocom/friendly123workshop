@@ -1,0 +1,107 @@
+{
+  "ref": "f63cae4b027575c1710f048a882e18a93cac95a5",
+  "scope": "Exact dispatcher and render wrapper executed with stub loaders, not browser navigation; verifies promise propagation and result contract.",
+  "dispatch": [
+    {
+      "view": "hoy",
+      "loaders": [
+        "cargarHoy"
+      ],
+      "asyncOperations": 1,
+      "operationsJoinedByDispatcher": 1,
+      "returnsAwaitable": false
+    },
+    {
+      "view": "inventario",
+      "loaders": [
+        "cargarInventario",
+        "cargarBCG"
+      ],
+      "asyncOperations": 2,
+      "operationsJoinedByDispatcher": 0,
+      "returnsAwaitable": false
+    },
+    {
+      "view": "etiquetas",
+      "loaders": [
+        "cargarEtiquetas"
+      ],
+      "asyncOperations": 1,
+      "operationsJoinedByDispatcher": 1,
+      "returnsAwaitable": false
+    },
+    {
+      "view": "avanzado",
+      "loaders": [
+        "cargarAvanzado"
+      ],
+      "asyncOperations": 1,
+      "operationsJoinedByDispatcher": 1,
+      "returnsAwaitable": false
+    },
+    {
+      "view": "comisiones",
+      "loaders": [
+        "cargarComisiones"
+      ],
+      "asyncOperations": 1,
+      "operationsJoinedByDispatcher": 1,
+      "returnsAwaitable": false
+    },
+    {
+      "view": "clientes",
+      "loaders": [
+        "cargarClientes"
+      ],
+      "asyncOperations": 1,
+      "operationsJoinedByDispatcher": 1,
+      "returnsAwaitable": false
+    },
+    {
+      "view": "gastos",
+      "loaders": [
+        "cargarGastos"
+      ],
+      "asyncOperations": 1,
+      "operationsJoinedByDispatcher": 1,
+      "returnsAwaitable": false
+    },
+    {
+      "view": "escanear",
+      "loaders": [
+        "poblarSelectClientes",
+        "poblarSelectEventos",
+        "cargarGridVender"
+      ],
+      "asyncOperations": 3,
+      "operationsJoinedByDispatcher": 0,
+      "returnsAwaitable": false
+    },
+    {
+      "view": "perchas",
+      "loaders": [
+        "VPerchas.cargar"
+      ],
+      "asyncOperations": 1,
+      "operationsJoinedByDispatcher": 1,
+      "returnsAwaitable": false
+    }
+  ],
+  "renderContract": [
+    {
+      "loaderReturn": "undefined",
+      "observedMutation": true,
+      "reportedSuccess": false
+    },
+    {
+      "loaderReturn": true,
+      "observedMutation": true,
+      "reportedSuccess": true
+    },
+    {
+      "loaderReturn": false,
+      "observedMutation": true,
+      "reportedSuccess": false
+    }
+  ]
+}
