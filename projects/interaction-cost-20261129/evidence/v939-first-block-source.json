@@ -1,0 +1,108 @@
+{
+  "base": "d303b687f783d66cc432650239a31360de8ff41c",
+  "scope": "synthetic actual function source; not physical browser",
+  "evidence": {
+    "cash-normal": {
+      "red": "$30.00",
+      "green": "$30.00",
+      "expected": "$30.00"
+    },
+    "cash-duplicate": {
+      "red": "$40.00",
+      "green": "$30.00",
+      "expected": "$30.00"
+    },
+    "cash-distinct": {
+      "red": "$40.00",
+      "green": "$40.00",
+      "expected": "$40.00"
+    },
+    "cash-conflict": {
+      "red": "$41.00",
+      "green": "—",
+      "expected": "—"
+    },
+    "cash-restricted": {
+      "red": "$30.00",
+      "green": "$30.00",
+      "expected": "$30.00"
+    },
+    "cash-missing-sales": {
+      "red": "$10.00",
+      "green": "—",
+      "expected": "—"
+    },
+    "cash-missing-payments": {
+      "red": "—",
+      "green": "—",
+      "expected": "—"
+    },
+    "cash-empty": {
+      "red": "$0.00",
+      "green": "$0.00",
+      "expected": "$0.00"
+    },
+    "debt-absent": {
+      "red": false,
+      "green": null,
+      "expected": null
+    },
+    "debt-null": {
+      "red": false,
+      "green": null,
+      "expected": null
+    },
+    "debt-empty": {
+      "red": false,
+      "green": null,
+      "expected": null
+    },
+    "debt-false": {
+      "red": false,
+      "green": null,
+      "expected": null
+    },
+    "debt-nan": {
+      "red": null,
+      "green": null,
+      "expected": null
+    },
+    "debt-provisional": {
+      "red": false,
+      "green": null,
+      "expected": null
+    },
+    "debt-zero": {
+      "red": false,
+      "green": false,
+      "expected": false
+    },
+    "debt-debt": {
+      "red": true,
+      "green": true,
+      "expected": true
+    },
+    "balance-403-{\"error\":\"Denied\"}": {
+      "red": "",
+      "green": "<span role=\"status\" style=\"color:#B0183E;font-weight:700;\">Could not check the balance. Review the payment history before recording it again.</span>"
+    },
+    "balance-500-{\"error\":\"Unavailable\"}": {
+      "red": "",
+      "green": "<span role=\"status\" style=\"color:#B0183E;font-weight:700;\">Could not check the balance. Review the payment history before recording it again.</span>"
+    },
+    "balance-200-{\"saldo\":null}": {
+      "red": "",
+      "green": "<span role=\"status\" style=\"color:#B0183E;font-weight:700;\">Could not check the balance. Review the payment history before recording it again.</span>"
+    },
+    "balance-200-{\"saldo\":\"\"}": {
+      "red": "",
+      "green": "<span role=\"status\" style=\"color:#B0183E;font-weight:700;\">Could not check the balance. Review the payment history before recording it again.</span>"
+    },
+    "H02": {
+      "baselinePasses": 2000,
+      "candidatePasses": 1,
+      "rows": 10003,
+      "exactParity": true
+    }
+  }
+}

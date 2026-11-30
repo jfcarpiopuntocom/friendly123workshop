@@ -1,0 +1,42 @@
+name: Risk75 v939 isolated H02 H07 H08 H09 H21 H22
+on:
+  push:
+    branches: [lab/risk75-v939-20261129]
+permissions:
+  contents: read
+jobs:
+  qa:
+    runs-on: ubuntu-24.04
+    container:
+      image: mcr.microsoft.com/playwright:v1.62.1-noble
+    defaults:
+      run:
+        shell: bash -e {0}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: jfcarpiopuntocom/friendly-123
+          ref: d303b687f783d66cc432650239a31360de8ff41c
+          path: product
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          mkdir baseline
+          cp -a product/src product/docs baseline/
+          node projects/interaction-cost-20261129/v939-apply.cjs product
+          node projects/interaction-cost-20261129/v939-source-run.cjs baseline product
+          cp projects/interaction-cost-20261129/v939-tests/*.cjs product/test/
+      - run: npm ci --no-audit --no-fund
+        working-directory: product
+      - run: |
+          node scripts/build-app-entry.cjs
+          node scripts/build-dashboard-entry.cjs
+          node scripts/gen-manifest.js
+          node scripts/build-app-entry.cjs --check
+          node scripts/build-dashboard-entry.cjs --check
+          node --test test/interaction-cost-expenses-cash.test.cjs test/interaction-cost-plans-session.test.cjs test/ux-port31-customer-plan-filter.test.cjs test/p0-v939-expenses-indexed-abonos.test.cjs
+        working-directory: product
