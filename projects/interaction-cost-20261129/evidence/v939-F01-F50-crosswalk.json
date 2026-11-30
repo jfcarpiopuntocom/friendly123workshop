@@ -1,0 +1,490 @@
+{
+  "base": "d303b687f783d66cc432650239a31360de8ff41c",
+  "prHead": "7f022323896f10e77b13b16186d554c22278e5c9",
+  "mergeTreeSame": true,
+  "workflow": 46352684930,
+  "job": 141629657952,
+  "conclusion": "success",
+  "testCount": 529,
+  "scope": "Actual successful P0 test titles; scope-limited evidence, not full verification of each proposed F injection; no new runtime change.",
+  "counts": {
+    "evidencia parcial de CI": 40,
+    "sin prueba localizada en gate consultado": 10
+  },
+  "risks": [
+    {
+      "id": "F01",
+      "risk": "success de petición vs commit",
+      "status": "evidencia parcial de CI",
+      "tests": [
+        "P0: browser transaction abort must not acknowledge a sale",
+        "chromium: abort nativo, reintento con opId original, restauracion y reinicio (acciones 2-6, 9, 18)",
+        "webkit: abort nativo, reintento con opId original, restauracion y reinicio (acciones 2-6, 9, 18)"
+      ],
+      "missing": "Falta inyección exacta tras success de put antes de complete en cada ruta de escritura."
+    },
+    {
+      "id": "F02",
+      "risk": "worker termina a mitad",
+      "status": "evidencia parcial de CI",
+      "tests": [
+        "P0: browser transaction abort must not acknowledge a sale"
+      ],
+      "missing": "Falta terminar worker real con escrituras solapadas y sentinel, confirmar aplicabilidad."
+    },
+    {
+      "id": "F03",
+      "risk": "IDB sin evento terminal",
+      "status": "evidencia parcial de CI",
+      "tests": [
+        "E1 RED: hung IDB must report pending without pull; later hydration resumes"
+      ],
+      "missing": "Falta transacción de venta sin callback y suspensión PWA real."
+    },
+    {
+      "id": "F04",
+      "risk": "suspensión iOS durante venta",
+      "status": "evidencia parcial de CI",
+      "tests": [
+        "P0 one browser Chromium: slow durable sale + double tap creates one receipt, stock -1 and survives reload",
+        "P0 one browser WebKit: slow durable sale + double tap creates one receipt, stock -1 and survives reload",
+        "chromium: abort nativo, reintento con opId original, restauracion y reinicio (acciones 2-6, 9, 18)",
+        "webkit: abort nativo, reintento con opId original, restauracion y reinicio (acciones 2-6, 9, 18)"
+      ],
+      "missing": "Falta background/foreground físico en cada frontera."
+    },
+    {
+      "id": "F05",
+      "risk": "conexión IDB perdida",
+      "status": "evidencia parcial de CI",
+      "tests": [
+        "P0 RED: closed cached IDB handle is reopened ONCE, with the exact sale CAS before ACK",
+        "C153: unexpected onclose of Safari business DB reconnects exact next sale CAS, old event cannot revoke the newer connection"
+      ],
+      "missing": "Falta perder conexión durante lectura arbitraria y durante escritura no-venta."
+    },
+    {
+      "id": "F06",
+      "risk": "migración bloqueada",
+      "status": "sin prueba localizada en gate consultado",
+      "tests": [],
+      "missing": "Abrir pestaña con versión anterior y provocar blocked/versionchange real."
+    },
+    {
+      "id": "F07",
+      "risk": "upgrade abortado",
+      "status": "sin prueba localizada en gate consultado",
+      "tests": [],
+      "missing": "Inyectar aborto/cuota en cada paso de schema upgrade y verificar reinicio."
+    },
+    {
+      "id": "F08",
+      "risk": "cuota por fotos",
+      "status": "evidencia parcial de CI",
+      "tests": [
+        "full storage rejects PIN change without deleting a photo or the old credential",
+        "P0 one browser Chromium: real IDB quota accepts verified A/B, reopens with one receipt",
+        "P0 one browser WebKit: real IDB quota accepts verified A/B, reopens with one receipt"
+      ],
+      "missing": "Falta secuencia foto grande→cuota→venta→foto y evidencia original."
+    },
+    {
+      "id": "F09",
+      "risk": "evicción",
+      "status": "evidencia parcial de CI",
+      "tests": [
+        "v449: primary Export backup carries and restores IndexedDB shelf photos AND hash blobs"
+      ],
+      "missing": "Falta expulsar origen sintético y verificar que negocio vacío no se declare sano."
+    },
+    {
+      "id": "F10",
+      "risk": "backup incoherente",
+      "status": "evidencia parcial de CI",
+      "tests": [
+        "v449: primary Export backup carries and restores IndexedDB shelf photos AND hash blobs",
+        "v449: scheduled sovereign backup includes both durable photo stores"
+      ],
+      "missing": "Falta mutación concurrente entre stores durante export, import y reconciliación."
+    },
+    {
+      "id": "F11",
+      "risk": "ACK perdido",
+      "status": "evidencia parcial de CI",
+      "tests": [
+        "P0 Belén Chromium: localStorage full, POST committed, response lost, reload reuses exact IDB opId",
+        "P0 Belén WebKit: localStorage full, POST committed, response lost, reload reuses exact IDB opId",
+        "P0 Belén Chromium: stale empty observation cannot charge after another tab ACK; consecutive equal payments still work",
+        "P0 Belén WebKit: stale empty observation cannot charge after another tab ACK; consecutive equal payments still work"
+      ],
+      "missing": "Cubierto para abonos; verificar otras escrituras y relay real."
+    },
+    {
+      "id": "F12",
+      "risk": "mismo opId payload distinto",
+      "status": "evidencia parcial de CI",
+      "tests": [
+        "receipt/allocation must preserve original opId; stale tab cannot overwrite or delete",
+        "two tabs racing separate opIds cannot replace the pending receipt or double-charge"
+      ],
+      "missing": "Falta repetir el mismo opId con distinto importe/payload en relay y en todas las rutas; H21 nuevo conflicto de lectura."
+    },
+    {
+      "id": "F13",
+      "risk": "lote parcialmente aceptado",
+      "status": "evidencia parcial de CI",
+      "tests": [
+        "IDB barrier failure cannot advance durable cursor"
+      ],
+      "missing": "Falta ACK parcial de lote con conjunto de IDs exactos."
+    },
+    {
+      "id": "F14",
+      "risk": "outbox corrupto",
+      "status": "evidencia parcial de CI",
+      "tests": [
+        "an invalid persisted pending proof falls back to full replay instead of skipping history",
+        "corrupted pending proof falls back to a proven clean 8200 instead of zero"
+      ],
+      "missing": "Falta corrupción de outbox comercial real y cuarentena sin falso cero."
+    },
+    {
+      "id": "F15",
+      "risk": "cursor salta hueco",
+      "status": "evidencia parcial de CI",
+      "tests": [
+        "fragmented ciphertext cannot approve a cursor, even with Yjs pending snapshot",
+        "SYNC3 RED: Firebase staged timestamp sibling pages with same cursor do not stall",
+        "SYNC3: non-Firebase repeated cursor is never accepted as causal progress"
+      ],
+      "missing": "Falta secuencia 10,12,11 explícita con ACK propio."
+    },
+    {
+      "id": "F16",
+      "risk": "tombstone antes de creación",
+      "status": "sin prueba localizada en gate consultado",
+      "tests": [],
+      "missing": "Reordenar alta y eliminación archivado en catálogo y ledger."
+    },
+    {
+      "id": "F17",
+      "risk": "snapshot viejo",
+      "status": "evidencia parcial de CI",
+      "tests": [
+        "P0 RED: rejected strict sale never mirrors rolled-back state as newer durable snapshot",
+        "a foreign sale between cleanup and retry rejects stale CAS without overwriting"
+      ],
+      "missing": "Falta A offline B edita y A recibe snapshot antiguo remoto."
+    },
+    {
+      "id": "F18",
+      "risk": "reloj skew",
+      "status": "evidencia parcial de CI",
+      "tests": [
+        "C136: inclusive from/to works across years, plus optional customer, rack, associate and month grouping"
+      ],
+      "missing": "Falta desfase entre dos dispositivos y mismo timestamp con opId distinto."
+    },
+    {
+      "id": "F19",
+      "risk": "reconexión masiva",
+      "status": "evidencia parcial de CI",
+      "tests": [
+        "E1b-2 RED: five causal timers then zero; reconnect cannot reset the budget",
+        "dashboard coalesces live refreshes and reconnects with capped backoff"
+      ],
+      "missing": "Falta ráfaga de 100 eventos y jitter con presupuesto."
+    },
+    {
+      "id": "F20",
+      "risk": "compactación Yjs",
+      "status": "sin prueba localizada en gate consultado",
+      "tests": [],
+      "missing": "Medir estado/hechos/bytes antes y después con tombstones."
+    },
+    {
+      "id": "F21",
+      "risk": "doble venta dos pestañas",
+      "status": "evidencia parcial de CI",
+      "tests": [
+        "P0: two live browser tabs cannot both acknowledge incompatible sales from one revision",
+        "P0 one browser Chromium: slow durable sale + double tap creates one receipt, stock -1 and survives reload",
+        "P0 one browser WebKit: slow durable sale + double tap creates one receipt, stock -1 and survives reload"
+      ],
+      "missing": "Falta misma intención en dos contextos sin Web Locks en todos los motores."
+    },
+    {
+      "id": "F22",
+      "risk": "última unidad offline",
+      "status": "evidencia parcial de CI",
+      "tests": [
+        "1. Yjs: both devices sell the last unit offline -> 0 on shelf, deficit 1 visible, both sales kept",
+        "2b. restocking pays the deficit first and both devices agree after syncing"
+      ],
+      "missing": "Escenario lógico del déficit cubierto; falta confirmar iPhone físico actual."
+    },
+    {
+      "id": "F23",
+      "risk": "abonos no mueven stock",
+      "status": "evidencia parcial de CI",
+      "tests": [
+        "fiado, efectivo, transferencia y cobros posteriores (acciones 15-17)",
+        "cada consumo fiado muestra pagado, parcial o pendiente segun lo que eligio quien cobra"
+      ],
+      "missing": "Falta exactamente 35/10/25 más replay y devolución simultáneos."
+    },
+    {
+      "id": "F24",
+      "risk": "devolución tras cierre",
+      "status": "evidencia parcial de CI",
+      "tests": [
+        "monthly return reverses its actual period and cost, not the original sale period",
+        "dated return remains in an adjustment-only month and does not rewrite the original month"
+      ],
+      "missing": "Falta combinación cierre real, devolución parcial e impuesto."
+    },
+    {
+      "id": "F25",
+      "risk": "precio/tasa histórico",
+      "status": "evidencia parcial de CI",
+      "tests": [
+        "local financial projection preserves frozen tax and explicit no-commission evidence"
+      ],
+      "missing": "Falta cambio de precio/tasa/comisión de catálogo tras venta, dos aparatos."
+    },
+    {
+      "id": "F26",
+      "risk": "redondeo",
+      "status": "evidencia parcial de CI",
+      "tests": [
+        "calcularSaldo: debts minus credits in exact cents, never float drift (0.10+0.20 owed, 0.30 paid = 0)",
+        "C2 cuadre del mes: los cubos suman el total de Sold al centavo y \"por pagar\" incluye devoluciones"
+      ],
+      "missing": "Falta matriz de impuestos, descuentos y reparto de residuo."
+    },
+    {
+      "id": "F27",
+      "risk": "NaN/Infinity",
+      "status": "evidencia parcial de CI",
+      "tests": [
+        "calcularSaldo: other customers, garbage amounts and an empty ledger never yield NaN or leak",
+        "inventory totals are exact cents and cannot claim completeness when stock/cost is missing"
+      ],
+      "missing": "Falta Infinity y límite MAX_SAFE_INTEGER por todas las rutas."
+    },
+    {
+      "id": "F28",
+      "risk": "zona fecha civil",
+      "status": "evidencia parcial de CI",
+      "tests": [
+        "UX period keeps original business date calculation and adds bilingual labels",
+        "C136: inclusive from/to works across years, plus optional customer, rack, associate and month grouping"
+      ],
+      "missing": "Falta medianoche Ecuador/UTC y cambio de zona en dos aparatos."
+    },
+    {
+      "id": "F29",
+      "risk": "identidad cliente ambigua",
+      "status": "evidencia parcial de CI",
+      "tests": [
+        "dashboard customer recency follows a uniquely identified historical purchase, not a lookalike",
+        "P0 backend rejects payment allocation to a different customer before recording a fact"
+      ],
+      "missing": "Falta legado sin ID + homónimos + archivado en cartera."
+    },
+    {
+      "id": "F30",
+      "risk": "crédito restringido y expiración",
+      "status": "evidencia parcial de CI",
+      "tests": [
+        "a credit cannot pay another beneficiary or another rack"
+      ],
+      "missing": "Falta cruzar mes, expiración, devolución y reintento."
+    },
+    {
+      "id": "F31",
+      "risk": "mezcla de shells",
+      "status": "evidencia parcial de CI",
+      "tests": [
+        "SW document affinity Chromium: old document, late asset, two takeovers, PIN navigation and other channel",
+        "SW document affinity WebKit: old document, late asset, two takeovers, PIN navigation and other channel"
+      ],
+      "missing": "Escenario de afinidad cubierto; falta equipo real."
+    },
+    {
+      "id": "F32",
+      "risk": "precaché incompleto",
+      "status": "evidencia parcial de CI",
+      "tests": [
+        "install manifest wrong-shell",
+        "QuotaExceededError on strict sale releases only obsolete shell cache then retries exact CAS"
+      ],
+      "missing": "Falta fallo individual de recurso requerido durante install y retorno offline."
+    },
+    {
+      "id": "F33",
+      "risk": "SW durante PIN/escritura",
+      "status": "evidencia parcial de CI",
+      "tests": [
+        "PIN adopts once when controllerchange precedes activation, without polling",
+        "PIN queues takeover while an old identity query is busy"
+      ],
+      "missing": "Falta interrupción durante commit durable exacto."
+    },
+    {
+      "id": "F34",
+      "risk": "bfcache restaura sesión",
+      "status": "evidencia parcial de CI",
+      "tests": [
+        "logging out repaints the PIN gate from the current notebook"
+      ],
+      "missing": "Falta back/forward real tras logout en segundo contexto."
+    },
+    {
+      "id": "F35",
+      "risk": "navegación externa + SW IDB",
+      "status": "sin prueba localizada en gate consultado",
+      "tests": [],
+      "missing": "Repro WebKit específico on/off y ruta PWA física."
+    },
+    {
+      "id": "F36",
+      "risk": "push bloquea DB",
+      "status": "sin prueba localizada en gate consultado",
+      "tests": [],
+      "missing": "Determinar si hay push en la ruta; si no, no aplicable con evidencia."
+    },
+    {
+      "id": "F37",
+      "risk": "licencia cambia con promesas",
+      "status": "evidencia parcial de CI",
+      "tests": [
+        "one customer's unpaid reference cannot leak into another client or license",
+        "5. unknown active identity cannot emit stock into an obsolete room"
+      ],
+      "missing": "H07/H15/H16/H24 nuevos guards parciales; falta foto/sync/PIN en una sola prueba."
+    },
+    {
+      "id": "F38",
+      "risk": "CORS/origen",
+      "status": "sin prueba localizada en gate consultado",
+      "tests": [],
+      "missing": "Preflight sintético desde Pages/custom, 403 nunca ACK; no usar clientes reales."
+    },
+    {
+      "id": "F39",
+      "risk": "CPU/payload relay",
+      "status": "evidencia parcial de CI",
+      "tests": [
+        "relay avoids per-operation table scans and indexes catch-up cursor",
+        "SYNC3 RED: duplicate encrypted pages cannot renew the causal replay quota"
+      ],
+      "missing": "Falta 1102/413/429 y corte parcial con reanudación."
+    },
+    {
+      "id": "F40",
+      "risk": "compatibilidad versiones",
+      "status": "evidencia parcial de CI",
+      "tests": [
+        "E1b-1: a silent old server falls back to encrypted pull after head timeout",
+        "SYNC3 RED: a newer relay HEAD abandons any stale causal backfill cursor"
+      ],
+      "missing": "Falta round-trip campos desconocidos y downgrade no destructivo."
+    },
+    {
+      "id": "F41",
+      "risk": "listeners acumulados",
+      "status": "evidencia parcial de CI",
+      "tests": [
+        "inventory reconciliation is in the actual shipped script and preserves per-card listener guard",
+        "Chromium: 300 cards, only the changed one is replaced; listeners, ordering and photos remain mounted",
+        "WebKit: 300 cards, only the changed one is replaced; listeners, ordering and photos remain mounted"
+      ],
+      "missing": "Falta 100 ciclos de todos los modales y una acción final."
+    },
+    {
+      "id": "F42",
+      "risk": "timers huérfanos",
+      "status": "evidencia parcial de CI",
+      "tests": [
+        "E1b-2 RED: five causal timers then zero; reconnect cannot reset the budget",
+        "E1b-2: hidden-to-visible sends one HEAD event, not a background timer"
+      ],
+      "missing": "Falta 100 cambios vista/suspensión/reanudación."
+    },
+    {
+      "id": "F43",
+      "risk": "Blob URL retenida",
+      "status": "sin prueba localizada en gate consultado",
+      "tests": [],
+      "missing": "Instrumentar createObjectURL/revokeObjectURL en 100 recibos y fotos."
+    },
+    {
+      "id": "F44",
+      "risk": "decodificación masiva",
+      "status": "evidencia parcial de CI",
+      "tests": [
+        "Chromium: 300 cards, only the changed one is replaced; listeners, ordering and photos remain mounted",
+        "WebKit: 300 cards, only the changed one is replaced; listeners, ordering and photos remain mounted"
+      ],
+      "missing": "Falta imágenes alta resolución y límites de decodificación/memoria."
+    },
+    {
+      "id": "F45",
+      "risk": "exportación bloquea UI",
+      "status": "evidencia parcial de CI",
+      "tests": [
+        "PDF exports use direct jsPDF save rather than Tabulator cancelled downloader",
+        "dashboard: exporta hechos financieros sin derivar saldos propios (accion 21)"
+      ],
+      "missing": "Falta 50k filas con interacción durante export, integridad y cancelación."
+    },
+    {
+      "id": "F46",
+      "risk": "búsqueda por tecla",
+      "status": "evidencia parcial de CI",
+      "tests": [
+        "Chromium: 500-card edit preserves document scroll, search focus and URL",
+        "WebKit: 500-card edit preserves document scroll, search focus and URL",
+        "UX shelves filter respects real thresholds, unknown and combined search Chromium",
+        "UX shelves filter respects real thresholds, unknown and combined search WebKit"
+      ],
+      "missing": "Falta ráfaga/pegar sobre 50k y última búsqueda."
+    },
+    {
+      "id": "F47",
+      "risk": "mapas/cache retenidos",
+      "status": "sin prueba localizada en gate consultado",
+      "tests": [],
+      "missing": "Medición de heap y generaciones retenidas tras 100 revisiones."
+    },
+    {
+      "id": "F48",
+      "risk": "import masivo",
+      "status": "sin prueba localizada en gate consultado",
+      "tests": [],
+      "missing": "Inyectar filas válidas/erróneas y suspensión/cancelación."
+    },
+    {
+      "id": "F49",
+      "risk": "PASS vacuo",
+      "status": "evidencia parcial de CI",
+      "tests": [
+        "ready environment reuses browser/server but isolates storage and blocks outbound requests",
+        "published offline IDB ESM is the reviewed source and matches the versioned SHA-256 shell manifest"
+      ],
+      "missing": "Falta mutación negativa explícita de script crítico/PIN/selector para hacer fallar el arnés."
+    },
+    {
+      "id": "F50",
+      "risk": "jornada acumulativa",
+      "status": "evidencia parcial de CI",
+      "tests": [
+        "chromium: abort nativo, reintento con opId original, restauracion y reinicio (acciones 2-6, 9, 18)",
+        "webkit: abort nativo, reintento con opId original, restauracion y reinicio (acciones 2-6, 9, 18)",
+        "fiado, efectivo, transferencia y cobros posteriores (acciones 15-17)"
+      ],
+      "missing": "Falta secuencia 100 ciclos con semillas, memoria y iPhone físico."
+    }
+  ]
+}
