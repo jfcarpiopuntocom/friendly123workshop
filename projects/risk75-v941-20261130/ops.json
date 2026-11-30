@@ -48,5 +48,40 @@
     "path": "docs/core/payout-ledger.js",
     "old": "  function requestSignature(p) {\n    return stableJSON({payeeId:p.payeeId || null, locationId:p.locationId || '', period:p.period || '',\n      amountCents:p.amountCents, method:p.method || null, reference:p.reference || '', note:p.note || '', reversalOf:p.reversalOf || null,\n      items:(p.items || []).map(it=>({key:itemKey(it),amountCents:it.amountCents,offset:it.offset === true ? true : it.offset === false ? false : null})).sort((a,b)=>stableJSON(a).localeCompare(stableJSON(b)))});\n  }\n  // A canonical transport representative is not a financial winner. Every\n  // different request is retained in conflict evidence and excluded from the",
     "next": "  function requestSignature(p) {\n    return stableJSON({payeeId:p.payeeId || null, locationId:p.locationId || '', period:p.period || '',\n      amountCents:p.amountCents, method:p.method || null, reference:p.reference || '', note:p.note || '', reversalOf:p.reversalOf || null,\n      items:(p.items || []).map(it=>stableJSON({key:itemKey(it),amountCents:it.amountCents,offset:it.offset === true ? true : it.offset === false ? false : null})).sort()});\n  }\n  // A canonical transport representative is not a financial winner. Every\n  // different request is retained in conflict evidence and excluded from the"
+  },
+  {
+    "path": "docs/core/ledger.js",
+    "old": "      if (!k) { best.set(\"\\u0000sin-id-\" + best.size, { f, js: JSON.stringify(f), noId: true }); return; }\n      const js = JSON.stringify(f);\n      const cur = best.get(k);\n      if (!cur || js < cur.js) best.set(k, { f, js });",
+    "next": "      const cur = best.get(k);\n      if (!k || !cur || (cur !== f && JSON.stringify(f) < JSON.stringify(cur))) best.set(k || Symbol(), f);"
+  },
+  {
+    "path": "docs/core/ledger.js",
+    "old": "    const ventas = dedupe(inp.ventas, (v) => str(v.id)).map((x) => x.f);",
+    "next": "    const ventas = dedupe(inp.ventas, (v) => str(v.id));"
+  },
+  {
+    "path": "docs/core/ledger.js",
+    "old": "    const ajustes = dedupe(inp.ajustes, (a) => str(a.id)).map((x) => x.f);",
+    "next": "    const ajustes = dedupe(inp.ajustes, (a) => str(a.id));"
+  },
+  {
+    "path": "docs/core/ledger.js",
+    "old": "    const gastos = dedupe(inp.gastos, (g) => str(g.id)).map((x) => x.f);",
+    "next": "    const gastos = dedupe(inp.gastos, (g) => str(g.id));"
+  },
+  {
+    "path": "docs/core/ledger.js",
+    "old": "    const cartera = dedupe(inp.cartera, (c) => str(c.opId || c.id)).map((x) => x.f);",
+    "next": "    const cartera = dedupe(inp.cartera, (c) => str(c.opId || c.id));"
+  },
+  {
+    "path": "docs/core/ledger.js",
+    "old": "    const sales = (Array.isArray(inp.sales) ? inp.sales : []).filter((v) => v && str(v.id) && str(v.productoId) === productId);",
+    "next": "    const sales = dedupe(inp.sales, (v) => str(v.id)).filter((v) => str(v.id) && str(v.productoId) === productId);"
+  },
+  {
+    "path": "docs/core/ledger.js",
+    "old": "      const isRev = e.id.slice(-4) === \":rev\";",
+    "next": "      const isRev = e.id === \"venta:\" + str(e.factId) + \":rev\";"
   }
 ]

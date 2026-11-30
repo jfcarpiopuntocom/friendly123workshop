@@ -1,7 +1,7 @@
 name: RISK75 v941 financial integration and browser gate
 on:
   push:
-    branches: [lab/risk75-v941-identity-20261130]
+    branches: [lab/risk75-v941-identity-20261130, lab/risk75-v941-sheet-replay-20261130]
 permissions:
   contents: read
 jobs:
@@ -64,7 +64,7 @@ jobs:
       - name: Combined financial tests and explicit app-dashboard browser contract
         working-directory: product
         run: |
-          node --require ./test/helpers/sin-red-produccion.cjs --test --test-concurrency=1 --test-timeout=120000 test/product-sheet-index.property.test.cjs test/ledger-own-identities.property.test.cjs test/payment-projection-reuse.property.test.cjs test/payout-unicode-order.property.test.cjs test/product-sheet-direction-continuity.test.js test/payout-recovery-continuity.test.js test/dashboard-money-conflicts.test.js test/commissions-money-ux-browser-v448.test.js
+          node --require ./test/helpers/sin-red-produccion.cjs --test --test-concurrency=1 --test-timeout=120000 test/product-sheet-index.property.test.cjs test/ledger-own-identities.property.test.cjs test/payment-projection-reuse.property.test.cjs test/payout-unicode-order.property.test.cjs test/i025-sheet-replay.property.test.cjs test/product-sheet-direction-continuity.test.js test/payout-recovery-continuity.test.js test/dashboard-money-conflicts.test.js test/commissions-money-ux-browser-v448.test.js
   preventive:
     runs-on: ubuntu-24.04
     container:

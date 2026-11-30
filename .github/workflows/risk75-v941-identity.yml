@@ -1,7 +1,7 @@
 name: RISK75 v941 selective financial transfer
 on:
   push:
-    branches: [lab/risk75-v941-identity-20261130]
+    branches: [lab/risk75-v941-identity-20261130, lab/risk75-v941-sheet-replay-20261130]
 permissions:
   contents: read
 jobs:
