@@ -1,0 +1,47 @@
+name: Workshop exact live v941 baseline
+on:
+  push:
+    branches: [lab/bootstrap-live-v941]
+    paths: ['.github/workflows/import-live-v941.yml']
+permissions:
+  contents: write
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify public shell and import isolated snapshot
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = "jfcarpiopuntocom/friendly123workshop"
+          git init "$RUNNER_TEMP/snapshot"
+          cd "$RUNNER_TEMP/snapshot"
+          git remote add upstream https://github.com/jfcarpiopuntocom/friendly-123.git
+          git remote add origin https://github.com/jfcarpiopuntocom/friendly123workshop.git
+          git fetch --depth=1 upstream f9c18bd898426c2c9cb7cbaa706007dc576629a3
+          git checkout --detach f9c18bd898426c2c9cb7cbaa706007dc576629a3
+          test "$(git rev-parse HEAD)" = "f9c18bd898426c2c9cb7cbaa706007dc576629a3"
+          for path in version.json version-manifest.json sw.js; do
+            curl --fail --silent --show-error --location --max-time 20 "https://jfcarpiopuntocom.github.io/friendly-123/$path" > "$RUNNER_TEMP/live-$path"
+            cmp "docs/$path" "$RUNNER_TEMP/live-$path"
+          done
+          echo "LIVE_STATIC_MATCH version.json version-manifest.json sw.js"
+          git rm -r --cached .github/workflows
+          tree="$(git write-tree)"
+          git config user.name 'friendly123workshop QA'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          snapshot="$(printf 'Workshop v941 exact live source snapshot; upstream f9c18bd898426c2c9cb7cbaa706007dc576629a3; release workflows intentionally excluded\n' | git commit-tree "$tree")"
+          git diff --name-status f9c18bd898426c2c9cb7cbaa706007dc576629a3 "$snapshot" > "$RUNNER_TEMP/diff"
+          python - <<'PY'
+          import os
+          from pathlib import Path
+          rows=Path(os.environ["RUNNER_TEMP"]+"/diff").read_text().splitlines()
+          assert rows and all(s.startswith("D\t.github/workflows/") for s in rows), rows[:20]
+          print("ONLY_RELEASE_WORKFLOWS_OMITTED",len(rows))
+          PY
+          echo "SNAPSHOT_SHA=$snapshot"
+          auth="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          echo "::add-mask::$auth"
+          git -c http.extraheader="AUTHORIZATION: basic $auth" push --atomic origin "$snapshot:refs/heads/lab/live-v941-baseline" "$snapshot:refs/heads/lab/live-v941-research"
