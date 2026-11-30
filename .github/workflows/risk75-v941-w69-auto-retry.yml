@@ -30,6 +30,11 @@ jobs:
       - run: npm ci --no-audit --no-fund
         working-directory: product
       - run: node --test projects/risk75-v941-ack-notebook/ack.test.cjs
+      - name: Historical lifecycle fixture on unmodified reference
+        run: |
+          cp projects/risk75-v941-w69-auto-retry/e1b3.test.cjs product/test/e1b3-legacy-visible-tab.test.cjs
+          cd product
+          node --test test/e1b3-legacy-visible-tab.test.cjs
       - name: Apply already verified combined scope changes
         run: node projects/risk75-v941-sync-final/apply.cjs
       - name: Apply exact scoped ACK and enqueue hunks
