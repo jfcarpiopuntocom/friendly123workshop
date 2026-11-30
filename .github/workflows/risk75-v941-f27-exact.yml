@@ -1,0 +1,24 @@
+name: RISK75 F27 exact signed accumulator transfer
+on:
+  push:
+    branches: [lab/live-v941-f27-exact-transfer]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: jfcarpiopuntocom/friendly-123
+          ref: f9c18bd898426c2c9cb7cbaa706007dc576629a3
+          path: product
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node projects/risk75-v941-f27-exact/apply.cjs
+      - run: node --test test/f27-exact-net.property.test.cjs
+        working-directory: product
