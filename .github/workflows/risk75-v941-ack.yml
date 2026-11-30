@@ -21,3 +21,4 @@ jobs:
         with:
           node-version: '22'
       - run: node --test projects/risk75-v941-ack-20261130/ack-red.test.cjs
+      - run: node --test projects/risk75-v941-ack-20261130/ack-candidate.test.cjs

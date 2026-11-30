@@ -1,0 +1,27 @@
+[
+  {
+    "path": "docs/sync-realtime.js",
+    "old": "              var _inf = _fichasEnVuelo[msg.id], _fk = (_inf && _inf.key) || claveFirmasFichas();\n              var _fs = (_inf && _inf.firmas) || _inf;\n              delete _fichasEnVuelo[msg.id];\n              var _fm = leerFirmasFichas(_fk); Object.assign(_fm, _fs);\n              try { localStorage.setItem(_fk, JSON.stringify(_fm)); } catch (_) {}",
+    "next": "              var _inf = _fichasEnVuelo[msg.id];\n              delete _fichasEnVuelo[msg.id];\n              if (_inf.sock !== ws || _inf.key !== claveFirmasFichas(ws)) return;\n              var _fm = leerFirmasFichas(_inf.key), _cambioFirma = false;\n              // A delayed ACK must not overwrite a marker changed since this plan.\n              // A conservative miss retries; a marker is not a business commit.\n              Object.keys(_inf.firmas).forEach(function (k) {\n                if (_fm[k] === _inf.base[k] && _fm[k] !== _inf.firmas[k]) {\n                  _fm[k] = _inf.firmas[k]; _cambioFirma = true;\n                }\n              });\n              if (_cambioFirma) try { localStorage.setItem(_inf.key, JSON.stringify(_fm)); } catch (_) {}"
+  },
+  {
+    "path": "docs/sync-realtime.js",
+    "old": "        _fichasEnVuelo[id] = { key: fk, firmas: trozos[i].firmas };",
+    "next": "        var baseFirmas = Object.create(null);\n        Object.keys(trozos[i].firmas).forEach(function (k) { baseFirmas[k] = firmas[k]; });\n        _fichasEnVuelo[id] = { key: fk, firmas: trozos[i].firmas, base: baseFirmas, sock: sock };"
+  },
+  {
+    "path": "docs/sync-realtime.js",
+    "old": "              marcarFichasRecibidas(_antes, op.payload);",
+    "next": "              if (_rf && _rf.ok === true) marcarFichasRecibidas(_antes, op.payload);"
+  },
+  {
+    "path": "docs/sync-realtime.js",
+    "old": "    if (antes.pins === guardadas.pins && ahora.pins) guardadas.pins = ahora.pins;",
+    "next": "    if (payload && Object.prototype.hasOwnProperty.call(payload, 'pinsRol') && Object.prototype.hasOwnProperty.call(payload, 'ownerPinTs') && antes.pins === guardadas.pins && ahora.pins) guardadas.pins = ahora.pins;"
+  },
+  {
+    "path": "docs/sync-realtime.js",
+    "old": "      ws = null;\n    }\n  }\n\n  async function conectar()",
+    "next": "      ws = null;\n    }\n    _fichasEnVuelo = {};\n  }\n\n  async function conectar()"
+  }
+]
