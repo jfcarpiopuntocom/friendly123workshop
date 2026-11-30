@@ -1,0 +1,68 @@
+name: Workshop interaction cost (isolated QA)
+on:
+  push:
+    paths:
+      - 'projects/interaction-cost-20261129/**'
+      - '.github/workflows/workshop-interaction-cost.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: jfcarpiopuntocom/friendly-123
+          ref: 9d1f33e3e202e18255cf06b368476cbbfc43da54
+          path: baseline
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: jfcarpiopuntocom/friendly-123
+          ref: f63cae4b027575c1710f048a882e18a93cac95a5
+          path: candidate
+          persist-credentials: false
+      - run: node projects/interaction-cost-20261129/expenses-cost.cjs baseline candidate > source-results.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: expenses-source
+          path: source-results.json
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - ref: 9d1f33e3e202e18255cf06b368476cbbfc43da54
+            mode: red
+          - ref: f63cae4b027575c1710f048a882e18a93cac95a5
+            mode: green
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: jfcarpiopuntocom/friendly-123
+          ref: ${{ matrix.ref }}
+          path: product
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts
+        working-directory: product
+      - run: npx playwright install --with-deps chromium webkit
+        working-directory: product
+      - run: |
+          set -o pipefail
+          node projects/interaction-cost-20261129/browser-expenses.cjs product ${{ matrix.mode }} 2>&1 | tee browser-results.jsonl
+        env:
+          SIZES: '0,1000,20000,50000'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: expenses-browser-${{ matrix.mode }}
+          path: browser-results.jsonl
