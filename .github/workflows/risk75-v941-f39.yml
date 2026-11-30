@@ -1,0 +1,29 @@
+name: RISK75 F39 HEAD failure classification
+on:
+  push:
+    branches: [lab/live-v941-f39-transfer]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: jfcarpiopuntocom/friendly-123
+          ref: f9c18bd898426c2c9cb7cbaa706007dc576629a3
+          path: product
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Reproduce RED then test GREEN
+        run: |
+          cp projects/risk75-v941-f39/transport.test.js product/test/supabase-relay-transport.test.js
+          cd product
+          node --test --test-name-pattern='F39: HEAD quota' test/supabase-relay-transport.test.js > /tmp/f39-red.log 2>&1 && { cat /tmp/f39-red.log; exit 1; } || true
+          cat /tmp/f39-red.log
+          grep -q 'must not request legacy replay' /tmp/f39-red.log
+          cp ../projects/risk75-v941-f39/transport.mjs supabase-relay/transport.mjs
+          node --test test/supabase-relay-transport.test.js

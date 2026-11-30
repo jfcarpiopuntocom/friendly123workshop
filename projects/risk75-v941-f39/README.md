@@ -1,0 +1,1 @@
+F39 selective transfer from 3658879022ad9941ac989879ef878a8ff57f1246, base f9c18bd898426c2c9cb7cbaa706007dc576629a3. Exact one-hunk equivalence verified, original tests retained verbatim. Mock RPC only, no real Supabase traffic. No deployment or bundle changes; client reconnect/backoff and actual quota savings not established. RED assertion required before GREEN.
