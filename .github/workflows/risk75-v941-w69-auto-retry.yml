@@ -1,0 +1,48 @@
+name: RISK75 W69 automatic retry budget within legacy connection
+on:
+  push:
+    branches: [lab/live-v941-w69-auto-retry]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    container:
+      image: mcr.microsoft.com/playwright:v1.62.1-noble
+    defaults:
+      run:
+        shell: bash -e {0}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: jfcarpiopuntocom/friendly-123
+          ref: f9c18bd898426c2c9cb7cbaa706007dc576629a3
+          path: product
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --no-audit --no-fund
+        working-directory: product
+      - run: node --test projects/risk75-v941-ack-notebook/ack.test.cjs
+      - name: Apply already verified combined scope changes
+        run: node projects/risk75-v941-sync-final/apply.cjs
+      - name: Apply exact scoped ACK and enqueue hunks
+        run: node projects/risk75-v941-ack-notebook/apply.cjs
+      - name: W69 RED GREEN on cumulative candidate
+        run: APPLY_CANDIDATE=1 node --test projects/risk75-v941-w69-auto-retry/retry-budget.test.cjs
+      - name: Canonical build and combined regressions
+        run: |
+          cp projects/risk75-v941-sync-final/c38.test.cjs product/test/p0-c38-legacy-transport-quiescence.test.cjs
+          cp projects/risk75-v941-sync-final/v834.test.cjs product/test/p0-v834-delta-retry-no-double.test.cjs
+          cd product
+          node --check docs/sync-realtime.js
+          node scripts/build-min-scripts.cjs
+          node scripts/build-min-scripts.cjs --check
+          node scripts/gen-manifest.js
+          node --require ./test/helpers/sin-red-produccion.cjs --test --test-concurrency=1 --test-timeout=120000 test/p0-c38-legacy-transport-quiescence.test.cjs test/c127-s4-legacy-boundary.test.cjs test/e1b3-legacy-visible-tab.test.cjs test/pull-cursor-durable-ack.test.cjs test/v670-post-pull-checkpoint.test.cjs test/p0-legacy-manual-replay-http-ack.test.cjs test/realtime-sale-ack-barrier.test.cjs test/p0-v834-delta-retry-no-double.test.cjs
