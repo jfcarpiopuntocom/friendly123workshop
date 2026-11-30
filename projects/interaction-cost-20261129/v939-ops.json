@@ -63,5 +63,90 @@
     "path": "docs/plan-pagos-ui.js",
     "old": "      if (solicitud !== solicitudFiltro || !esDueno()) return;",
     "next": "      if (solicitud !== solicitudFiltro || !esDueno() || identidad === null || identidad !== identidadPlanes()) return;"
+  },
+  {
+    "path": "docs/mock-backend.js",
+    "old": "  function datosRFM(c) {\n    /* A sale with a stable clienteId belongs to that ID, never to an unrelated\n       customer with the same name. Legacy name-only sales can be attributed\n       only when exactly one active customer has that name. A partial or invalid\n       date cannot manufacture a recent purchase (Belén, 2026-10-14). */\n    const nombre = String(c.nombre || \"\").trim().toLocaleLowerCase();\n    const unico = !!nombre && clientes.filter((x) => !x.borrado && String(x.nombre || \"\").trim().toLocaleLowerCase() === nombre).length === 1;\n    const vc = ventasActivas().filter((v) =>\n      String(v.clienteId || \"\") === String(c.id) ||\n      (!v.clienteId && unico && String(v.clienteNombre || \"\").trim().toLocaleLowerCase() === nombre));\n    const ahora = Date.now();\n    const fechas = vc.map((v) => Date.parse(v.fecha)).filter((t) => Number.isFinite(t) && t <= ahora + 300000);\n    const ultima = fechas.length ? fechas.reduce((a, b) => Math.max(a, b), 0) : null;\n    const recencia = ultima === null ? null : Math.max(0, Math.floor((ahora - ultima) / 86400000));\n    const v90 = vc.filter((v) => { const d = ahora - Date.parse(v.fecha); return Number.isFinite(d) && d >= -300000 && d <= 90 * 86400000; });\n    const monto = +v90.reduce((a, v) => a + (Number(v.precioUnit) || 0) * (Number(v.cantidad) || 0), 0).toFixed(2);\n    return { recencia, frecuencia: v90.length, monto };\n  }\n  // Umbral de \"valor alto\": la MITAD del promedio de los clientes que si\n  // compran. (La mediana partia siempre en dos mitades exactas y dejaba a\n  // los clientes de otono justo debajo del corte — umbral inestable.)\n  function medianaMontos() {\n    const ms = clientes.map((c) => datosRFM(c).monto).filter((m) => m > 0);\n    if (!ms.length) return 0;\n    return ms.reduce((a, b) => a + b, 0) / ms.length / 2;\n  }\n",
+    "next": "  function contextoRFM(extra) {\n    const ahora = Date.now(), porId = new Map(), porNombre = new Map(), cuentaNombre = new Map(), resultados = new Map();\n    const nombreDe = s => String(s || \"\").trim().toLocaleLowerCase();\n    for (const c of clientes) {\n      const n = nombreDe(c.nombre);\n      if (!c.borrado && n) cuentaNombre.set(n, (cuentaNombre.get(n) || 0) + 1);\n    }\n    const todos = extra && !clientes.includes(extra) ? [...clientes, extra] : clientes;\n    for (const c of todos) {\n      const id = String(c.id), n = nombreDe(c.nombre);\n      if (!porId.has(id)) porId.set(id, []);\n      porId.get(id).push(c);\n      if (n && cuentaNombre.get(n) === 1) {\n        if (!porNombre.has(n)) porNombre.set(n, []);\n        porNombre.get(n).push(c);\n      }\n      resultados.set(c, { ultima: null, frecuencia: 0, monto: 0 });\n    }\n    for (const v of ventasActivas()) {\n      const targets = new Set(porId.get(String(v.clienteId || \"\")) || []);\n      if (!v.clienteId) for (const c of porNombre.get(nombreDe(v.clienteNombre)) || []) targets.add(c);\n      const fecha = Date.parse(v.fecha);\n      if (!Number.isFinite(fecha) || fecha > ahora + 300000) continue;\n      const d = ahora - fecha;\n      for (const c of targets) {\n        const r = resultados.get(c);\n        r.ultima = Math.max(r.ultima === null ? 0 : r.ultima, fecha);\n        if (d >= -300000 && d <= 90 * 86400000) { r.frecuencia++; r.monto += (Number(v.precioUnit) || 0) * (Number(v.cantidad) || 0); }\n      }\n    }\n    for (const [c,r] of resultados) resultados.set(c, {recencia:r.ultima === null ? null : Math.max(0, Math.floor((ahora-r.ultima)/86400000)),frecuencia:r.frecuencia,monto:+r.monto.toFixed(2)});\n    return resultados;\n  }\n  function datosRFM(c, contexto) { return (contexto || contextoRFM(c)).get(c); }\n  function medianaMontos(contexto) {\n    const rfms = contexto || contextoRFM();\n    const ms = clientes.map(c => datosRFM(c, rfms).monto).filter(m => m > 0);\n    return ms.length ? ms.reduce((a,b) => a+b,0)/ms.length/2 : 0;\n  }\n"
+  },
+  {
+    "path": "docs/mock-backend.js",
+    "old": "  function fichaCliente(c, mediana) {\n    const rfm = datosRFM(c);",
+    "next": "  function fichaCliente(c, mediana, contexto) {\n    const rfms = contexto || contextoRFM(c);\n    const rfm = datosRFM(c, rfms);"
+  },
+  {
+    "path": "docs/mock-backend.js",
+    "old": "estacion: estacionDe(rfm, mediana == null ? medianaMontos() : mediana),",
+    "next": "estacion: estacionDe(rfm, mediana == null ? medianaMontos(rfms) : mediana),"
+  },
+  {
+    "path": "docs/mock-backend.js",
+    "old": "        const med = medianaMontos();\n        // Clientes despedidos",
+    "next": "        const rfms = contextoRFM(), med = medianaMontos(rfms);\n        // Clientes despedidos"
+  },
+  {
+    "path": "docs/mock-backend.js",
+    "old": "map((c) => fichaCliente(c, med)));",
+    "next": "map((c) => fichaCliente(c, med, rfms)));"
+  },
+  {
+    "path": "docs/mock-backend.js",
+    "old": "        const med = medianaMontos();\n        const grupos = { verano:",
+    "next": "        const rfms = contextoRFM(), med = medianaMontos(rfms);\n        const grupos = { verano:"
+  },
+  {
+    "path": "docs/mock-backend.js",
+    "old": "const f = fichaCliente(c, med); grupos[f.estacion]",
+    "next": "const f = fichaCliente(c, med, rfms); grupos[f.estacion]"
+  },
+  {
+    "path": "docs/mock-backend.js",
+    "old": "        const med = medianaMontos();\n        const grupos = { estrella:",
+    "next": "        const rfms = contextoRFM(), med = medianaMontos(rfms);\n        const grupos = { estrella:"
+  },
+  {
+    "path": "docs/mock-backend.js",
+    "old": "          const f = fichaCliente(c, med);",
+    "next": "          const f = fichaCliente(c, med, rfms);"
+  },
+  {
+    "path": "src/app/app-inline-01.js",
+    "old": "  let productos;\n  try { productos = await (await fetch(`${API}/productos?ubicacionId=${ubicacionActual}`)).json(); } catch (_) { return; }\n  if (!Array.isArray(productos)) return;\n  window._productosVenderCache",
+    "next": "  const revision = grid.__f123Read = (grid.__f123Read || 0) + 1;\n  const contexto = () => JSON.stringify([ubicacionActual, window.OC_AUTH_SESSION_EPOCH || 0, window.OCTienda?.cuadernoId?.(), window.OCAuth?.rolActual?.(), window.OCAuth?.usuarioActual?.()?.id]);\n  const inicio = contexto();\n  const vigente = () => grid.__f123Read === revision && document.getElementById(\"gridVender\") === grid && contexto() === inicio;\n  if (grid.__f123Scope !== inicio) { grid.innerHTML = \"\"; window._productosVenderCache = []; grid.__f123Scope = inicio; }\n  let productos;\n  try { const res = await fetch(`${API}/productos?ubicacionId=${ubicacionActual}`); if (res.ok === false) return; productos = await res.json(); } catch (_) { return; }\n  if (!vigente() || !Array.isArray(productos)) return;\n  window._productosVenderCache"
+  },
+  {
+    "path": "src/app/app-inline-01.js",
+    "old": "  const grid = document.getElementById(\"gridEtiquetas\");\n  let productos;\n  try {\n    const res = await fetch(`${API}/productos?ubicacionId=${ubicacionActual}`);\n    productos = await res.json();\n  } catch (_) {\n    grid.innerHTML = `<p>${window.t(\"err.labelsLoad\")}</p>`;\n    return;\n  }\n  if (!Array.isArray(productos)){",
+    "next": "  const grid = document.getElementById(\"gridEtiquetas\");\n  if (!grid) return;\n  const revision = grid.__f123Read = (grid.__f123Read || 0) + 1;\n  const contexto = () => JSON.stringify([ubicacionActual, window.OC_AUTH_SESSION_EPOCH || 0, window.OCTienda?.cuadernoId?.(), window.OCAuth?.rolActual?.(), window.OCAuth?.usuarioActual?.()?.id]);\n  const inicio = contexto();\n  const vigente = () => grid.__f123Read === revision && document.getElementById(\"gridEtiquetas\") === grid && contexto() === inicio;\n  if (grid.__f123Scope !== inicio) { grid.innerHTML = \"\"; grid.__f123Scope = inicio; }\n  let productos;\n  try {\n    const res = await fetch(`${API}/productos?ubicacionId=${ubicacionActual}`);\n    if (res.ok === false) throw new Error(\"Labels unavailable\");\n    productos = await res.json();\n  } catch (_) {\n    if (vigente()) grid.innerHTML = `<p>${window.t(\"err.labelsLoad\")}</p>`;\n    return;\n  }\n  if (!vigente()) return;\n  if (!Array.isArray(productos)){"
+  },
+  {
+    "path": "src/app/app-inline-01.js",
+    "old": "    data = await res.json();\n  } catch (err) {\n    console.error(\"[abrirEtiqueta]\", err);",
+    "next": "    if (!res.ok) throw new Error(\"Label unavailable\");\n    data = await res.json();\n    if (!data || !data.producto || typeof data.producto.nombre !== \"string\") throw new Error(\"Invalid label\");\n  } catch (err) {\n    console.error(\"[abrirEtiqueta]\", err);"
+  },
+  {
+    "path": "src/app/app-inline-01.js",
+    "old": "  const fechaEl = document.getElementById(\"gastoFecha\");\n  if (fechaEl",
+    "next": "  const fechaEl = document.getElementById(\"gastoFecha\");\n  const revision = window._f123GastosRead = (window._f123GastosRead || 0) + 1;\n  const contexto = () => JSON.stringify([window.OC_AUTH_SESSION_EPOCH || 0, window.OCTienda?.cuadernoId?.(), window.OCAuth?.rolActual?.(), window.OCAuth?.usuarioActual?.()?.id, localStorage.getItem('f123_timezone'), localStorage.getItem('f123_lang')]);\n  const inicio = contexto();\n  const vigente = () => revision === window._f123GastosRead && inicio === contexto() && cont === document.getElementById(\"listaGastos\") && resumen === document.getElementById(\"gastosResumen\");\n  if (fechaEl"
+  },
+  {
+    "path": "src/app/app-inline-01.js",
+    "old": "  catch (_) { if (resumen) resumen.textContent='Expense totals unavailable.';",
+    "next": "  catch (_) { if (!vigente()) return; if (resumen) resumen.textContent='Expense totals unavailable.';"
+  },
+  {
+    "path": "src/app/app-inline-01.js",
+    "old": "  if (window.OCExpenseReceipt) {\n    let perchasParaGastos = [];\n    try {\n      const response = await fetch(`${API}/ubicaciones`);\n      if (response.ok) {\n        const shelves = await response.json();\n        if (Array.isArray(shelves)) perchasParaGastos = shelves;\n      }\n    } catch (_) {}\n    window.OCExpenseReceipt.destinations(ventasParaGastos || [], zone, perchasParaGastos);\n  }\n",
+    "next": ""
+  },
+  {
+    "path": "src/app/app-inline-01.js",
+    "old": "  const tarjeta = (label, valor, color) => `<div style=\"flex:1;min-width:120px;",
+    "next": "  let perchasParaGastos = [];\n  if (window.OCExpenseReceipt) {\n    try {\n      const response = await fetch(`${API}/ubicaciones`);\n      if (response.ok) {\n        const shelves = await response.json();\n        if (Array.isArray(shelves)) perchasParaGastos = shelves;\n      }\n    } catch (_) {}\n  }\n  if (!vigente()) return;\n  const tarjeta = (label, valor, color) => `<div style=\"flex:1;min-width:120px;"
+  },
+  {
+    "path": "src/app/app-inline-01.js",
+    "old": "  if (!gastos.length) { if (cont) cont.innerHTML = '<p style=\"font-size:14px;color:var(--ink-soft);\">No expenses recorded yet. Add the first one above.</p>';",
+    "next": "  if (window.OCExpenseReceipt) window.OCExpenseReceipt.destinations(ventasParaGastos || [], zone, perchasParaGastos);\n  if (!gastos.length) { if (cont) cont.innerHTML = '<p style=\"font-size:14px;color:var(--ink-soft);\">No expenses recorded yet. Add the first one above.</p>';"
   }
 ]

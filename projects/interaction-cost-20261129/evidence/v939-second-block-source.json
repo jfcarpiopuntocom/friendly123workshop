@@ -1,0 +1,29 @@
+{
+  "base": "d303b687f783d66cc432650239a31360de8ff41c",
+  "evidence": {
+    "H01": {
+      "baselinePasses": 408,
+      "candidatePasses": 1,
+      "rows": 10005,
+      "exactParity": true
+    },
+    "H15": {
+      "red": true,
+      "green": false
+    },
+    "H16": {
+      "red": true,
+      "green": false
+    },
+    "H17": {
+      "red": {
+        "alerted": 0,
+        "thrown": true
+      },
+      "green": {
+        "alerted": 1,
+        "thrown": false
+      }
+    }
+  }
+}
