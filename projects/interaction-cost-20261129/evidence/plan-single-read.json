@@ -1,0 +1,1454 @@
+{
+  "ref": "f63cae4b027575c1710f048a882e18a93cac95a5",
+  "scope": "source fixture; simulated IDB and integrity verifier, no browser or product edit",
+  "evidence": [
+    {
+      "n": 0,
+      "name": "partial",
+      "baseline": {
+        "result": {
+          "hayPlan": true,
+          "montoCuota": 7,
+          "numCuotas": 5,
+          "montoTotal": 35,
+          "frecuencia": "mensual",
+          "cuotasVencidas": 1,
+          "esperadoAHoy": 7,
+          "abonadoDesdeElPlan": 10,
+          "diferencia": 3,
+          "estado": "adelantado",
+          "proximoVencimiento": "2026-12-10T00:00:00.000Z",
+          "avisarDesdeDias": 0
+        },
+        "reads": 3,
+        "verify": 1,
+        "verifyRows": 3
+      },
+      "candidate": {
+        "result": {
+          "hayPlan": true,
+          "montoCuota": 7,
+          "numCuotas": 5,
+          "montoTotal": 35,
+          "frecuencia": "mensual",
+          "cuotasVencidas": 1,
+          "esperadoAHoy": 7,
+          "abonadoDesdeElPlan": 10,
+          "diferencia": 3,
+          "estado": "adelantado",
+          "proximoVencimiento": "2026-12-10T00:00:00.000Z",
+          "avisarDesdeDias": 0
+        },
+        "reads": 1,
+        "verify": 1,
+        "verifyRows": 3
+      }
+    },
+    {
+      "n": 0,
+      "name": "no plan",
+      "baseline": {
+        "result": {
+          "hayPlan": false,
+          "estado": "sin_plan"
+        },
+        "reads": 1,
+        "verify": 0,
+        "verifyRows": 0
+      },
+      "candidate": {
+        "result": {
+          "hayPlan": false,
+          "estado": "sin_plan"
+        },
+        "reads": 1,
+        "verify": 0,
+        "verifyRows": 0
+      }
+    },
+    {
+      "n": 0,
+      "name": "cancelled",
+      "baseline": {
+        "result": {
+          "hayPlan": false,
+          "estado": "sin_plan"
+        },
+        "reads": 1,
+        "verify": 0,
+        "verifyRows": 0
+      },
+      "candidate": {
+        "result": {
+          "hayPlan": false,
+          "estado": "sin_plan"
+        },
+        "reads": 1,
+        "verify": 0,
+        "verifyRows": 0
+      }
+    },
+    {
+      "n": 0,
+      "name": "paid",
+      "baseline": {
+        "result": {
+          "hayPlan": true,
+          "estado": "cumplido",
+          "montoCuota": 7,
+          "numCuotas": 5,
+          "montoTotal": 35,
+          "frecuencia": "mensual",
+          "cuotasVencidas": 5,
+          "esperadoAHoy": 35,
+          "abonadoDesdeElPlan": 35,
+          "diferencia": 0,
+          "proximoVencimiento": null,
+          "avisarDesdeDias": 0
+        },
+        "reads": 2,
+        "verify": 1,
+        "verifyRows": 3
+      },
+      "candidate": {
+        "result": {
+          "hayPlan": true,
+          "estado": "cumplido",
+          "montoCuota": 7,
+          "numCuotas": 5,
+          "montoTotal": 35,
+          "frecuencia": "mensual",
+          "cuotasVencidas": 5,
+          "esperadoAHoy": 35,
+          "abonadoDesdeElPlan": 35,
+          "diferencia": 0,
+          "proximoVencimiento": null,
+          "avisarDesdeDias": 0
+        },
+        "reads": 1,
+        "verify": 1,
+        "verifyRows": 3
+      }
+    },
+    {
+      "n": 0,
+      "name": "late",
+      "baseline": {
+        "result": {
+          "hayPlan": true,
+          "montoCuota": 7,
+          "numCuotas": 5,
+          "montoTotal": 35,
+          "frecuencia": "mensual",
+          "cuotasVencidas": 1,
+          "esperadoAHoy": 7,
+          "abonadoDesdeElPlan": 0,
+          "diferencia": -7,
+          "estado": "atrasado",
+          "proximoVencimiento": "2026-12-10T00:00:00.000Z",
+          "avisarDesdeDias": 0
+        },
+        "reads": 3,
+        "verify": 1,
+        "verifyRows": 2
+      },
+      "candidate": {
+        "result": {
+          "hayPlan": true,
+          "montoCuota": 7,
+          "numCuotas": 5,
+          "montoTotal": 35,
+          "frecuencia": "mensual",
+          "cuotasVencidas": 1,
+          "esperadoAHoy": 7,
+          "abonadoDesdeElPlan": 0,
+          "diferencia": -7,
+          "estado": "atrasado",
+          "proximoVencimiento": "2026-12-10T00:00:00.000Z",
+          "avisarDesdeDias": 0
+        },
+        "reads": 1,
+        "verify": 1,
+        "verifyRows": 2
+      }
+    },
+    {
+      "n": 0,
+      "name": "old payment",
+      "baseline": {
+        "result": {
+          "hayPlan": true,
+          "montoCuota": 7,
+          "numCuotas": 5,
+          "montoTotal": 35,
+          "frecuencia": "mensual",
+          "cuotasVencidas": 1,
+          "esperadoAHoy": 7,
+          "abonadoDesdeElPlan": 0,
+          "diferencia": -7,
+          "estado": "atrasado",
+          "proximoVencimiento": "2026-12-10T00:00:00.000Z",
+          "avisarDesdeDias": 0
+        },
+        "reads": 3,
+        "verify": 1,
+        "verifyRows": 3
+      },
+      "candidate": {
+        "result": {
+          "hayPlan": true,
+          "montoCuota": 7,
+          "numCuotas": 5,
+          "montoTotal": 35,
+          "frecuencia": "mensual",
+          "cuotasVencidas": 1,
+          "esperadoAHoy": 7,
+          "abonadoDesdeElPlan": 0,
+          "diferencia": -7,
+          "estado": "atrasado",
+          "proximoVencimiento": "2026-12-10T00:00:00.000Z",
+          "avisarDesdeDias": 0
+        },
+        "reads": 1,
+        "verify": 1,
+        "verifyRows": 3
+      }
+    },
+    {
+      "n": 0,
+      "name": "nested",
+      "baseline": {
+        "result": {
+          "hayPlan": true,
+          "montoCuota": 7,
+          "numCuotas": 5,
+          "montoTotal": 35,
+          "frecuencia": "mensual",
+          "cuotasVencidas": 1,
+          "esperadoAHoy": 7,
+          "abonadoDesdeElPlan": 10,
+          "diferencia": 3,
+          "estado": "adelantado",
+          "proximoVencimiento": "2026-12-10T00:00:00.000Z",
+          "avisarDesdeDias": 0
+        },
+        "reads": 3,
+        "verify": 1,
+        "verifyRows": 3
+      },
+      "candidate": {
+        "result": {
+          "hayPlan": true,
+          "montoCuota": 7,
+          "numCuotas": 5,
+          "montoTotal": 35,
+          "frecuencia": "mensual",
+          "cuotasVencidas": 1,
+          "esperadoAHoy": 7,
+          "abonadoDesdeElPlan": 10,
+          "diferencia": 3,
+          "estado": "adelantado",
+          "proximoVencimiento": "2026-12-10T00:00:00.000Z",
+          "avisarDesdeDias": 0
+        },
+        "reads": 1,
+        "verify": 1,
+        "verifyRows": 3
+      }
+    },
+    {
+      "n": 0,
+      "name": "same moment cancel",
+      "baseline": {
+        "result": {
+          "hayPlan": false,
+          "estado": "sin_plan"
+        },
+        "reads": 1,
+        "verify": 0,
+        "verifyRows": 0
+      },
+      "candidate": {
+        "result": {
+          "hayPlan": false,
+          "estado": "sin_plan"
+        },
+        "reads": 1,
+        "verify": 0,
+        "verifyRows": 0
+      }
+    },
+    {
+      "n": 0,
+      "name": "read failure",
+      "baseline": {
+        "result": {
+          "hayPlan": false,
+          "estado": "sin_plan"
+        },
+        "reads": 1,
+        "verify": 0,
+        "verifyRows": 0
+      },
+      "candidate": {
+        "result": {
+          "hayPlan": false,
+          "estado": "sin_plan"
+        },
+        "reads": 1,
+        "verify": 0,
+        "verifyRows": 0
+      }
+    },
+    {
+      "n": 0,
+      "name": "integrity failure",
+      "baseline": {
+        "result": {
+          "hayPlan": false,
+          "estado": "sin_plan"
+        },
+        "reads": 2,
+        "verify": 1,
+        "verifyRows": 2
+      },
+      "candidate": {
+        "result": {
+          "hayPlan": false,
+          "estado": "sin_plan"
+        },
+        "reads": 1,
+        "verify": 1,
+        "verifyRows": 2
+      }
+    },
+    {
+      "n": 0,
+      "name": "no cartera",
+      "baseline": {
+        "result": {
+          "hayPlan": true,
+          "montoCuota": 7,
+          "numCuotas": 5,
+          "montoTotal": 35,
+          "frecuencia": "mensual",
+          "cuotasVencidas": 1,
+          "esperadoAHoy": 7,
+          "abonadoDesdeElPlan": 10,
+          "diferencia": 3,
+          "estado": "adelantado",
+          "proximoVencimiento": "2026-12-10T00:00:00.000Z",
+          "avisarDesdeDias": 0
+        },
+        "reads": 2,
+        "verify": 0,
+        "verifyRows": 0
+      },
+      "candidate": {
+        "result": {
+          "hayPlan": true,
+          "montoCuota": 7,
+          "numCuotas": 5,
+          "montoTotal": 35,
+          "frecuencia": "mensual",
+          "cuotasVencidas": 1,
+          "esperadoAHoy": 7,
+          "abonadoDesdeElPlan": 10,
+          "diferencia": 3,
+          "estado": "adelantado",
+          "proximoVencimiento": "2026-12-10T00:00:00.000Z",
+          "avisarDesdeDias": 0
+        },
+        "reads": 1,
+        "verify": 0,
+        "verifyRows": 0
+      }
+    },
+    {
+      "n": 1000,
+      "name": "partial",
+      "baseline": {
+        "result": {
+          "hayPlan": true,
+          "montoCuota": 7,
+          "numCuotas": 5,
+          "montoTotal": 35,
+          "frecuencia": "mensual",
+          "cuotasVencidas": 1,
+          "esperadoAHoy": 7,
+          "abonadoDesdeElPlan": 10,
+          "diferencia": 3,
+          "estado": "adelantado",
+          "proximoVencimiento": "2026-12-10T00:00:00.000Z",
+          "avisarDesdeDias": 0
+        },
+        "reads": 3,
+        "verify": 1,
+        "verifyRows": 1003
+      },
+      "candidate": {
+        "result": {
+          "hayPlan": true,
+          "montoCuota": 7,
+          "numCuotas": 5,
+          "montoTotal": 35,
+          "frecuencia": "mensual",
+          "cuotasVencidas": 1,
+          "esperadoAHoy": 7,
+          "abonadoDesdeElPlan": 10,
+          "diferencia": 3,
+          "estado": "adelantado",
+          "proximoVencimiento": "2026-12-10T00:00:00.000Z",
+          "avisarDesdeDias": 0
+        },
+        "reads": 1,
+        "verify": 1,
+        "verifyRows": 1003
+      }
+    },
+    {
+      "n": 1000,
+      "name": "no plan",
+      "baseline": {
+        "result": {
+          "hayPlan": false,
+          "estado": "sin_plan"
+        },
+        "reads": 1,
+        "verify": 0,
+        "verifyRows": 0
+      },
+      "candidate": {
+        "result": {
+          "hayPlan": false,
+          "estado": "sin_plan"
+        },
+        "reads": 1,
+        "verify": 0,
+        "verifyRows": 0
+      }
+    },
+    {
+      "n": 1000,
+      "name": "cancelled",
+      "baseline": {
+        "result": {
+          "hayPlan": false,
+          "estado": "sin_plan"
+        },
+        "reads": 1,
+        "verify": 0,
+        "verifyRows": 0
+      },
+      "candidate": {
+        "result": {
+          "hayPlan": false,
+          "estado": "sin_plan"
+        },
+        "reads": 1,
+        "verify": 0,
+        "verifyRows": 0
+      }
+    },
+    {
+      "n": 1000,
+      "name": "paid",
+      "baseline": {
+        "result": {
+          "hayPlan": true,
+          "estado": "cumplido",
+          "montoCuota": 7,
+          "numCuotas": 5,
+          "montoTotal": 35,
+          "frecuencia": "mensual",
+          "cuotasVencidas": 5,
+          "esperadoAHoy": 35,
+          "abonadoDesdeElPlan": 35,
+          "diferencia": 0,
+          "proximoVencimiento": null,
+          "avisarDesdeDias": 0
+        },
+        "reads": 2,
+        "verify": 1,
+        "verifyRows": 1003
+      },
+      "candidate": {
+        "result": {
+          "hayPlan": true,
+          "estado": "cumplido",
+          "montoCuota": 7,
+          "numCuotas": 5,
+          "montoTotal": 35,
+          "frecuencia": "mensual",
+          "cuotasVencidas": 5,
+          "esperadoAHoy": 35,
+          "abonadoDesdeElPlan": 35,
+          "diferencia": 0,
+          "proximoVencimiento": null,
+          "avisarDesdeDias": 0
+        },
+        "reads": 1,
+        "verify": 1,
+        "verifyRows": 1003
+      }
+    },
+    {
+      "n": 1000,
+      "name": "late",
+      "baseline": {
+        "result": {
+          "hayPlan": true,
+          "montoCuota": 7,
+          "numCuotas": 5,
+          "montoTotal": 35,
+          "frecuencia": "mensual",
+          "cuotasVencidas": 1,
+          "esperadoAHoy": 7,
+          "abonadoDesdeElPlan": 0,
+          "diferencia": -7,
+          "estado": "atrasado",
+          "proximoVencimiento": "2026-12-10T00:00:00.000Z",
+          "avisarDesdeDias": 0
+        },
+        "reads": 3,
+        "verify": 1,
+        "verifyRows": 1002
+      },
+      "candidate": {
+        "result": {
+          "hayPlan": true,
+          "montoCuota": 7,
+          "numCuotas": 5,
+          "montoTotal": 35,
+          "frecuencia": "mensual",
+          "cuotasVencidas": 1,
+          "esperadoAHoy": 7,
+          "abonadoDesdeElPlan": 0,
+          "diferencia": -7,
+          "estado": "atrasado",
+          "proximoVencimiento": "2026-12-10T00:00:00.000Z",
+          "avisarDesdeDias": 0
+        },
+        "reads": 1,
+        "verify": 1,
+        "verifyRows": 1002
+      }
+    },
+    {
+      "n": 1000,
+      "name": "old payment",
+      "baseline": {
+        "result": {
+          "hayPlan": true,
+          "montoCuota": 7,
+          "numCuotas": 5,
+          "montoTotal": 35,
+          "frecuencia": "mensual",
+          "cuotasVencidas": 1,
+          "esperadoAHoy": 7,
+          "abonadoDesdeElPlan": 0,
+          "diferencia": -7,
+          "estado": "atrasado",
+          "proximoVencimiento": "2026-12-10T00:00:00.000Z",
+          "avisarDesdeDias": 0
+        },
+        "reads": 3,
+        "verify": 1,
+        "verifyRows": 1003
+      },
+      "candidate": {
+        "result": {
+          "hayPlan": true,
+          "montoCuota": 7,
+          "numCuotas": 5,
+          "montoTotal": 35,
+          "frecuencia": "mensual",
+          "cuotasVencidas": 1,
+          "esperadoAHoy": 7,
+          "abonadoDesdeElPlan": 0,
+          "diferencia": -7,
+          "estado": "atrasado",
+          "proximoVencimiento": "2026-12-10T00:00:00.000Z",
+          "avisarDesdeDias": 0
+        },
+        "reads": 1,
+        "verify": 1,
+        "verifyRows": 1003
+      }
+    },
+    {
+      "n": 1000,
+      "name": "nested",
+      "baseline": {
+        "result": {
+          "hayPlan": true,
+          "montoCuota": 7,
+          "numCuotas": 5,
+          "montoTotal": 35,
+          "frecuencia": "mensual",
+          "cuotasVencidas": 1,
+          "esperadoAHoy": 7,
+          "abonadoDesdeElPlan": 10,
+          "diferencia": 3,
+          "estado": "adelantado",
+          "proximoVencimiento": "2026-12-10T00:00:00.000Z",
+          "avisarDesdeDias": 0
+        },
+        "reads": 3,
+        "verify": 1,
+        "verifyRows": 1003
+      },
+      "candidate": {
+        "result": {
+          "hayPlan": true,
+          "montoCuota": 7,
+          "numCuotas": 5,
+          "montoTotal": 35,
+          "frecuencia": "mensual",
+          "cuotasVencidas": 1,
+          "esperadoAHoy": 7,
+          "abonadoDesdeElPlan": 10,
+          "diferencia": 3,
+          "estado": "adelantado",
+          "proximoVencimiento": "2026-12-10T00:00:00.000Z",
+          "avisarDesdeDias": 0
+        },
+        "reads": 1,
+        "verify": 1,
+        "verifyRows": 1003
+      }
+    },
+    {
+      "n": 1000,
+      "name": "same moment cancel",
+      "baseline": {
+        "result": {
+          "hayPlan": false,
+          "estado": "sin_plan"
+        },
+        "reads": 1,
+        "verify": 0,
+        "verifyRows": 0
+      },
+      "candidate": {
+        "result": {
+          "hayPlan": false,
+          "estado": "sin_plan"
+        },
+        "reads": 1,
+        "verify": 0,
+        "verifyRows": 0
+      }
+    },
+    {
+      "n": 1000,
+      "name": "read failure",
+      "baseline": {
+        "result": {
+          "hayPlan": false,
+          "estado": "sin_plan"
+        },
+        "reads": 1,
+        "verify": 0,
+        "verifyRows": 0
+      },
+      "candidate": {
+        "result": {
+          "hayPlan": false,
+          "estado": "sin_plan"
+        },
+        "reads": 1,
+        "verify": 0,
+        "verifyRows": 0
+      }
+    },
+    {
+      "n": 1000,
+      "name": "integrity failure",
+      "baseline": {
+        "result": {
+          "hayPlan": false,
+          "estado": "sin_plan"
+        },
+        "reads": 2,
+        "verify": 1,
+        "verifyRows": 1002
+      },
+      "candidate": {
+        "result": {
+          "hayPlan": false,
+          "estado": "sin_plan"
+        },
+        "reads": 1,
+        "verify": 1,
+        "verifyRows": 1002
+      }
+    },
+    {
+      "n": 1000,
+      "name": "no cartera",
+      "baseline": {
+        "result": {
+          "hayPlan": true,
+          "montoCuota": 7,
+          "numCuotas": 5,
+          "montoTotal": 35,
+          "frecuencia": "mensual",
+          "cuotasVencidas": 1,
+          "esperadoAHoy": 7,
+          "abonadoDesdeElPlan": 10,
+          "diferencia": 3,
+          "estado": "adelantado",
+          "proximoVencimiento": "2026-12-10T00:00:00.000Z",
+          "avisarDesdeDias": 0
+        },
+        "reads": 2,
+        "verify": 0,
+        "verifyRows": 0
+      },
+      "candidate": {
+        "result": {
+          "hayPlan": true,
+          "montoCuota": 7,
+          "numCuotas": 5,
+          "montoTotal": 35,
+          "frecuencia": "mensual",
+          "cuotasVencidas": 1,
+          "esperadoAHoy": 7,
+          "abonadoDesdeElPlan": 10,
+          "diferencia": 3,
+          "estado": "adelantado",
+          "proximoVencimiento": "2026-12-10T00:00:00.000Z",
+          "avisarDesdeDias": 0
+        },
+        "reads": 1,
+        "verify": 0,
+        "verifyRows": 0
+      }
+    },
+    {
+      "n": 10000,
+      "name": "partial",
+      "baseline": {
+        "result": {
+          "hayPlan": true,
+          "montoCuota": 7,
+          "numCuotas": 5,
+          "montoTotal": 35,
+          "frecuencia": "mensual",
+          "cuotasVencidas": 1,
+          "esperadoAHoy": 7,
+          "abonadoDesdeElPlan": 10,
+          "diferencia": 3,
+          "estado": "adelantado",
+          "proximoVencimiento": "2026-12-10T00:00:00.000Z",
+          "avisarDesdeDias": 0
+        },
+        "reads": 3,
+        "verify": 1,
+        "verifyRows": 10003
+      },
+      "candidate": {
+        "result": {
+          "hayPlan": true,
+          "montoCuota": 7,
+          "numCuotas": 5,
+          "montoTotal": 35,
+          "frecuencia": "mensual",
+          "cuotasVencidas": 1,
+          "esperadoAHoy": 7,
+          "abonadoDesdeElPlan": 10,
+          "diferencia": 3,
+          "estado": "adelantado",
+          "proximoVencimiento": "2026-12-10T00:00:00.000Z",
+          "avisarDesdeDias": 0
+        },
+        "reads": 1,
+        "verify": 1,
+        "verifyRows": 10003
+      }
+    },
+    {
+      "n": 10000,
+      "name": "no plan",
+      "baseline": {
+        "result": {
+          "hayPlan": false,
+          "estado": "sin_plan"
+        },
+        "reads": 1,
+        "verify": 0,
+        "verifyRows": 0
+      },
+      "candidate": {
+        "result": {
+          "hayPlan": false,
+          "estado": "sin_plan"
+        },
+        "reads": 1,
+        "verify": 0,
+        "verifyRows": 0
+      }
+    },
+    {
+      "n": 10000,
+      "name": "cancelled",
+      "baseline": {
+        "result": {
+          "hayPlan": false,
+          "estado": "sin_plan"
+        },
+        "reads": 1,
+        "verify": 0,
+        "verifyRows": 0
+      },
+      "candidate": {
+        "result": {
+          "hayPlan": false,
+          "estado": "sin_plan"
+        },
+        "reads": 1,
+        "verify": 0,
+        "verifyRows": 0
+      }
+    },
+    {
+      "n": 10000,
+      "name": "paid",
+      "baseline": {
+        "result": {
+          "hayPlan": true,
+          "estado": "cumplido",
+          "montoCuota": 7,
+          "numCuotas": 5,
+          "montoTotal": 35,
+          "frecuencia": "mensual",
+          "cuotasVencidas": 5,
+          "esperadoAHoy": 35,
+          "abonadoDesdeElPlan": 35,
+          "diferencia": 0,
+          "proximoVencimiento": null,
+          "avisarDesdeDias": 0
+        },
+        "reads": 2,
+        "verify": 1,
+        "verifyRows": 10003
+      },
+      "candidate": {
+        "result": {
+          "hayPlan": true,
+          "estado": "cumplido",
+          "montoCuota": 7,
+          "numCuotas": 5,
+          "montoTotal": 35,
+          "frecuencia": "mensual",
+          "cuotasVencidas": 5,
+          "esperadoAHoy": 35,
+          "abonadoDesdeElPlan": 35,
+          "diferencia": 0,
+          "proximoVencimiento": null,
+          "avisarDesdeDias": 0
+        },
+        "reads": 1,
+        "verify": 1,
+        "verifyRows": 10003
+      }
+    },
+    {
+      "n": 10000,
+      "name": "late",
+      "baseline": {
+        "result": {
+          "hayPlan": true,
+          "montoCuota": 7,
+          "numCuotas": 5,
+          "montoTotal": 35,
+          "frecuencia": "mensual",
+          "cuotasVencidas": 1,
+          "esperadoAHoy": 7,
+          "abonadoDesdeElPlan": 0,
+          "diferencia": -7,
+          "estado": "atrasado",
+          "proximoVencimiento": "2026-12-10T00:00:00.000Z",
+          "avisarDesdeDias": 0
+        },
+        "reads": 3,
+        "verify": 1,
+        "verifyRows": 10002
+      },
+      "candidate": {
+        "result": {
+          "hayPlan": true,
+          "montoCuota": 7,
+          "numCuotas": 5,
+          "montoTotal": 35,
+          "frecuencia": "mensual",
+          "cuotasVencidas": 1,
+          "esperadoAHoy": 7,
+          "abonadoDesdeElPlan": 0,
+          "diferencia": -7,
+          "estado": "atrasado",
+          "proximoVencimiento": "2026-12-10T00:00:00.000Z",
+          "avisarDesdeDias": 0
+        },
+        "reads": 1,
+        "verify": 1,
+        "verifyRows": 10002
+      }
+    },
+    {
+      "n": 10000,
+      "name": "old payment",
+      "baseline": {
+        "result": {
+          "hayPlan": true,
+          "montoCuota": 7,
+          "numCuotas": 5,
+          "montoTotal": 35,
+          "frecuencia": "mensual",
+          "cuotasVencidas": 1,
+          "esperadoAHoy": 7,
+          "abonadoDesdeElPlan": 0,
+          "diferencia": -7,
+          "estado": "atrasado",
+          "proximoVencimiento": "2026-12-10T00:00:00.000Z",
+          "avisarDesdeDias": 0
+        },
+        "reads": 3,
+        "verify": 1,
+        "verifyRows": 10003
+      },
+      "candidate": {
+        "result": {
+          "hayPlan": true,
+          "montoCuota": 7,
+          "numCuotas": 5,
+          "montoTotal": 35,
+          "frecuencia": "mensual",
+          "cuotasVencidas": 1,
+          "esperadoAHoy": 7,
+          "abonadoDesdeElPlan": 0,
+          "diferencia": -7,
+          "estado": "atrasado",
+          "proximoVencimiento": "2026-12-10T00:00:00.000Z",
+          "avisarDesdeDias": 0
+        },
+        "reads": 1,
+        "verify": 1,
+        "verifyRows": 10003
+      }
+    },
+    {
+      "n": 10000,
+      "name": "nested",
+      "baseline": {
+        "result": {
+          "hayPlan": true,
+          "montoCuota": 7,
+          "numCuotas": 5,
+          "montoTotal": 35,
+          "frecuencia": "mensual",
+          "cuotasVencidas": 1,
+          "esperadoAHoy": 7,
+          "abonadoDesdeElPlan": 10,
+          "diferencia": 3,
+          "estado": "adelantado",
+          "proximoVencimiento": "2026-12-10T00:00:00.000Z",
+          "avisarDesdeDias": 0
+        },
+        "reads": 3,
+        "verify": 1,
+        "verifyRows": 10003
+      },
+      "candidate": {
+        "result": {
+          "hayPlan": true,
+          "montoCuota": 7,
+          "numCuotas": 5,
+          "montoTotal": 35,
+          "frecuencia": "mensual",
+          "cuotasVencidas": 1,
+          "esperadoAHoy": 7,
+          "abonadoDesdeElPlan": 10,
+          "diferencia": 3,
+          "estado": "adelantado",
+          "proximoVencimiento": "2026-12-10T00:00:00.000Z",
+          "avisarDesdeDias": 0
+        },
+        "reads": 1,
+        "verify": 1,
+        "verifyRows": 10003
+      }
+    },
+    {
+      "n": 10000,
+      "name": "same moment cancel",
+      "baseline": {
+        "result": {
+          "hayPlan": false,
+          "estado": "sin_plan"
+        },
+        "reads": 1,
+        "verify": 0,
+        "verifyRows": 0
+      },
+      "candidate": {
+        "result": {
+          "hayPlan": false,
+          "estado": "sin_plan"
+        },
+        "reads": 1,
+        "verify": 0,
+        "verifyRows": 0
+      }
+    },
+    {
+      "n": 10000,
+      "name": "read failure",
+      "baseline": {
+        "result": {
+          "hayPlan": false,
+          "estado": "sin_plan"
+        },
+        "reads": 1,
+        "verify": 0,
+        "verifyRows": 0
+      },
+      "candidate": {
+        "result": {
+          "hayPlan": false,
+          "estado": "sin_plan"
+        },
+        "reads": 1,
+        "verify": 0,
+        "verifyRows": 0
+      }
+    },
+    {
+      "n": 10000,
+      "name": "integrity failure",
+      "baseline": {
+        "result": {
+          "hayPlan": false,
+          "estado": "sin_plan"
+        },
+        "reads": 2,
+        "verify": 1,
+        "verifyRows": 10002
+      },
+      "candidate": {
+        "result": {
+          "hayPlan": false,
+          "estado": "sin_plan"
+        },
+        "reads": 1,
+        "verify": 1,
+        "verifyRows": 10002
+      }
+    },
+    {
+      "n": 10000,
+      "name": "no cartera",
+      "baseline": {
+        "result": {
+          "hayPlan": true,
+          "montoCuota": 7,
+          "numCuotas": 5,
+          "montoTotal": 35,
+          "frecuencia": "mensual",
+          "cuotasVencidas": 1,
+          "esperadoAHoy": 7,
+          "abonadoDesdeElPlan": 10,
+          "diferencia": 3,
+          "estado": "adelantado",
+          "proximoVencimiento": "2026-12-10T00:00:00.000Z",
+          "avisarDesdeDias": 0
+        },
+        "reads": 2,
+        "verify": 0,
+        "verifyRows": 0
+      },
+      "candidate": {
+        "result": {
+          "hayPlan": true,
+          "montoCuota": 7,
+          "numCuotas": 5,
+          "montoTotal": 35,
+          "frecuencia": "mensual",
+          "cuotasVencidas": 1,
+          "esperadoAHoy": 7,
+          "abonadoDesdeElPlan": 10,
+          "diferencia": 3,
+          "estado": "adelantado",
+          "proximoVencimiento": "2026-12-10T00:00:00.000Z",
+          "avisarDesdeDias": 0
+        },
+        "reads": 1,
+        "verify": 0,
+        "verifyRows": 0
+      }
+    },
+    {
+      "n": 50000,
+      "name": "partial",
+      "baseline": {
+        "result": {
+          "hayPlan": true,
+          "montoCuota": 7,
+          "numCuotas": 5,
+          "montoTotal": 35,
+          "frecuencia": "mensual",
+          "cuotasVencidas": 1,
+          "esperadoAHoy": 7,
+          "abonadoDesdeElPlan": 10,
+          "diferencia": 3,
+          "estado": "adelantado",
+          "proximoVencimiento": "2026-12-10T00:00:00.000Z",
+          "avisarDesdeDias": 0
+        },
+        "reads": 3,
+        "verify": 1,
+        "verifyRows": 50003
+      },
+      "candidate": {
+        "result": {
+          "hayPlan": true,
+          "montoCuota": 7,
+          "numCuotas": 5,
+          "montoTotal": 35,
+          "frecuencia": "mensual",
+          "cuotasVencidas": 1,
+          "esperadoAHoy": 7,
+          "abonadoDesdeElPlan": 10,
+          "diferencia": 3,
+          "estado": "adelantado",
+          "proximoVencimiento": "2026-12-10T00:00:00.000Z",
+          "avisarDesdeDias": 0
+        },
+        "reads": 1,
+        "verify": 1,
+        "verifyRows": 50003
+      }
+    },
+    {
+      "n": 50000,
+      "name": "no plan",
+      "baseline": {
+        "result": {
+          "hayPlan": false,
+          "estado": "sin_plan"
+        },
+        "reads": 1,
+        "verify": 0,
+        "verifyRows": 0
+      },
+      "candidate": {
+        "result": {
+          "hayPlan": false,
+          "estado": "sin_plan"
+        },
+        "reads": 1,
+        "verify": 0,
+        "verifyRows": 0
+      }
+    },
+    {
+      "n": 50000,
+      "name": "cancelled",
+      "baseline": {
+        "result": {
+          "hayPlan": false,
+          "estado": "sin_plan"
+        },
+        "reads": 1,
+        "verify": 0,
+        "verifyRows": 0
+      },
+      "candidate": {
+        "result": {
+          "hayPlan": false,
+          "estado": "sin_plan"
+        },
+        "reads": 1,
+        "verify": 0,
+        "verifyRows": 0
+      }
+    },
+    {
+      "n": 50000,
+      "name": "paid",
+      "baseline": {
+        "result": {
+          "hayPlan": true,
+          "estado": "cumplido",
+          "montoCuota": 7,
+          "numCuotas": 5,
+          "montoTotal": 35,
+          "frecuencia": "mensual",
+          "cuotasVencidas": 5,
+          "esperadoAHoy": 35,
+          "abonadoDesdeElPlan": 35,
+          "diferencia": 0,
+          "proximoVencimiento": null,
+          "avisarDesdeDias": 0
+        },
+        "reads": 2,
+        "verify": 1,
+        "verifyRows": 50003
+      },
+      "candidate": {
+        "result": {
+          "hayPlan": true,
+          "estado": "cumplido",
+          "montoCuota": 7,
+          "numCuotas": 5,
+          "montoTotal": 35,
+          "frecuencia": "mensual",
+          "cuotasVencidas": 5,
+          "esperadoAHoy": 35,
+          "abonadoDesdeElPlan": 35,
+          "diferencia": 0,
+          "proximoVencimiento": null,
+          "avisarDesdeDias": 0
+        },
+        "reads": 1,
+        "verify": 1,
+        "verifyRows": 50003
+      }
+    },
+    {
+      "n": 50000,
+      "name": "late",
+      "baseline": {
+        "result": {
+          "hayPlan": true,
+          "montoCuota": 7,
+          "numCuotas": 5,
+          "montoTotal": 35,
+          "frecuencia": "mensual",
+          "cuotasVencidas": 1,
+          "esperadoAHoy": 7,
+          "abonadoDesdeElPlan": 0,
+          "diferencia": -7,
+          "estado": "atrasado",
+          "proximoVencimiento": "2026-12-10T00:00:00.000Z",
+          "avisarDesdeDias": 0
+        },
+        "reads": 3,
+        "verify": 1,
+        "verifyRows": 50002
+      },
+      "candidate": {
+        "result": {
+          "hayPlan": true,
+          "montoCuota": 7,
+          "numCuotas": 5,
+          "montoTotal": 35,
+          "frecuencia": "mensual",
+          "cuotasVencidas": 1,
+          "esperadoAHoy": 7,
+          "abonadoDesdeElPlan": 0,
+          "diferencia": -7,
+          "estado": "atrasado",
+          "proximoVencimiento": "2026-12-10T00:00:00.000Z",
+          "avisarDesdeDias": 0
+        },
+        "reads": 1,
+        "verify": 1,
+        "verifyRows": 50002
+      }
+    },
+    {
+      "n": 50000,
+      "name": "old payment",
+      "baseline": {
+        "result": {
+          "hayPlan": true,
+          "montoCuota": 7,
+          "numCuotas": 5,
+          "montoTotal": 35,
+          "frecuencia": "mensual",
+          "cuotasVencidas": 1,
+          "esperadoAHoy": 7,
+          "abonadoDesdeElPlan": 0,
+          "diferencia": -7,
+          "estado": "atrasado",
+          "proximoVencimiento": "2026-12-10T00:00:00.000Z",
+          "avisarDesdeDias": 0
+        },
+        "reads": 3,
+        "verify": 1,
+        "verifyRows": 50003
+      },
+      "candidate": {
+        "result": {
+          "hayPlan": true,
+          "montoCuota": 7,
+          "numCuotas": 5,
+          "montoTotal": 35,
+          "frecuencia": "mensual",
+          "cuotasVencidas": 1,
+          "esperadoAHoy": 7,
+          "abonadoDesdeElPlan": 0,
+          "diferencia": -7,
+          "estado": "atrasado",
+          "proximoVencimiento": "2026-12-10T00:00:00.000Z",
+          "avisarDesdeDias": 0
+        },
+        "reads": 1,
+        "verify": 1,
+        "verifyRows": 50003
+      }
+    },
+    {
+      "n": 50000,
+      "name": "nested",
+      "baseline": {
+        "result": {
+          "hayPlan": true,
+          "montoCuota": 7,
+          "numCuotas": 5,
+          "montoTotal": 35,
+          "frecuencia": "mensual",
+          "cuotasVencidas": 1,
+          "esperadoAHoy": 7,
+          "abonadoDesdeElPlan": 10,
+          "diferencia": 3,
+          "estado": "adelantado",
+          "proximoVencimiento": "2026-12-10T00:00:00.000Z",
+          "avisarDesdeDias": 0
+        },
+        "reads": 3,
+        "verify": 1,
+        "verifyRows": 50003
+      },
+      "candidate": {
+        "result": {
+          "hayPlan": true,
+          "montoCuota": 7,
+          "numCuotas": 5,
+          "montoTotal": 35,
+          "frecuencia": "mensual",
+          "cuotasVencidas": 1,
+          "esperadoAHoy": 7,
+          "abonadoDesdeElPlan": 10,
+          "diferencia": 3,
+          "estado": "adelantado",
+          "proximoVencimiento": "2026-12-10T00:00:00.000Z",
+          "avisarDesdeDias": 0
+        },
+        "reads": 1,
+        "verify": 1,
+        "verifyRows": 50003
+      }
+    },
+    {
+      "n": 50000,
+      "name": "same moment cancel",
+      "baseline": {
+        "result": {
+          "hayPlan": false,
+          "estado": "sin_plan"
+        },
+        "reads": 1,
+        "verify": 0,
+        "verifyRows": 0
+      },
+      "candidate": {
+        "result": {
+          "hayPlan": false,
+          "estado": "sin_plan"
+        },
+        "reads": 1,
+        "verify": 0,
+        "verifyRows": 0
+      }
+    },
+    {
+      "n": 50000,
+      "name": "read failure",
+      "baseline": {
+        "result": {
+          "hayPlan": false,
+          "estado": "sin_plan"
+        },
+        "reads": 1,
+        "verify": 0,
+        "verifyRows": 0
+      },
+      "candidate": {
+        "result": {
+          "hayPlan": false,
+          "estado": "sin_plan"
+        },
+        "reads": 1,
+        "verify": 0,
+        "verifyRows": 0
+      }
+    },
+    {
+      "n": 50000,
+      "name": "integrity failure",
+      "baseline": {
+        "result": {
+          "hayPlan": false,
+          "estado": "sin_plan"
+        },
+        "reads": 2,
+        "verify": 1,
+        "verifyRows": 50002
+      },
+      "candidate": {
+        "result": {
+          "hayPlan": false,
+          "estado": "sin_plan"
+        },
+        "reads": 1,
+        "verify": 1,
+        "verifyRows": 50002
+      }
+    },
+    {
+      "n": 50000,
+      "name": "no cartera",
+      "baseline": {
+        "result": {
+          "hayPlan": true,
+          "montoCuota": 7,
+          "numCuotas": 5,
+          "montoTotal": 35,
+          "frecuencia": "mensual",
+          "cuotasVencidas": 1,
+          "esperadoAHoy": 7,
+          "abonadoDesdeElPlan": 10,
+          "diferencia": 3,
+          "estado": "adelantado",
+          "proximoVencimiento": "2026-12-10T00:00:00.000Z",
+          "avisarDesdeDias": 0
+        },
+        "reads": 2,
+        "verify": 0,
+        "verifyRows": 0
+      },
+      "candidate": {
+        "result": {
+          "hayPlan": true,
+          "montoCuota": 7,
+          "numCuotas": 5,
+          "montoTotal": 35,
+          "frecuencia": "mensual",
+          "cuotasVencidas": 1,
+          "esperadoAHoy": 7,
+          "abonadoDesdeElPlan": 10,
+          "diferencia": 3,
+          "estado": "adelantado",
+          "proximoVencimiento": "2026-12-10T00:00:00.000Z",
+          "avisarDesdeDias": 0
+        },
+        "reads": 1,
+        "verify": 0,
+        "verifyRows": 0
+      }
+    }
+  ]
+}
