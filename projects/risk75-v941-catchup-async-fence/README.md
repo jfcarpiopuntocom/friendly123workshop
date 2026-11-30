@@ -1,0 +1,2 @@
+# W21/W56 watchdog async scope
+Pinned f9c18bd898426c2c9cb7cbaa706007dc576629a3; cumulative W69 parent ff23ba6b. Correction: previous scope-final already protects pedirCatchup/responderCatchup using alcanceEnvioLegado. Reuse existing helper in enviarMensaje only, no duplicate helper or catchup rewrite. Five groups on exact cumulative source, with positive controls for unchanged catchup. Legacy watchdog bool true means scheduled, not delivered/ACK. No UI reachability proof, real data or network; no W17 durability closure or release.

@@ -1,0 +1,22 @@
+[
+  {
+    "old": "  let _conexionGeneracion = 0;",
+    "next": "  let _conexionGeneracion = 0;\n  let _reconexionPendiente = null;\n  function reintentoLegadoPendiente() {\n    const p = _reconexionPendiente, sala = normalizarCodigo((leerSala() || {}).codigo || \"\");\n    return !!p && p.generacion === _conexionGeneracion && !!sala && p.sala === sala && codigoCuadernoActivo() === sala;\n  }",
+    "path": "docs/sync-realtime.js"
+  },
+  {
+    "old": "    intentosSeguidos++;\n    // Refuerzo: no podemos distinguir",
+    "next": "    if (reintentoLegadoPendiente()) return;\n    intentosSeguidos++;\n    // Refuerzo: no podemos distinguir",
+    "path": "docs/sync-realtime.js"
+  },
+  {
+    "old": "    const generacion = _conexionGeneracion;\n    const salaProgramada = normalizarCodigo((leerSala() || {}).codigo || \"\");\n    setTimeout(function () {\n      if (generacion !== _conexionGeneracion || !puedeConectarLegado() ||\n          !salaProgramada || normalizarCodigo((leerSala() || {}).codigo || \"\") !== salaProgramada ||\n          codigoCuadernoActivo() !== salaProgramada) return;\n      conectar();\n    }, Math.round(reintentoMs * jitter));",
+    "next": "    const pendiente = { generacion: _conexionGeneracion, sala: normalizarCodigo((leerSala() || {}).codigo || \"\") };\n    _reconexionPendiente = pendiente;\n    setTimeout(function () {\n      if (_reconexionPendiente !== pendiente) return;\n      const vigente = reintentoLegadoPendiente();\n      _reconexionPendiente = null;\n      if (vigente && puedeConectarLegado()) conectar();\n    }, Math.round(reintentoMs * jitter));",
+    "path": "docs/sync-realtime.js"
+  },
+  {
+    "old": "    if (leerSala() && (!ws || ws.readyState !== WebSocket.OPEN)) {\n      reintentoMs = 1000; conectar();\n    }",
+    "next": "    if (leerSala() && (!ws || (ws.readyState !== WebSocket.OPEN && ws.readyState !== WebSocket.CONNECTING))) {\n      // Automatic wakeups must not bypass an already scheduled retry.\n      if (!reintentoLegadoPendiente()) conectar();\n    }",
+    "path": "docs/sync-realtime.js"
+  }
+]

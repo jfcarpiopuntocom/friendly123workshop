@@ -1,0 +1,2 @@
+# Combined candidate
+Financial parent 0abe4eeb52f85c163fa48d05c7828c5fbddf89d2; synchronization source 5a7eddb491dedac7ab04ad2cf36b3ff0199fc7df. Reuse exact Git blobs from workshop. Thirteen ordered hunks previously checked against pinned product v941. Avoid duplicate retry anchor. ACK test must run after sync-final and before ACK application. Combined gate preserves prior tests and canonical build. Workshop only, no production deployment or real relay traffic. No certification of physical devices or complete durable cursor semantics. L07/L15 reservations respected.

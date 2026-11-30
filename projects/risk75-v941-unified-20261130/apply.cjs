@@ -9,8 +9,6 @@ const original=read('docs/sw.js'),candidate=here('sw.js'),line=s=>s.split('\n').
 if(original.replace(line(original),line(candidate))!==candidate||line(original).slice(line(original).indexOf(' // v448 GOLDEN'))!==here('SW-CACHE-HISTORY.txt').trimEnd())throw Error('SW extraction not reversible');
 if(candidate.replace(line(candidate),line(original))!==original)throw Error('reverse mismatch');
 put('docs/sw.js',candidate);
-const op=JSON.parse(here('op.json')),sync=read(op.path);
-if(sync.split(op.old).length!==2)throw Error('retry anchor');
-put(op.path,sync.replace(op.old,op.next));
+// Sync is applied once by ordered cumulative stages.
 put('docs/cartera.js',here('cartera.js'));put('supabase-relay/transport.mjs',here('transport.mjs'));
 for(const p of ['sw-dos-canales.test.js','supabase-relay-transport.test.js','cartera-restoration.property.test.cjs','cartera-allocation-tuples.property.test.cjs'])put('test/'+p,here(p));

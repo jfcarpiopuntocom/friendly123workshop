@@ -1,0 +1,7 @@
+[
+  {
+    "path": "docs/sync-realtime.js",
+    "old": "    enviarMensaje(tipo, payload, para) {\n      if (!ws || ws.readyState !== WebSocket.OPEN) return false;\n      const op = { opId: uuidCorto(), deviceId: deviceId(), tipo: tipo, para: para || null, payload: payload, fecha: (new Date()).toISOString() };\n      try { cifrar(claveActual, op).then(function (buf) { try { ws.send(buf); } catch (_) {} }); return true; } catch (_) { return false; }\n    },\n",
+    "next": "    enviarMensaje(tipo, payload, para) {\n      const { socket, clave, vigente } = alcanceEnvioLegado();\n      if (!vigente()) return false;\n      const op = { opId: uuidCorto(), deviceId: deviceId(), tipo: tipo, para: para || null, payload: payload, fecha: (new Date()).toISOString() };\n      try { cifrar(clave, op).then(function (buf) { if (vigente()) { try { socket.send(buf); } catch (_) {} } }).catch(function () {}); return true; } catch (_) { return false; }\n    },\n"
+  }
+]

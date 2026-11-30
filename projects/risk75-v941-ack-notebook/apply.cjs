@@ -1,0 +1,1 @@
+'use strict';const fs=require('node:fs');const p='product/docs/sync-realtime.js';let s=fs.readFileSync(p,'utf8');for(const o of require('./ops.json')){if(s.split(o.old).length!==2)throw Error('anchor');s=s.replace(o.old,o.next)}fs.writeFileSync(p,s);
