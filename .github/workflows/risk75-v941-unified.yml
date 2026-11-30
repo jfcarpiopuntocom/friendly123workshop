@@ -32,6 +32,11 @@ jobs:
       - name: Retry witness before materialization
         run: node --test projects/risk75-v941-unified-20261130/retry.test.cjs
       - run: node projects/risk75-v941-unified-20261130/apply.cjs
+      - name: Apply and verify previously isolated financial identity stages
+        run: |
+          node projects/risk75-v941-unified-20261130/identity/run.cjs product
+          node projects/risk75-v941-unified-20261130/identity/monthly-fixture.cjs product
+          cp projects/risk75-v941-unified-20261130/cartera-grouping.property.test.cjs product/test/
       - name: Combined financial, transport and SW gates
         working-directory: product
         run: |
@@ -41,7 +46,7 @@ jobs:
           bash check-sw.sh
           node --check docs/cartera.js
           node --check docs/sync-realtime.js
-          node --require ./test/helpers/sin-red-produccion.cjs --test --test-concurrency=1 --test-timeout=120000 test/cartera-restoration.property.test.cjs test/cartera-allocation-tuples.property.test.cjs test/risk75-cartera-batch.test.cjs test/supabase-relay-transport.test.js test/p0-c38-legacy-transport-quiescence.test.cjs test/c127-s4-legacy-boundary.test.cjs test/e1b3-legacy-visible-tab.test.cjs test/sw-dos-canales.test.js test/p0-sw-document-affinity.test.cjs test/p0-sw-identity-protocol.test.cjs test/p0-sw-install-manifest.test.cjs test/p0-sw-integrity-before-activation.test.cjs test/p0-c179-safari-sw-activate-cache-claim-order.test.cjs test/p0-v835-sw-cloudflare-redirect-navigation.test.cjs
+          node --require ./test/helpers/sin-red-produccion.cjs --test --test-concurrency=1 --test-timeout=120000 test/cartera-restoration.property.test.cjs test/cartera-allocation-tuples.property.test.cjs test/cartera-grouping.property.test.cjs test/payout-ledger-v448.test.js test/payout-audit-2026-10-07.test.js test/commissions-money-ux-browser-v448.test.js test/dashboard-money-conflicts.test.js test/risk75-cartera-batch.test.cjs test/supabase-relay-transport.test.js test/p0-c38-legacy-transport-quiescence.test.cjs test/c127-s4-legacy-boundary.test.cjs test/e1b3-legacy-visible-tab.test.cjs test/sw-dos-canales.test.js test/p0-sw-document-affinity.test.cjs test/p0-sw-identity-protocol.test.cjs test/p0-sw-install-manifest.test.cjs test/p0-sw-integrity-before-activation.test.cjs test/p0-c179-safari-sw-activate-cache-claim-order.test.cjs test/p0-v835-sw-cloudflare-redirect-navigation.test.cjs
       - name: Differential benchmark and minified projection parity
         run: node projects/risk75-v941-unified-20261130/benchmark.cjs | tee cartera-benchmark.json
       - name: Record code-size baseline and candidate
