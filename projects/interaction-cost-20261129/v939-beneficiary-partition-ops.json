@@ -1,0 +1,7 @@
+[
+  {
+    "path": "docs/core/payout-ledger.js",
+    "old": "      const k = String(pid || \"__unassigned__\");",
+    "next": "      const k = pid;"
+  }
+]
