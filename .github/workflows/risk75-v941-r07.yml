@@ -21,6 +21,7 @@ jobs:
           repository: jfcarpiopuntocom/friendly-123
           ref: f9c18bd898426c2c9cb7cbaa706007dc576629a3
           path: product
+          fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
