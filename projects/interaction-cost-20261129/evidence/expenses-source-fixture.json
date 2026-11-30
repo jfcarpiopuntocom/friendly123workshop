@@ -1,0 +1,371 @@
+{
+  "scope": "Original source functions executed with simulated DOM and IndexedDB; no real navigation or browser. Timing is fixture execution, not device performance.",
+  "refs": [
+    "9d1f33e3e202e18255cf06b368476cbbfc43da54",
+    "f63cae4b027575c1710f048a882e18a93cac95a5"
+  ],
+  "matrix": [
+    {
+      "ref": "9d1f33e3e202e18255cf06b368476cbbfc43da54",
+      "n": 0,
+      "indexed": true,
+      "role": "dueno",
+      "fail": false,
+      "full": 1,
+      "index": 0,
+      "rows": 5,
+      "requests": [
+        "/api/reporting/corte",
+        "/api/ubicaciones"
+      ],
+      "renders": 4,
+      "destinations": true,
+      "money": "$35.00",
+      "expenseVisible": true,
+      "returnedTrue": false,
+      "elapsedMs": 23
+    },
+    {
+      "ref": "9d1f33e3e202e18255cf06b368476cbbfc43da54",
+      "n": 100,
+      "indexed": true,
+      "role": "dueno",
+      "fail": false,
+      "full": 1,
+      "index": 0,
+      "rows": 105,
+      "requests": [
+        "/api/reporting/corte",
+        "/api/ubicaciones"
+      ],
+      "renders": 4,
+      "destinations": true,
+      "money": "$35.00",
+      "expenseVisible": true,
+      "returnedTrue": false,
+      "elapsedMs": 1
+    },
+    {
+      "ref": "9d1f33e3e202e18255cf06b368476cbbfc43da54",
+      "n": 1000,
+      "indexed": true,
+      "role": "dueno",
+      "fail": false,
+      "full": 1,
+      "index": 0,
+      "rows": 1005,
+      "requests": [
+        "/api/reporting/corte",
+        "/api/ubicaciones"
+      ],
+      "renders": 4,
+      "destinations": true,
+      "money": "$35.00",
+      "expenseVisible": true,
+      "returnedTrue": false,
+      "elapsedMs": 2
+    },
+    {
+      "ref": "9d1f33e3e202e18255cf06b368476cbbfc43da54",
+      "n": 10000,
+      "indexed": true,
+      "role": "dueno",
+      "fail": false,
+      "full": 1,
+      "index": 0,
+      "rows": 10005,
+      "requests": [
+        "/api/reporting/corte",
+        "/api/ubicaciones"
+      ],
+      "renders": 4,
+      "destinations": true,
+      "money": "$35.00",
+      "expenseVisible": true,
+      "returnedTrue": false,
+      "elapsedMs": 3
+    },
+    {
+      "ref": "9d1f33e3e202e18255cf06b368476cbbfc43da54",
+      "n": 20000,
+      "indexed": true,
+      "role": "dueno",
+      "fail": false,
+      "full": 1,
+      "index": 0,
+      "rows": 20005,
+      "requests": [
+        "/api/reporting/corte",
+        "/api/ubicaciones"
+      ],
+      "renders": 4,
+      "destinations": true,
+      "money": "$35.00",
+      "expenseVisible": true,
+      "returnedTrue": false,
+      "elapsedMs": 4
+    },
+    {
+      "ref": "9d1f33e3e202e18255cf06b368476cbbfc43da54",
+      "n": 50000,
+      "indexed": true,
+      "role": "dueno",
+      "fail": false,
+      "full": 1,
+      "index": 0,
+      "rows": 50005,
+      "requests": [
+        "/api/reporting/corte",
+        "/api/ubicaciones"
+      ],
+      "renders": 4,
+      "destinations": true,
+      "money": "$35.00",
+      "expenseVisible": true,
+      "returnedTrue": false,
+      "elapsedMs": 6
+    },
+    {
+      "ref": "9d1f33e3e202e18255cf06b368476cbbfc43da54",
+      "n": 100,
+      "indexed": false,
+      "role": "dueno",
+      "fail": false,
+      "full": 1,
+      "index": 0,
+      "rows": 105,
+      "requests": [
+        "/api/reporting/corte",
+        "/api/ubicaciones"
+      ],
+      "renders": 4,
+      "destinations": true,
+      "money": "$35.00",
+      "expenseVisible": true,
+      "returnedTrue": false,
+      "elapsedMs": 1
+    },
+    {
+      "ref": "9d1f33e3e202e18255cf06b368476cbbfc43da54",
+      "n": 100,
+      "indexed": true,
+      "role": "dueno",
+      "fail": true,
+      "full": 1,
+      "index": 0,
+      "rows": 105,
+      "requests": [
+        "/api/reporting/corte",
+        "/api/ubicaciones"
+      ],
+      "renders": 4,
+      "destinations": true,
+      "money": "—",
+      "expenseVisible": true,
+      "returnedTrue": false,
+      "elapsedMs": 1
+    },
+    {
+      "ref": "9d1f33e3e202e18255cf06b368476cbbfc43da54",
+      "n": 100,
+      "indexed": true,
+      "role": "encargado",
+      "fail": false,
+      "full": 1,
+      "index": 0,
+      "rows": 105,
+      "requests": [
+        "/api/gastos",
+        "/api/ventas/todas",
+        "/api/ubicaciones"
+      ],
+      "renders": 3,
+      "destinations": true,
+      "money": null,
+      "expenseVisible": true,
+      "returnedTrue": false,
+      "elapsedMs": 1
+    },
+    {
+      "ref": "f63cae4b027575c1710f048a882e18a93cac95a5",
+      "n": 0,
+      "indexed": true,
+      "role": "dueno",
+      "fail": false,
+      "full": 0,
+      "index": 1,
+      "rows": 5,
+      "requests": [
+        "/api/reporting/corte",
+        "/api/ubicaciones"
+      ],
+      "renders": 4,
+      "destinations": true,
+      "money": "$35.00",
+      "expenseVisible": true,
+      "returnedTrue": false,
+      "elapsedMs": 2
+    },
+    {
+      "ref": "f63cae4b027575c1710f048a882e18a93cac95a5",
+      "n": 100,
+      "indexed": true,
+      "role": "dueno",
+      "fail": false,
+      "full": 0,
+      "index": 1,
+      "rows": 5,
+      "requests": [
+        "/api/reporting/corte",
+        "/api/ubicaciones"
+      ],
+      "renders": 4,
+      "destinations": true,
+      "money": "$35.00",
+      "expenseVisible": true,
+      "returnedTrue": false,
+      "elapsedMs": 1
+    },
+    {
+      "ref": "f63cae4b027575c1710f048a882e18a93cac95a5",
+      "n": 1000,
+      "indexed": true,
+      "role": "dueno",
+      "fail": false,
+      "full": 0,
+      "index": 1,
+      "rows": 5,
+      "requests": [
+        "/api/reporting/corte",
+        "/api/ubicaciones"
+      ],
+      "renders": 4,
+      "destinations": true,
+      "money": "$35.00",
+      "expenseVisible": true,
+      "returnedTrue": false,
+      "elapsedMs": 1
+    },
+    {
+      "ref": "f63cae4b027575c1710f048a882e18a93cac95a5",
+      "n": 10000,
+      "indexed": true,
+      "role": "dueno",
+      "fail": false,
+      "full": 0,
+      "index": 1,
+      "rows": 5,
+      "requests": [
+        "/api/reporting/corte",
+        "/api/ubicaciones"
+      ],
+      "renders": 4,
+      "destinations": true,
+      "money": "$35.00",
+      "expenseVisible": true,
+      "returnedTrue": false,
+      "elapsedMs": 1
+    },
+    {
+      "ref": "f63cae4b027575c1710f048a882e18a93cac95a5",
+      "n": 20000,
+      "indexed": true,
+      "role": "dueno",
+      "fail": false,
+      "full": 0,
+      "index": 1,
+      "rows": 5,
+      "requests": [
+        "/api/reporting/corte",
+        "/api/ubicaciones"
+      ],
+      "renders": 4,
+      "destinations": true,
+      "money": "$35.00",
+      "expenseVisible": true,
+      "returnedTrue": false,
+      "elapsedMs": 2
+    },
+    {
+      "ref": "f63cae4b027575c1710f048a882e18a93cac95a5",
+      "n": 50000,
+      "indexed": true,
+      "role": "dueno",
+      "fail": false,
+      "full": 0,
+      "index": 1,
+      "rows": 5,
+      "requests": [
+        "/api/reporting/corte",
+        "/api/ubicaciones"
+      ],
+      "renders": 4,
+      "destinations": true,
+      "money": "$35.00",
+      "expenseVisible": true,
+      "returnedTrue": false,
+      "elapsedMs": 2
+    },
+    {
+      "ref": "f63cae4b027575c1710f048a882e18a93cac95a5",
+      "n": 100,
+      "indexed": false,
+      "role": "dueno",
+      "fail": false,
+      "full": 1,
+      "index": 0,
+      "rows": 105,
+      "requests": [
+        "/api/reporting/corte",
+        "/api/ubicaciones"
+      ],
+      "renders": 4,
+      "destinations": true,
+      "money": "$35.00",
+      "expenseVisible": true,
+      "returnedTrue": false,
+      "elapsedMs": 0
+    },
+    {
+      "ref": "f63cae4b027575c1710f048a882e18a93cac95a5",
+      "n": 100,
+      "indexed": true,
+      "role": "dueno",
+      "fail": true,
+      "full": 0,
+      "index": 1,
+      "rows": 5,
+      "requests": [
+        "/api/reporting/corte",
+        "/api/ubicaciones"
+      ],
+      "renders": 4,
+      "destinations": true,
+      "money": "—",
+      "expenseVisible": true,
+      "returnedTrue": false,
+      "elapsedMs": 1
+    },
+    {
+      "ref": "f63cae4b027575c1710f048a882e18a93cac95a5",
+      "n": 100,
+      "indexed": true,
+      "role": "encargado",
+      "fail": false,
+      "full": 0,
+      "index": 1,
+      "rows": 5,
+      "requests": [
+        "/api/gastos",
+        "/api/ventas/todas",
+        "/api/ubicaciones"
+      ],
+      "renders": 3,
+      "destinations": true,
+      "money": null,
+      "expenseVisible": true,
+      "returnedTrue": false,
+      "elapsedMs": 1
+    }
+  ]
+}
