@@ -7,6 +7,11 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-24.04
+    container:
+      image: mcr.microsoft.com/playwright:v1.62.1-noble
+    defaults:
+      run:
+        shell: bash -e {0}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -20,6 +25,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - run: npm ci --no-audit --no-fund
+        working-directory: product
       - run: APPLY_CANDIDATE=1 node --test projects/risk75-v941-retry-fence/retry.test.cjs
       - name: Existing legacy session and handoff regressions
         working-directory: product
