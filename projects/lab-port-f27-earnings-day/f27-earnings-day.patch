@@ -1,0 +1,176 @@
+diff --git a/docs/core/business-read-model.js b/docs/core/business-read-model.js
+index 2d2d4cf..19a5028 100644
+--- a/docs/core/business-read-model.js
++++ b/docs/core/business-read-model.js
+@@ -141,6 +141,17 @@
+   const key=stable(g.first);
+   return g.repeats.some(v=>stable(v)!==key);
+  }
++ // Keep the normal safe-integer path; retain exact overflow until the cut ends.
++ function accumulate(a,b){
++  if(a===null||!Number.isSafeInteger(b))return null;
++  if(typeof a==='bigint')return a+BigInt(b);
++  const n=a+b;
++  return Number.isSafeInteger(n)?n:BigInt(a)+BigInt(b);
++ }
++ function seal(a){
++  if(typeof a!=='bigint')return a;
++  const n=Number(a);return Number.isSafeInteger(n)?n:null;
++ }
+  function businessResult(input){
+   input=input||{};const zone=input.zone||'America/Guayaquil',scope=input.scope||{},coverage=input.coverage||{};
+   const month=String(input.month||''),period=input.period||{};
+@@ -156,17 +167,6 @@
+    expensesCents:0,directExpensesCents:0,generalExpensesCents:0,contributionCents:null,houseAfterExpensesCents:null,
+    cashCents:null,houseAdjustmentsCents:0,sourceIds:{sales:[],expenses:[],adjustments:[]},warnings:[],coverage:{sales:coverage.sales!==false,expenses:coverage.expenses!==false,adjustments:coverage.adjustments!==false},
+    period:{from,to,zone},inventoryExpenseUnclassified:false};
+-  // Keep the normal safe-integer path; retain exact overflow until the cut ends.
+-  function accumulate(a,b){
+-   if(a===null||!Number.isSafeInteger(b))return null;
+-   if(typeof a==='bigint')return a+BigInt(b);
+-   const n=a+b;
+-   return Number.isSafeInteger(n)?n:BigInt(a)+BigInt(b);
+-  }
+-  function seal(a){
+-   if(typeof a!=='bigint')return a;
+-   const n=Number(a);return Number.isSafeInteger(n)?n:null;
+-  }
+   const warnings=new Set();let saleConflict=false,expenseConflict=false,adjustmentConflict=false,unknownReturn=false,directionUnknown=false;
+   // Accrued contractual allocations, before payments. Refunds and corrections
+   // share the same dated signed projection as profit; receipts never add earnings.
+@@ -273,5 +273,5 @@
+   if(coverage.coherent===false){out.contributionCents=null;out.houseAfterExpensesCents=null;warnings.add('unverified-financial-cut');}
+   out.sourceIds.sales.sort();out.sourceIds.expenses.sort();out.sourceIds.adjustments.sort();out.warnings=[...warnings].sort();return out;
+  }
+- return {stock,inventory,expiry,day,number:finite,quantity,sum,daily,margin,monthly,saleAmounts,recalculateTax,eventKey,businessResult,indexReceipts,receiptConflict};
++ return {stock,inventory,expiry,day,number:finite,quantity,sum,daily,margin,monthly,saleAmounts,recalculateTax,eventKey,businessResult,indexReceipts,receiptConflict,accumulate,seal,saleDay};
+ });
+diff --git a/docs/core/finance-report.js b/docs/core/finance-report.js
+index 62ca4eb..bb06bc7 100644
+--- a/docs/core/finance-report.js
++++ b/docs/core/finance-report.js
+@@ -57,12 +57,12 @@
+     const total=blank(null,null);
+     const add=(row,amounts,sign)=>{
+       row.units=RM.sum([row.units,amounts.units===null?null:sign*amounts.units]);
+-      row.netCents=RM.sum([row.netCents,amounts.revenueCents===null?null:sign*amounts.revenueCents]);
+-      row.costCents=RM.sum([row.costCents,amounts.costCents===null?null:sign*amounts.costCents]);
+-      row.commissionCents=RM.sum([row.commissionCents,amounts.artistCents===null?null:sign*amounts.artistCents]);
++      row.netCents=RM.accumulate(row.netCents,amounts.revenueCents===null?null:sign*amounts.revenueCents);
++      row.costCents=RM.accumulate(row.costCents,amounts.costCents===null?null:sign*amounts.costCents);
++      row.commissionCents=RM.accumulate(row.commissionCents,amounts.artistCents===null?null:sign*amounts.artistCents);
+       const profit=amounts.houseCents===null||amounts.costCents===null
+         ? null:RM.sum([amounts.houseCents,-amounts.costCents]);
+-      row.profitCents=RM.sum([row.profitCents,profit===null?null:sign*profit]);
++      row.profitCents=RM.accumulate(row.profitCents,profit===null?null:sign*profit);
+       if(amounts.costCents===null)row.salesWithoutCost++;
+     };
+     // Reuse the core's exact receipt evidence index before applying view filters.
+@@ -74,7 +74,7 @@
+       if(!v)continue;
+       const id=v.id==null?'':String(v.id),conflicting=conflicts.has(id);
+       if(!conflicting&&(v.borrado||v.anulada))continue;
+-      const d=RM.day(v.fechaLocal||v.fecha,zone);
++      const d=RM.saleDay(v,zone);
+       const returnDay=v.devuelta?RM.day(v.fechaDevolucion,zone):'';
+       const signs=[within(d)?1:0,v.devuelta&&within(returnDay)?-1:0].filter(Boolean);
+       if(!signs.length)continue;
+@@ -90,8 +90,11 @@
+       for(const sign of signs){add(groups.get(key),amounts,sign);add(total,amounts,sign);}
+     }
+     const rows=[total,...groups.values()];
+-    for(const row of rows)row.marginPct=row.profitCents===null||row.netCents===null||
++    for(const row of rows){
++      for(const k of ['netCents','costCents','commissionCents','profitCents'])row[k]=RM.seal(row[k]);
++      row.marginPct=row.profitCents===null||row.netCents===null||
+       row.netCents===0?null:Math.round(row.profitCents*1000/row.netCents)/10;
++    }
+     return rows;
+   }
+   return { build, earnings };
+diff --git a/test/p0-dashboard-d3-profit-native.browser.cjs b/test/p0-dashboard-d3-profit-native.browser.cjs
+index fe9f16d..1183864 100644
+--- a/test/p0-dashboard-d3-profit-native.browser.cjs
++++ b/test/p0-dashboard-d3-profit-native.browser.cjs
+@@ -115,6 +115,30 @@ for(const [name,engine] of [['Chromium',chromium],['WebKit',webkit]]){
+     await page.waitForFunction(()=>window.d3Table?.getCalcResults()?.bottom?.ganancia===25.7);
+     assert.equal((await footer.innerText()).trim(),'$25.70');
+     assert.deepEqual(errors,[]);
++    // F27: safe final net survives unsafe intermediate sums in either order.
++    const huge={id:'huge',productoId:'extreme',productoNombre:'Synthetic extreme',cantidad:1,
++      precioUnit:90071992547409.9,costoUnit:0,noCommission:true,
++      fecha:'2026-11-17T12:00:00Z',devuelta:true,fechaDevolucion:'2026-11-17T13:00:00Z'};
++    const tiny={...huge,id:'tiny',precioUnit:.02,devuelta:false,fechaDevolucion:null};
++    for(const ordered of [[huge,tiny],[tiny,huge]]){
++      await run(ordered);
++      await page.waitForFunction(()=>window.d3Table?.getDataCount('active')===1);
++      await page.waitForFunction(()=>window.d3Table?.getCalcResults()?.bottom?.ganancia===.02);
++      assert.equal((await footer.innerText()).trim(),'$0.02');
++      const values=await page.evaluate(()=>window.d3Table.getData());
++      assert.equal(values[0].ganancia,.02);
++      assert.equal(values[0].recaudado,.02);
++    }
++
++    const correctedDay={...tiny,id:'corrected-business-day',productoId:'day',
++      productoNombre:'Synthetic business day',precioUnit:35,costoUnit:10,
++      fecha:'2026-11-17T04:59:00Z',relojDesfaseMs:120000};
++    await run([correctedDay]);
++    await page.waitForFunction(()=>window.d3Table?.getCalcResults()?.bottom?.ganancia===25);
++    assert.equal((await footer.innerText()).trim(),'$25.00');
++    const datedRows=await page.evaluate(()=>window.d3Table.getData());
++    assert.equal(datedRows[0].recaudado,35);
++    assert.deepEqual(errors,[]);
+     await page.close();
+    }finally{await browser?.close();}
+  });
+diff --git a/test/risk75-f27-earnings-day.test.cjs b/test/risk75-f27-earnings-day.test.cjs
+new file mode 100644
+index 0000000..1d7fb29
+--- /dev/null
++++ b/test/risk75-f27-earnings-day.test.cjs
+@@ -0,0 +1,45 @@
++const assert = require('node:assert/strict');
++const test = require('node:test');
++const R = require('../docs/core/business-read-model.js');
++const F = require('../docs/core/finance-report.js');
++
++const zone = 'America/Guayaquil';
++const sale = (id, extra = {}) => ({
++  id, fecha: '2026-11-01', cantidad: 1, precioUnit: 35, costoUnit: 10,
++  productoId: 'p', productoNombre: 'Product', noCommission: true, ...extra,
++});
++const earnings = (sales, from, to = from, dimension = 'product') => F.earnings({
++  sales, period: { from, to }, zone,
++}, dimension);
++
++test('D3 signed replay keeps two exact cents in both orders', () => {
++  const refunded = sale('refund', {
++    precioUnit: 90071992547409.9, costoUnit: 0, devuelta: true, fechaDevolucion: '2026-11-02',
++  });
++  const small = sale('small', { precioUnit: 0.02, costoUnit: 0 });
++  assert.equal(R.saleAmounts(refunded).revenueCents, Number.MAX_SAFE_INTEGER);
++  const forward = earnings([refunded, small], '2026-11-01', '2026-11-02');
++  const reverse = earnings([small, refunded], '2026-11-01', '2026-11-02');
++  for (const rows of [forward, reverse]) {
++    assert.equal(rows[0].netCents, 2);
++    assert.equal(rows[0].profitCents, 2);
++    assert.equal(rows[1].netCents, 2);
++    assert.doesNotThrow(() => JSON.stringify(rows));
++  }
++  assert.deepEqual(forward, reverse);
++  const pending = earnings([{ ...small, noCommission: false }], '2026-11-01');
++  assert.equal(pending[0].netCents, 2);
++  assert.equal(pending[0].profitCents, null);
++});
++
++test('D3 shares the corrected business day and explicit date priority', () => {
++  const nearMidnight = sale('midnight', {
++    fecha: '2026-11-01T04:59:00.000Z', relojDesfaseMs: 120000,
++  });
++  assert.equal(R.businessResult({ sales: [nearMidnight], month: '2026-11', zone }).netCents, 3500);
++  assert.equal(earnings([nearMidnight], '2026-11-01')[0].netCents, 3500);
++  assert.equal(earnings([nearMidnight], '2026-10-31')[0].netCents, 0);
++  const explicit = { ...nearMidnight, fechaLocal: '2026-10-31' };
++  assert.equal(earnings([explicit], '2026-11-01')[0].netCents, 0);
++  assert.equal(earnings([explicit], '2026-10-31')[0].netCents, 3500);
++});
