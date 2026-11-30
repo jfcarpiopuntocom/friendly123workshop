@@ -1,7 +1,7 @@
 name: I031 exact cents boundary experiment
 on:
   push:
-    branches: [lab/live-v941-i031-experiment]
+    branches: [lab/live-v941-i031-experiment, lab/live-v941-i031-aggregate]
 permissions:
   contents: read
 jobs:
@@ -12,4 +12,4 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test research/i031-v941/i031.test.cjs
+      - run: node --test research/i031-v941/i031.test.cjs research/i031-v941/aggregate-red.test.cjs
