@@ -1,0 +1,186 @@
+{
+  "ref": "f63cae4b027575c1710f048a882e18a93cac95a5",
+  "scope": "Original source functions executed with simulated ledger. Chain verification stubbed; not evidence of cryptographic integrity or browser resource consumption.",
+  "results": [
+    {
+      "n": 0,
+      "name": "cash-box balance",
+      "calls": 1,
+      "rows": 5,
+      "verifyCalls": 1,
+      "verifyRows": 5,
+      "writes": 0
+    },
+    {
+      "n": 0,
+      "name": "customer balance",
+      "calls": 1,
+      "rows": 5,
+      "verifyCalls": 1,
+      "verifyRows": 5,
+      "writes": 0
+    },
+    {
+      "n": 0,
+      "name": "payment replay",
+      "calls": 1,
+      "rows": 5,
+      "verifyCalls": 0,
+      "verifyRows": 0,
+      "writes": 0
+    },
+    {
+      "n": 0,
+      "name": "payment plan active debt",
+      "calls": 3,
+      "rows": 15,
+      "verifyCalls": 1,
+      "verifyRows": 5,
+      "writes": 0
+    },
+    {
+      "n": 0,
+      "name": "payment plan absent",
+      "calls": 1,
+      "rows": 5,
+      "verifyCalls": 0,
+      "verifyRows": 0,
+      "writes": 0
+    },
+    {
+      "n": 1000,
+      "name": "cash-box balance",
+      "calls": 1,
+      "rows": 1005,
+      "verifyCalls": 1,
+      "verifyRows": 1005,
+      "writes": 0
+    },
+    {
+      "n": 1000,
+      "name": "customer balance",
+      "calls": 1,
+      "rows": 1005,
+      "verifyCalls": 1,
+      "verifyRows": 1005,
+      "writes": 0
+    },
+    {
+      "n": 1000,
+      "name": "payment replay",
+      "calls": 1,
+      "rows": 1005,
+      "verifyCalls": 0,
+      "verifyRows": 0,
+      "writes": 0
+    },
+    {
+      "n": 1000,
+      "name": "payment plan active debt",
+      "calls": 3,
+      "rows": 3015,
+      "verifyCalls": 1,
+      "verifyRows": 1005,
+      "writes": 0
+    },
+    {
+      "n": 1000,
+      "name": "payment plan absent",
+      "calls": 1,
+      "rows": 1005,
+      "verifyCalls": 0,
+      "verifyRows": 0,
+      "writes": 0
+    },
+    {
+      "n": 10000,
+      "name": "cash-box balance",
+      "calls": 1,
+      "rows": 10005,
+      "verifyCalls": 1,
+      "verifyRows": 10005,
+      "writes": 0
+    },
+    {
+      "n": 10000,
+      "name": "customer balance",
+      "calls": 1,
+      "rows": 10005,
+      "verifyCalls": 1,
+      "verifyRows": 10005,
+      "writes": 0
+    },
+    {
+      "n": 10000,
+      "name": "payment replay",
+      "calls": 1,
+      "rows": 10005,
+      "verifyCalls": 0,
+      "verifyRows": 0,
+      "writes": 0
+    },
+    {
+      "n": 10000,
+      "name": "payment plan active debt",
+      "calls": 3,
+      "rows": 30015,
+      "verifyCalls": 1,
+      "verifyRows": 10005,
+      "writes": 0
+    },
+    {
+      "n": 10000,
+      "name": "payment plan absent",
+      "calls": 1,
+      "rows": 10005,
+      "verifyCalls": 0,
+      "verifyRows": 0,
+      "writes": 0
+    },
+    {
+      "n": 50000,
+      "name": "cash-box balance",
+      "calls": 1,
+      "rows": 50005,
+      "verifyCalls": 1,
+      "verifyRows": 50005,
+      "writes": 0
+    },
+    {
+      "n": 50000,
+      "name": "customer balance",
+      "calls": 1,
+      "rows": 50005,
+      "verifyCalls": 1,
+      "verifyRows": 50005,
+      "writes": 0
+    },
+    {
+      "n": 50000,
+      "name": "payment replay",
+      "calls": 1,
+      "rows": 50005,
+      "verifyCalls": 0,
+      "verifyRows": 0,
+      "writes": 0
+    },
+    {
+      "n": 50000,
+      "name": "payment plan active debt",
+      "calls": 3,
+      "rows": 150015,
+      "verifyCalls": 1,
+      "verifyRows": 50005,
+      "writes": 0
+    },
+    {
+      "n": 50000,
+      "name": "payment plan absent",
+      "calls": 1,
+      "rows": 50005,
+      "verifyCalls": 0,
+      "verifyRows": 0,
+      "writes": 0
+    }
+  ]
+}
