@@ -1,0 +1,12 @@
+[
+  {
+    "path": "docs/sync-realtime.js",
+    "old": "            if (msg.kind === \"op\" && msg.ok === true &&\n              leerCola().some(op => op.opId === msg.id && opDeEsteCuaderno(op))) {\n              guardarCola(leerCola().filter(op => op.opId !== msg.id));\n              notificarEstado(estadoActual);\n            }",
+    "next": "            if (msg.kind === \"op\" && msg.ok === true) {\n              const cola = leerCola();\n              const pendientes = cola.filter(op => !(op && op.opId === msg.id && opDeEsteCuaderno(op)));\n              if (pendientes.length !== cola.length && guardarCola(pendientes)) notificarEstado(estadoActual);\n            }"
+  },
+  {
+    "path": "docs/sync-realtime.js",
+    "old": "    if (cola.some(x => x.opId === op.opId)) return true;",
+    "next": "    if (cola.some(x => x && x.opId === op.opId &&\n      (x._salaOrigen && op._salaOrigen\n        ? normalizarCodigo(x._salaOrigen) === normalizarCodigo(op._salaOrigen)\n        : opDeEsteCuaderno(x) && opDeEsteCuaderno(op)))) return true;"
+  }
+]
