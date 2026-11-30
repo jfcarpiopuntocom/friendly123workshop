@@ -46,10 +46,10 @@ jobs:
       - name: Canonical build and combined regressions
         run: |
           cp projects/risk75-v941-sync-final/c38.test.cjs product/test/p0-c38-legacy-transport-quiescence.test.cjs
-          cp projects/risk75-v941-sync-final/v834.test.cjs product/test/p0-v834-delta-retry-no-double.test.cjs test/watchdog-snapshot-pruning-browser.test.cjs test/watchdog-transaction-commit-browser.test.cjs
+          cp projects/risk75-v941-sync-final/v834.test.cjs product/test/p0-v834-delta-retry-no-double.test.cjs
           cd product
           node --check docs/sync-realtime.js
           node scripts/build-min-scripts.cjs
           node scripts/build-min-scripts.cjs --check
           node scripts/gen-manifest.js
-          node --require ./test/helpers/sin-red-produccion.cjs --test --test-concurrency=1 --test-timeout=120000 test/p0-c38-legacy-transport-quiescence.test.cjs test/c127-s4-legacy-boundary.test.cjs test/e1b3-legacy-visible-tab.test.cjs test/pull-cursor-durable-ack.test.cjs test/v670-post-pull-checkpoint.test.cjs test/p0-legacy-manual-replay-http-ack.test.cjs test/realtime-sale-ack-barrier.test.cjs test/p0-v834-delta-retry-no-double.test.cjs
+          node --require ./test/helpers/sin-red-produccion.cjs --test --test-concurrency=1 --test-timeout=120000 test/p0-c38-legacy-transport-quiescence.test.cjs test/c127-s4-legacy-boundary.test.cjs test/e1b3-legacy-visible-tab.test.cjs test/pull-cursor-durable-ack.test.cjs test/v670-post-pull-checkpoint.test.cjs test/p0-legacy-manual-replay-http-ack.test.cjs test/realtime-sale-ack-barrier.test.cjs test/p0-v834-delta-retry-no-double.test.cjs test/watchdog-snapshot-pruning-browser.test.cjs test/watchdog-transaction-commit-browser.test.cjs
