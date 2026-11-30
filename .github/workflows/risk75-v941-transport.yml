@@ -1,0 +1,28 @@
+name: RISK75 v941 bucket transport experiment
+on:
+  push:
+    branches: [lab/risk75-v941-transport-20261130]
+permissions:
+  contents: read
+jobs:
+  experiment:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: jfcarpiopuntocom/friendly-123
+          ref: f9c18bd898426c2c9cb7cbaa706007dc576629a3
+          path: product
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test projects/risk75-v941-transport-20261130/bucket-planner.test.cjs
+      - run: node projects/risk75-v941-transport-20261130/benchmark.cjs product | tee bucket-benchmark.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bucket-benchmark
+          path: bucket-benchmark.json
