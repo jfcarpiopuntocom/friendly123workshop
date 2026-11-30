@@ -16,7 +16,7 @@ async function journey(sources,n,{indexed=true,role="dueno",fail=false}={}){
  const f=new Function("window","document","localStorage","fetch","API","fmtMoney","escHtml","gastoCatLabel","fechaGastoVisible","argHtml","_gastoCatFiltro","_gastosCache",cut(app,"async function cargarGastos(){","async function registrarGasto(){")+";return cargarGastos;")(w,{getElementById:id=>nodes[id]||null},{getItem:k=>k==="f123_timezone"?zone:"en"},fetch,"/api",x=>"$"+Number(x).toFixed(2),String,String,String,JSON.stringify,"",null);
  const start=Date.now();const result=await f();const html=nodes.gastosResumen.innerHTML,match=html.match(/Money received this month \(paid sales \+ payments on account\)<\/div>\s*<div[^>]*>([^<]+)/);
  const out={n,indexed,role,fail,...metrics,money:match?match[1]:null,expenseVisible:nodes.listaGastos.innerHTML.includes("Synthetic rent"),returnedTrue:result===true,elapsedMs:Date.now()-start};
- if(!out.expenseVisible||((role==="dueno"||role==="admin"||role==="contador")&&out.money!==(fail?"—":"$35.00"))||role==="encargado"&&out.money!==null)throw Error("financial fixture mismatch "+JSON.stringify(out));return out;
+ if(!out.expenseVisible||((role==="dueno"||role==="admin"||role==="contador")&&out.money!==(fail?"—":"$35.00"))||["empleado","encargado"].includes(role)&&out.money!==null)throw Error("financial fixture mismatch "+JSON.stringify(out));return out;
 }
 const suites={source:["src/app/app-inline-01.js","docs/hechos.js","docs/core/business-read-model.js","docs/core/sales-audit.js"],runtime:["docs/app-inline-01.min.js","docs/hechos.min.js","docs/core/business-read-model.min.js","docs/core/sales-audit.js"]};
 (async()=>{const roots=process.argv.slice(2);if(roots.length!==2)throw Error('usage: node expenses-cost.cjs BASELINE_CHECKOUT CANDIDATE_CHECKOUT');const out=[];
@@ -27,7 +27,7 @@ for(const [suite,paths] of Object.entries(suites))for(const [i,root] of roots.en
   if(i===0?(r.full!==1||r.rows!==n+5):(r.full!==0||r.index!==1||r.rows!==5))throw Error('cost expectation '+JSON.stringify(r));
   out.push({suite,candidate:i===1,...r});
  }
- for(const c of [{indexed:false},{fail:true},{role:'encargado'},{role:'admin'},{role:'contador'}]){
+ for(const c of [{indexed:false},{fail:true},{role:'empleado'},{role:'admin'},{role:'contador'}]){
   const r=await journey(s,100,c);
   if(c.indexed===false?(r.full!==1||r.index!==0||r.rows!==105):i===0?(r.full!==1||r.rows!==105):(r.full!==0||r.index!==1||r.rows!==5))throw Error('edge cost expectation '+JSON.stringify(r));
   out.push({suite,candidate:i===1,...r});
