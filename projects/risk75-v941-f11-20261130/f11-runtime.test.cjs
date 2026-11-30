@@ -58,3 +58,19 @@ test('F11 complete snapshot guard accepts transitive equivalent aliases but not 
  assert.match(core.validateAliasSnapshot([a],[],[b,e]),/original/);
  assert.match(core.validateAliasSnapshot([a],[],[b,{...d,amountCents:200,items:[{...d.items[0],amountCents:200}]}]),/conflict/i);
 });
+
+test('F11 malformed remote alias conflict context returns an error, never throws',()=>{
+ for(const bad of [{},[null],[{records:[null]}]])assert.match(core.validateAliasSnapshot([a],bad,[b]),/invalid/i);
+});
+test('F11 invalid remote complete sidecar is quarantined without creating money, survives replay and backup',async()=>{
+ const app=browser();await send(app,[a]);
+ const cat=app.catalog();cat.payoutAliases=[p('orphan','z',200)];
+ for(let i=0;i<3;i++)await app.OCSync.aplicarCatalogo(cat,null);
+ const snapshot=await app.request('/api/respaldo/exportar');
+ assert.equal((await view(app)).verified.length,1);
+ assert.equal(snapshot.payoutQuarantine.filter(q=>q.record.id==='orphan').length,1);
+ assert.match(snapshot.payoutQuarantine.find(q=>q.record.id==='orphan').reason,/alias/i);
+ const recovered=browser();await recovered.request('/api/respaldo/importar','POST',snapshot);
+ assert.equal((await view(recovered)).verified.length,1);
+ assert.equal((await recovered.request('/api/respaldo/exportar')).payoutQuarantine.filter(q=>q.record.id==='orphan').length,1);
+});
