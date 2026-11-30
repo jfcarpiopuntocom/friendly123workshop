@@ -1,0 +1,27 @@
+[
+  {
+    "path": "docs/core/business-read-model.js",
+    "old": " function margin(p){",
+    "next": " // Frozen business day wins. Legacy timestamps use the recorded clock correction.\n function saleDay(v,zone){\n  if(v.fechaLocal)return day(v.fechaLocal,zone);\n  const raw=v.fecha;\n  if(/^\\d{4}-\\d{2}-\\d{2}$/.test(String(raw||'')))return day(raw,zone);\n  const offset=Number(v.relojDesfaseMs);\n  if(!Number.isFinite(offset)||offset===0)return day(raw,zone);\n  const corrected=new Date(Date.parse(raw)+offset);\n  return Number.isFinite(corrected.getTime())?day(corrected.toISOString(),zone):'';\n }\n function margin(p){"
+  },
+  {
+    "path": "docs/core/business-read-model.js",
+    "old": "   if(day(v.fechaLocal||v.fecha,zone)===date)count++;",
+    "next": "   if(saleDay(v,zone)===date)count++;"
+  },
+  {
+    "path": "docs/core/business-read-model.js",
+    "old": "   const units=finite(v.cantidad),price=finite(v.precioUnit),cost=finite(v.costoUnit),original=day(v.fechaLocal||v.fecha,zone);",
+    "next": "   const units=finite(v.cantidad),price=finite(v.precioUnit),cost=finite(v.costoUnit),original=saleDay(v,zone);"
+  },
+  {
+    "path": "docs/core/business-read-model.js",
+    "old": "  const saleRelevant=v=>{const d=day(v.fechaLocal||v.fecha,zone),r=v.devuelta?day(v.fechaDevolucion,zone):'';return !d||inPeriod(d)||v.devuelta&&(!r||inPeriod(r));};",
+    "next": "  const saleRelevant=v=>{const d=saleDay(v,zone),r=v.devuelta?day(v.fechaDevolucion,zone):'';return !d||inPeriod(d)||v.devuelta&&(!r||inPeriod(r));};"
+  },
+  {
+    "path": "docs/core/business-read-model.js",
+    "old": "   const original=day(v.fechaLocal||v.fecha,zone),returned=v.devuelta?day(v.fechaDevolucion,zone):'';",
+    "next": "   const original=saleDay(v,zone),returned=v.devuelta?day(v.fechaDevolucion,zone):'';"
+  }
+]

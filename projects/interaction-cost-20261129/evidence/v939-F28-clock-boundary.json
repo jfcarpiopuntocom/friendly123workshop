@@ -1,0 +1,26 @@
+{
+  "id": "F28",
+  "base": "d303b687f783d66cc432650239a31360de8ff41c",
+  "priorWorkshop": "1b40a8b9da002a3f4d0c7d503a1840691bfa43da",
+  "red": {
+    "input": "2026-11-30T04:59:59.000Z + 2000ms",
+    "zone": "America/Guayaquil",
+    "sold": "2026-11-30",
+    "modelDay29": 20,
+    "modelDay30": 0
+  },
+  "green": {
+    "modelDay29": 0,
+    "modelDay30": 20
+  },
+  "localProbe": {
+    "cases": 600,
+    "scope": "source VM; parity with real sales-audit"
+  },
+  "remaining": [
+    "two-device zone change",
+    "invalid civil date in sales-audit",
+    "timezone-less timestamp",
+    "CI"
+  ]
+}
