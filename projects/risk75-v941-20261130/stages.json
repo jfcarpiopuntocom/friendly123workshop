@@ -1,0 +1,30 @@
+[
+  {
+    "sha": "52925298ff5045f2dadc2c327fa32717f049f919",
+    "end": 4,
+    "tests": [
+      "product-sheet-index.property.test.cjs"
+    ]
+  },
+  {
+    "sha": "c6c7f6618464424867c1faa06d52a410a17ec65c",
+    "end": 5,
+    "tests": [
+      "ledger-own-identities.property.test.cjs"
+    ]
+  },
+  {
+    "sha": "25331fc71710d41cb7d5dcd6329f66706c189c40",
+    "end": 9,
+    "tests": [
+      "payment-projection-reuse.property.test.cjs"
+    ]
+  },
+  {
+    "sha": "a20247ecf8ae24c3f778b0cb09d7b0691ca5ed64",
+    "end": 10,
+    "tests": [
+      "payout-unicode-order.property.test.cjs"
+    ]
+  }
+]
