@@ -1,0 +1,17 @@
+[
+  {
+    "path": "test/dashboard-money-conflicts.test.js",
+    "old": "   await app.evaluate(async()=>{\n    OCAuth.rolActual=()=> 'dueno';localStorage.setItem('f123_owned',JSON.stringify({licenseCode:'SYNTHETIC-DASHBOARD-ONLY',nombreNegocio:'Synthetic money review'}));\n    await OCSecure.guardarSecreto('789',['260'],'357','');\n   });",
+    "next": "   // The actual app bundle is deliberately deferred until PIN acceptance.\n   // Seed only synthetic credentials and use the real keypad, not a role stub.\n   await app.waitForFunction(()=>window.OCSecure&&window.OCAuth&&window.OCYjs?.estado==='activo'&&window.OCYjs.meta);\n   await app.evaluate(async()=>{\n    localStorage.setItem('f123_owned',JSON.stringify({licenseCode:'SYNTHETIC-DASHBOARD-ONLY',nombreNegocio:'Synthetic money review'}));\n    await OCSecure.guardarSecreto('731',['260'],'357','');\n    OCYjs.canal.recuperando=false;\n    OCYjs.meta.set('pinsRol',{owner:'731',emp:'260',acct:'357'});\n    OCYjs.meta.set('ownerPinConfirmado','731');\n   });\n   for(const d of '731')await app.locator('#oc-pad button[data-d=\"'+d+'\"]').click();\n   await app.waitForFunction(()=>OCAuth.rolActual()==='dueno');\n   await app.waitForFunction(()=>window.__ocPostPinListo===true&&typeof window.cargarComisiones==='function');\n   if(await app.locator('#am-welcome.abierto').isVisible())await app.locator('#am-welcome button').last().click();"
+  },
+  {
+    "path": "test/dashboard-money-conflicts.test.js",
+    "old": "document.getElementById('oc-gate')?.remove();await (_ocMesComisiones=",
+    "next": "await (_ocMesComisiones="
+  },
+  {
+    "path": "test/dashboard-money-conflicts.test.js",
+    "old": "await dash.locator('#pin').fill('789');",
+    "next": "await dash.locator('#pin').fill('731');"
+  }
+]
