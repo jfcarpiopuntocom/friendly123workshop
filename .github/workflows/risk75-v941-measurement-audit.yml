@@ -1,0 +1,23 @@
+name: RISK75 source measurement audit
+on:
+  push:
+    branches: [lab/live-v941-measurement-audit]
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: jfcarpiopuntocom/friendly-123
+          ref: f9c18bd898426c2c9cb7cbaa706007dc576629a3
+          path: product
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test projects/risk75-v941-unified-20261130/measure.test.cjs
+      - run: cmp product/src/pago-intento-idb.mjs product/docs/pago-intento-idb.mjs
+      - run: node projects/risk75-v941-unified-20261130/measure.cjs
