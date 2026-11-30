@@ -1,0 +1,1 @@
+Selective L02 build-only transfer from lab dc32cd8d9e435fad1d7272c7797b6ec63481cc45 onto 2eeb9f6eb05234d5a0d7d10d340afd971fad3be3. Extract existing receipt grouping into shared helper, preserve earnings implementation. Independent source VM 4/4 groups, CI required. No production or lab changes.

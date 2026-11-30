@@ -1,0 +1,1 @@
+'use strict';const fs=require('node:fs');for(const o of require('./ops.json')){const p='product/'+o.path,s=fs.readFileSync(p,'utf8');if(s.split(o.old).length!==2)throw Error('anchor '+p);fs.writeFileSync(p,s.replace(o.old,o.next));}fs.copyFileSync(__dirname+'/l02.test.cjs','product/test/l02-adjustment-sales.property.test.cjs');
