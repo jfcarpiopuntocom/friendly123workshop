@@ -35,11 +35,16 @@ for(const name of fs.readdirSync(dir).filter(x=>x.endsWith('.cjs')).sort()){
 }
 const ver=JSON.parse(fs.readFileSync(path.join(root,'docs/version.json'),'utf8'));
 if(ver.version!=='v0.9.39'||ver.shell!=='f123-shell-v939'||ver.cacheGeneration!=='golden477')throw Error('unexpected release identity');
-Object.assign(ver,{version:'v0.9.40',fecha:'2026-11-30',changelog:'v0.9.40: correcciones de integridad, persistencia y rendimiento RISK75.',shell:'f123-shell-v940',releaseName:'v0.9.40',cacheGeneration:'golden478'});
+const history=git('log','--format=','-p',base,'--','docs/version.json');
+const max=(re,floor)=>Math.max(floor,...[...history.matchAll(re)].map(x=>Number(x[1])));
+const shellNo=max(/f123-shell-v([0-9]+)/g,939)+1;
+const generation=max(/golden([0-9]+)/g,477)+1;
+const version='v0.'+Math.floor(shellNo/100)+'.'+shellNo%100;
+Object.assign(ver,{version,fecha:'2026-11-30',changelog:version+': correcciones de integridad, persistencia y rendimiento RISK75.',shell:'f123-shell-v'+shellNo,releaseName:version,cacheGeneration:'golden'+generation});
 fs.writeFileSync(path.join(root,'docs/version.json'),JSON.stringify(ver,null,2)+'\n');
 function replace(rel,old,next,count){const f=path.join(root,rel),s=fs.readFileSync(f,'utf8');if(s.split(old).length!==count+1)throw Error('identity anchor '+rel+' '+old);fs.writeFileSync(f,s.replaceAll(old,next));}
-replace('docs/sw.js','const CACHE = "f123-shell-v939";','const CACHE = "f123-shell-v940";',1);
-replace('docs/sw.js','const CACHE_GENERACION = "-golden477";','const CACHE_GENERACION = "-golden478";',1);
-replace('docs/dashboard.html','f123-shell-v939','f123-shell-v940',1);
-replace('docs/dashboard.html','v0.9.39','v0.9.40',2);
-console.log('Prepared exact source, historical tests and provisional release identity');
+replace('docs/sw.js','const CACHE = "f123-shell-v939";','const CACHE = "'+ver.shell+'";',1);
+replace('docs/sw.js','const CACHE_GENERACION = "-golden477";','const CACHE_GENERACION = "-'+ver.cacheGeneration+'";',1);
+replace('docs/dashboard.html','f123-shell-v939',ver.shell,1);
+replace('docs/dashboard.html','v0.9.39',ver.version,2);
+console.log('Prepared exact source, historical tests and new release identity',JSON.stringify(ver));
