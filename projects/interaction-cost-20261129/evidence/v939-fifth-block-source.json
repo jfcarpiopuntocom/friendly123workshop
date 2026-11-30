@@ -1,0 +1,42 @@
+{
+  "ref": "d303b687f783d66cc432650239a31360de8ff41c",
+  "evidence": {
+    "H21_flat": {
+      "red": "$90.00",
+      "green": "$30.00"
+    },
+    "H23": {
+      "redCalls": [
+        "/api/gastos",
+        "/api/ventas/todas",
+        "cartera_abono",
+        "/api/ubicaciones"
+      ],
+      "greenCalls": [
+        "/api/gastos",
+        "/api/ventas/todas",
+        "/api/ubicaciones"
+      ],
+      "redOwnerProjections": 2,
+      "greenOwnerProjections": 0,
+      "destinationsEqual": true,
+      "remaining": "legacy sales report for destination selector only"
+    },
+    "H24": {
+      "red": {
+        "afterNew": true,
+        "oldOverwrote": true
+      },
+      "green": {
+        "afterNew": true,
+        "oldOverwrote": false
+      }
+    },
+    "H25": {
+      "filterToggles": 5,
+      "readsAfterToggles": 0,
+      "explicitRefreshReads": 3,
+      "oldHandlerIgnored": true
+    }
+  }
+}

@@ -223,5 +223,60 @@
     "path": "docs/vista-perchas.js",
     "old": "    for (const u of perchas) {\n      const r = RM.businessResult({sales:buckets.get(String(u.id)) || [], adjustments:corte.ajustesComision,",
     "next": "    // Keep every conflicting copy of an adjustment together. A copy\n    // referencing another shelf or a missing sale can invalidate the group.\n    const locationsBySale = new Map(), adjustmentBuckets = new Map(), adjustmentGroups = new Map();\n    for (const [loc, copies] of buckets) {\n      for (const v of copies) {\n        if (v.id == null) continue;\n        const key = String(v.id);\n        if (!locationsBySale.has(key)) locationsBySale.set(key, new Set());\n        locationsBySale.get(key).add(loc);\n      }\n    }\n    function distribuirAjustes(group) {\n      const locations = new Set();\n      for (const a of group) for (const loc of locationsBySale.get(String(a.ventaId || '')) || []) locations.add(loc);\n      for (const loc of locations) {\n        if (!adjustmentBuckets.has(loc)) adjustmentBuckets.set(loc, []);\n        for (const a of group) adjustmentBuckets.get(loc).push(a);\n      }\n    }\n    for (const a of corte.ajustesComision) {\n      if (!a) continue;\n      if (a.id == null || a.id === '') { distribuirAjustes([a]); continue; }\n      const key = String(a.id);\n      if (!adjustmentGroups.has(key)) adjustmentGroups.set(key, []);\n      adjustmentGroups.get(key).push(a);\n    }\n    for (const group of adjustmentGroups.values()) distribuirAjustes(group);\n    for (const u of perchas) {\n      const r = RM.businessResult({sales:buckets.get(String(u.id)) || [], adjustments:adjustmentBuckets.get(String(u.id)) || [],"
+  },
+  {
+    "path": "src/app/app-inline-01.js",
+    "old": "      if (!v || v.anulada || v.devuelta) continue;\n      const fp = (v.info && v.info.formaPago) || \"\";\n      if (fp === \"fiado\" || fp === \"cortesia\") continue;",
+    "next": "      if (!v || v.borrado || v.anulada || v.devuelta) continue;\n      const fp = v.formaPago || (v.info && v.info.formaPago) || \"\";\n      if (fp === \"fiado\" || fp === \"cortesia\" || v.cortesia || (v.info && v.info.cortesia)) continue;"
+  },
+  {
+    "path": "src/app/app-inline-01.js",
+    "old": "if (anterior.firma !== firma && (anterior.mes === _mesActual || mes === _mesActual))",
+    "next": "if (anterior.firma !== firma && (!anterior.mes || !mes || anterior.mes === _mesActual || mes === _mesActual))"
+  },
+  {
+    "path": "src/app/app-inline-01.js",
+    "old": "  let corteFinanciero = null;\n  const rolCorte = (window.OCAuth && window.OCAuth.rolActual) ? window.OCAuth.rolActual() : \"\";\n  if ([\"dueno\",\"admin\",\"contador\",\"demo\"].includes(rolCorte))",
+    "next": "  let corteFinanciero = null;\n  const rolCorte = (window.OCAuth && window.OCAuth.rolActual) ? window.OCAuth.rolActual() : \"\";\n  const verDinero = [\"dueno\",\"admin\",\"contador\"].includes(rolCorte);\n  if (verDinero)"
+  },
+  {
+    "path": "src/app/app-inline-01.js",
+    "old": "  let comPaga = null, comRecibe = null;\n  try {",
+    "next": "  let comPaga = null, comRecibe = null;\n  if (verDinero || window.OCExpenseReceipt) try {"
+  },
+  {
+    "path": "src/app/app-inline-01.js",
+    "old": "    ventasParaGastos = sales;\n    const month = _mesActual;",
+    "next": "    ventasParaGastos = sales;\n    if (verDinero) {\n    const month = _mesActual;"
+  },
+  {
+    "path": "src/app/app-inline-01.js",
+    "old": "    comRecibe = houseReport.commissionReceivableCents === null ? null : houseReport.commissionReceivableCents / 100;\n  } catch (_) {}",
+    "next": "    comRecibe = houseReport.commissionReceivableCents === null ? null : houseReport.commissionReceivableCents / 100;\n    }\n  } catch (_) {}"
+  },
+  {
+    "path": "src/app/app-inline-01.js",
+    "old": "  let recibidoMes = null;\n  try {\n    const hechos",
+    "next": "  let recibidoMes = null;\n  if (verDinero) try {\n    const hechos"
+  },
+  {
+    "path": "src/app/app-inline-01.js",
+    "old": "  const catCont = document.getElementById(\"gastosPorCategoria\");\n  if (catCont) {",
+    "next": "  function pintarFiltroGastos() {\n  if (!vigente()) return;\n  const catCont = document.getElementById(\"gastosPorCategoria\");\n  if (catCont) {"
+  },
+  {
+    "path": "src/app/app-inline-01.js",
+    "old": "      _gastoCatFiltro = (c && c === _gastoCatFiltro) ? \"\" : c;\n      cargarGastos();",
+    "next": "      if (!vigente()) return;\n      _gastoCatFiltro = (c && c === _gastoCatFiltro) ? \"\" : c;\n      pintarFiltroGastos();"
+  },
+  {
+    "path": "src/app/app-inline-01.js",
+    "old": "  if (window.OCExpenseReceipt) window.OCExpenseReceipt.destinations(ventasParaGastos || [], zone, perchasParaGastos);\n  if (!gastos.length)",
+    "next": "  if (!gastos.length)"
+  },
+  {
+    "path": "src/app/app-inline-01.js",
+    "old": "    </div>`).join(\"\");\n}\nasync function registrarGasto(){",
+    "next": "    </div>`).join(\"\");\n  }\n  if (window.OCExpenseReceipt) window.OCExpenseReceipt.destinations(ventasParaGastos || [], zone, perchasParaGastos);\n  pintarFiltroGastos();\n}\nasync function registrarGasto(){"
   }
 ]
