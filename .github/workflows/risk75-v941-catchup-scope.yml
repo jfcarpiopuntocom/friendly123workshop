@@ -1,0 +1,29 @@
+name: RISK75 catchup scope and common guard
+on:
+  push:
+    branches: [lab/live-v941-catchup-scope]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: jfcarpiopuntocom/friendly-123
+          ref: f9c18bd898426c2c9cb7cbaa706007dc576629a3
+          path: product
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test projects/risk75-v941-catchup-scope/catchup.test.cjs
+      - name: Apply exact combined candidate and check syntax
+        run: |
+          node -e "const fs=require('fs'),p='product/docs/sync-realtime.js';let s=fs.readFileSync(p,'utf8');for(const o of [...require('./projects/risk75-v941-catchup-scope/combined.json'),require('./projects/risk75-v941-catchup-scope/op.json')]){if(s.split(o.old).length!==2)throw Error('anchor');s=s.replace(o.old,o.next)}fs.writeFileSync(p,s)"
+          cd product
+          node --check docs/sync-realtime.js
+          node --test test/p0-legacy-manual-replay-http-ack.test.cjs test/realtime-sale-ack-barrier.test.cjs
