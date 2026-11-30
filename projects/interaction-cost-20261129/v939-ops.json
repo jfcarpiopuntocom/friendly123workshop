@@ -313,5 +313,25 @@
     "path": "docs/mock-backend.js",
     "old": "      for (const m of vista.historial) {\n        if (m.tipo !== \"cargo\" || m.ventaId) continue;\n        const r = await window.AMG.Cartera.opcionesVinculo(clienteId, m.id, ventas);\n        m.vinculables = r ? r.opciones.length : 0;\n      }",
     "next": "      const pendientes = vista.historial.filter(m => m.tipo === \"cargo\" && !m.ventaId);\n      if (pendientes.length) {\n        if (typeof window.AMG.Cartera.contarVinculos === \"function\") {\n          const counts = await window.AMG.Cartera.contarVinculos(clienteId, pendientes.map(m => m.id), ventas);\n          pendientes.forEach((m, i) => { m.vinculables = counts[i]; });\n        } else {\n          for (const m of pendientes) {\n            const r = await window.AMG.Cartera.opcionesVinculo(clienteId, m.id, ventas);\n            m.vinculables = r ? r.opciones.length : 0;\n          }\n        }\n      }"
+  },
+  {
+    "path": "docs/mock-backend.js",
+    "old": "  function ventasParaReportes(uid) {",
+    "next": "  // H14/H23: selectors need identities, not the commission obligations ledger.\n  function ventasParaDestinos(uid) {\n    const porId = new Map();\n    for (const p of productos) if (p && !porId.has(p.id)) porId.set(p.id, p);\n    return ventasActivas().filter(v => !uid || uid === \"todas\" || v.ubicacionId === uid).map(v => {\n      const p = porId.get(v.productoId);\n      return {\n        id: v.id, productoNombre: p ? p.nombre : \"(deleted product)\",\n        ubicacionId: v.ubicacionId, ubicacionNombre: nombreUbic(v.ubicacionId),\n        tipoProducto: p ? (p.tipoProducto || \"normal\") : \"normal\",\n        eventoNombre: (v.info && v.info.nombreEvento) || \"\",\n        eventoId: (v.info && (v.info.eventoId || v.info.eventOccurrenceId || v.info.ocurrenciaId)) || null,\n        eventoFecha: (v.info && v.info.fechaEvento) || \"\"\n      };\n    });\n  }\n  function ventasParaReportes(uid) {"
+  },
+  {
+    "path": "docs/mock-backend.js",
+    "old": "      if (path === \"/api/ventas/todas\") return J(ventasParaReportes(uid));",
+    "next": "      if (path === \"/api/ventas/todas\") return J(q.get(\"proyeccion\") === \"destinos\" ? ventasParaDestinos(uid) : ventasParaReportes(uid));"
+  },
+  {
+    "path": "src/app/app-inline-01.js",
+    "old": "  try { rows = await (await fetch(`${API}/ventas/todas`)).json(); } catch (_) { rows = []; }\n  const mapa = new Map();",
+    "next": "  try { rows = await (await fetch(`${API}/ventas/todas?proyeccion=destinos`)).json(); } catch (_) { rows = []; }\n  const mapa = new Map();"
+  },
+  {
+    "path": "src/app/app-inline-01.js",
+    "old": "const response = corteFinanciero ? {ok:true,json:async()=>corteFinanciero.ventas} : await fetch(`${API}/ventas/todas`);",
+    "next": "const response = corteFinanciero ? {ok:true,json:async()=>corteFinanciero.ventas} : await fetch(`${API}/ventas/todas${verDinero ? \"\" : \"?proyeccion=destinos\"}`);"
   }
 ]

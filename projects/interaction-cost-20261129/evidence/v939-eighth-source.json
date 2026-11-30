@@ -1,0 +1,57 @@
+{
+  "H14_H23": {
+    "parity": true,
+    "fields": [
+      "id",
+      "productoNombre",
+      "ubicacionId",
+      "ubicacionNombre",
+      "tipoProducto",
+      "eventoNombre",
+      "eventoId",
+      "eventoFecha"
+    ],
+    "scopes": [
+      {
+        "uid": "todas",
+        "rows": 10000,
+        "oldReads": 2,
+        "newReads": 1,
+        "oldObligationBuilds": 1,
+        "newObligationBuilds": 0,
+        "oldBytes": 10433320,
+        "newBytes": 1813331
+      },
+      {
+        "uid": "u1",
+        "rows": 5000,
+        "oldReads": 2,
+        "newReads": 1,
+        "oldObligationBuilds": 1,
+        "newObligationBuilds": 0,
+        "oldBytes": 5208638,
+        "newBytes": 898660
+      },
+      {
+        "uid": "u2",
+        "rows": 5000,
+        "oldReads": 2,
+        "newReads": 1,
+        "oldObligationBuilds": 1,
+        "newObligationBuilds": 0,
+        "oldBytes": 5224683,
+        "newBytes": 914672
+      },
+      {
+        "uid": "missing",
+        "rows": 0,
+        "oldReads": 2,
+        "newReads": 1,
+        "oldObligationBuilds": 1,
+        "newObligationBuilds": 0,
+        "oldBytes": 2,
+        "newBytes": 2
+      }
+    ]
+  }
+}

@@ -35,6 +35,7 @@ jobs:
           node projects/interaction-cost-20261129/v939-fifth-run.cjs baseline product
           node projects/interaction-cost-20261129/v939-sixth-run.cjs baseline product
           node projects/interaction-cost-20261129/v939-seventh-run.cjs baseline product
+          node projects/interaction-cost-20261129/v939-eighth-run.cjs baseline product
           cp projects/interaction-cost-20261129/v939-tests/*.cjs product/test/
       - run: npm ci --no-audit --no-fund
         working-directory: product
