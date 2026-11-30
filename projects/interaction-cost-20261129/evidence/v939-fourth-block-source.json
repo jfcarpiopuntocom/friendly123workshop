@@ -1,0 +1,12 @@
+{
+  "ref": "d303b687f783d66cc432650239a31360de8ff41c",
+  "evidence": {
+    "H03": {
+      "baselineEntries": 1000500,
+      "candidateEntries": 10106,
+      "exactParity": true,
+      "shelves": 100,
+      "adjustments": 10005
+    }
+  }
+}

@@ -1,0 +1,1 @@
+'use strict';const fs=require('node:fs'),path=require('node:path'),verify=require('./v939-fourth-verify.cjs');const [base,candidate]=process.argv.slice(2),read=(root,p)=>fs.readFileSync(path.join(root,p),'utf8');console.log(JSON.stringify(verify(read(base,'docs/vista-perchas.js'),read(candidate,'docs/vista-perchas.js'),read(candidate,'docs/core/business-read-model.js')),null,2));
