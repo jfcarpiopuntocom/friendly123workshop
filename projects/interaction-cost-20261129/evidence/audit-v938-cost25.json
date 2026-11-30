@@ -173,9 +173,10 @@
       "negative": true
     },
     "09": {
-      "status": 403,
+      "status": "reproduced",
       "prior": "Debt $10.00",
-      "after": ""
+      "after": "",
+      "httpStatus": 403
     }
   }
 }
