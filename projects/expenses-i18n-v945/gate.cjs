@@ -15,9 +15,6 @@ async function runExpenseGate(files,spec,assert){
  const events=[];const win={dispatchEvent(e){events.push(e.type)}};
  new Function("window","document","localStorage","navigator","CustomEvent",i18n)(win,doc,localStorage,{language:"es"},function(type){this.type=type});
  const t=win.t,tf=win.tf,lang=win.OCI18n;
- for(const [k,v] of Object.entries(spec.keys)){lang.setLang("en");assert(t("exp."+k)===v[0],"EN dictionary "+k);lang.setLang("es");assert(t("exp."+k)===v[1],"ES dictionary "+k)}
- const section=html.slice(html.indexOf('<section id="vista-gastos"'),html.indexOf('<!-- VISTA: AVANZADO -->'));
- for(const k of ["exp.tagline","exp.conceptPlaceholder","exp.category","exp.amount","exp.add"])assert(section.includes(k),"static binding "+k);
  const now=new Date().toISOString(),day=x=>String(x??"").slice(0,10);
  let data=[{id:"fixture",concepto:"Customer-entered description",monto:12.5,categoria:"rent",factura:"INV-73",fecha:now,metodoPago:"cash"}],readFail=false,role="dueno",writes=0,alerts=[],confirms=[];
  win.OCAuth={rolActual:()=>role,usuarioActual:()=>({id:"test"})};
@@ -29,6 +26,11 @@ async function runExpenseGate(files,spec,assert){
  const esc=x=>String(x??"").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;");
  const api=new Function("window","document","localStorage","fetch","API","t","tf","fmtMoney","escHtml","argHtml","ocAlert","ocConfirm","clearTimeout","setTimeout","_gastosCache",code)(win,doc,localStorage,fetch,"/api",t,tf,x=>"$"+Number(x).toFixed(2),esc,x=>esc(JSON.stringify(x)),async x=>alerts.push(x),async x=>{confirms.push(x);return false},()=>{},()=>1,[]);
  const summary=el("gastosResumen"),list=el("listaGastos"),msg=el("gastoMsg");
+ lang.setLang("es");await api.cargarGastos();assert(summary.innerHTML.includes("Gastos de este mes"),"Spanish expense summary");assert(!summary.innerHTML.includes("Expenses this month"),"no English monthly label");
+ for(const [k,v] of Object.entries(spec.keys)){lang.setLang("en");assert(t("exp."+k)===v[0],"EN dictionary "+k);lang.setLang("es");assert(t("exp."+k)===v[1],"ES dictionary "+k)}
+ const section=html.slice(html.indexOf('<section id="vista-gastos"'),html.indexOf('<!-- VISTA: AVANZADO -->'));
+ for(const k of ["exp.tagline","exp.conceptPlaceholder","exp.category","exp.amount","exp.add"])assert(section.includes(k),"static binding "+k);
+
  for(const l of ["en","es","en","es"]){lang.setLang(l);await api.cargarGastos();assert(summary.innerHTML.includes(t("exp.month")),"month "+l);assert(summary.innerHTML.includes(t("exp.salesMonth")),"sales "+l);assert(summary.innerHTML.includes(t("exp.net")),"net "+l);assert(list.innerHTML.includes("Customer-entered description"),"user description");assert(list.innerHTML.includes("INV-73"),"invoice value");assert(list.innerHTML.includes(t("exp.invoice")),"invoice label "+l);assert(list.innerHTML.includes(t("exp.edit")),"edit label "+l);assert(list.innerHTML.includes("$12.50"),"amount unchanged");}
  api.setFilter("rent");await api.cargarGastos();assert(el("gastosPorCategoria").innerHTML.includes("Todas"),"filter translated");assert(api.getFilter()==="rent","filter preserved");api.setFilter("other");await api.cargarGastos();assert(list.innerHTML.includes("No hay gastos en Otros."),"filtered empty");api.setFilter("");
  await api.cargarGastos();await api.editarGasto("fixture");assert(el("gasto-fila-fixture").innerHTML.includes("Guardar")&&el("gasto-fila-fixture").innerHTML.includes("Cancelar"),"edit labels");
@@ -38,4 +40,4 @@ async function runExpenseGate(files,spec,assert){
  role="clerk";lang.setLang("es");await api.cargarGastos();assert(!summary.innerHTML.includes(t("exp.salesMonth")),"clerk gating");assert(!list.innerHTML.includes(t("exp.edit")),"clerk edit gating");
  data=[];await api.cargarGastos();assert(list.innerHTML.includes(t("exp.empty")),"empty state");readFail=true;await api.cargarGastos();assert(summary.textContent===t("exp.unavailable"),"failure summary");assert(list.innerHTML.includes(t("exp.loadError")),"failure list");assert(writes===0,"no business writes during read/validation");
 }
-(async()=>{let n=0;const check=(v,m)=>{assert.ok(v,m);n++};await assert.rejects(()=>runExpenseGate(original,spec,check),/EN dictionary tagline/);n=0;await runExpenseGate(modified,spec,check);console.log('RED baseline; GREEN '+n+' assertions; '+spec.ops.length+' exact anchors');if(process.argv.includes('--apply'))for(const [p,data] of Object.entries(modified))fs.writeFileSync(path.join(root,p),data)})().catch(e=>{console.error(e);process.exitCode=1});
+(async()=>{let n=0;const check=(v,m)=>{assert.ok(v,m);n++};await assert.rejects(()=>runExpenseGate(original,spec,check),/Spanish expense summary/);n=0;await runExpenseGate(modified,spec,check);console.log('RED baseline; GREEN '+n+' assertions; '+spec.ops.length+' exact anchors');if(process.argv.includes('--apply'))for(const [p,data] of Object.entries(modified))fs.writeFileSync(path.join(root,p),data)})().catch(e=>{console.error(e);process.exitCode=1});
