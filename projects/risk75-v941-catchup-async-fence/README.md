@@ -1,0 +1,1 @@
+Pinned f9c18bd898426c2c9cb7cbaa706007dc576629a3; cumulative ff23ba6be16021a3de6ad0e75cf3de79f409f6f8. Three async paths fenced at jitter/permission/crypto, source function tests with synthetic scope changes. API true means scheduled, not ACK. Does not prove real UI reachability, actual relay or durable cursor. No production or lab changes.
