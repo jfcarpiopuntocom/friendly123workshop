@@ -1,0 +1,82 @@
+[
+  {
+    "path": "docs/core/payout-ledger.js",
+    "old": "function mergePaymentEvidence(records, priorConflicts) {",
+    "next": "function mergePaymentEvidence(records, priorConflicts, retainAliases) {"
+  },
+  {
+    "path": "docs/core/payout-ledger.js",
+    "old": "    const payouts=[],conflicts=[];\n    groups.forEach(g=>{",
+    "next": "    const payouts=[],conflicts=[],aliases=[];\n    groups.forEach(g=>{"
+  },
+  {
+    "path": "docs/core/payout-ledger.js",
+    "old": "      if(new Set(g.map(requestSignature)).size>1)conflicts.push({key:g.map(p=>String(p.opId)).sort()[0],records:g});",
+    "next": "      if(new Set(g.map(requestSignature)).size>1)conflicts.push({key:g.map(p=>String(p.opId)).sort()[0],records:g});\n      else if(retainAliases) aliases.push(...g.slice(1));"
+  },
+  {
+    "path": "docs/core/payout-ledger.js",
+    "old": "    return {payouts,conflicts};",
+    "next": "    if(retainAliases) aliases.sort((a,b)=>{const x=stableJSON(a),y=stableJSON(b);return x<y?-1:x>y?1:0;});\n    return {payouts,conflicts,...(retainAliases?{aliases}: {})};"
+  },
+  {
+    "path": "docs/core/payout-ledger.js",
+    "old": "  function verifiedPayouts(payouts, conflicts) {",
+    "next": "  // A sidecar is evidence of an existing equivalent payment, never a new payment.\n  // This validator is for complete snapshots only, not partial transport frames.\n  function validateAliasSnapshot(payouts, conflicts, aliases) {\n    if(!Array.isArray(aliases))return 'Invalid payment alias evidence.';\n    if(!aliases.length)return null;\n    const primaries=Array.isArray(payouts)?payouts:[];\n    const conflictIds=new Set(),conflictOps=new Set();\n    for(const c of conflicts||[])for(const p of c.records||[]){conflictIds.add(p.id);conflictOps.add(p.opId);}\n    const records=primaries.concat(aliases), byId=new Map(),byOp=new Map(),seenBytes=new Set();\n    for(let i=0;i<records.length;i++){\n      const p=records[i];if(validatePayoutRecord(p))return 'Invalid payment alias component.';\n      const bytes=stableJSON(p);if(seenBytes.has(bytes))return 'Duplicate payment alias evidence.';seenBytes.add(bytes);\n      for(const [map,k] of [[byId,p.id],[byOp,p.opId]]){if(!map.has(k))map.set(k,[]);map.get(k).push(i);}\n    }\n    const visited=new Set();\n    for(let i=primaries.length;i<records.length;i++){\n      if(visited.has(i))continue;\n      const stack=[i],sig=requestSignature(records[i]);let roots=0;\n      visited.add(i);\n      while(stack.length){\n        const j=stack.pop(),p=records[j];\n        if(j<primaries.length)roots++;\n        if(requestSignature(p)!==sig||conflictIds.has(p.id)||conflictOps.has(p.opId))return 'Conflicting payment alias evidence.';\n        for(const [map,k] of [[byId,p.id],[byOp,p.opId]]){\n          const list=map.get(k)||[];map.delete(k);\n          for(const n of list)if(!visited.has(n)){visited.add(n);stack.push(n);}\n        }\n      }\n      if(roots!==1)return 'Payment alias has no unique original.';\n    }\n    return null;\n  }\n  function verifiedPayouts(payouts, conflicts) {"
+  },
+  {
+    "path": "docs/core/payout-ledger.js",
+    "old": "verifiedEvidence, validatePayoutRecord };",
+    "next": "verifiedEvidence, validatePayoutRecord, validateAliasSnapshot };"
+  },
+  {
+    "path": "docs/mock-backend.js",
+    "old": "  const payoutConflicts = [], payoutQuarantine = [];",
+    "next": "  const payoutConflicts = [], payoutQuarantine = [], payoutAliases = [];"
+  },
+  {
+    "path": "docs/mock-backend.js",
+    "old": "      payoutConflicts:clonar(payoutConflicts), payoutQuarantine:clonar(payoutQuarantine),\n      sucursales:",
+    "next": "      payoutConflicts:clonar(payoutConflicts), payoutQuarantine:clonar(payoutQuarantine),\n      ...(payoutAliases.length?{payoutAliases:clonar(payoutAliases)}:{}),\n      sucursales:"
+  },
+  {
+    "path": "docs/mock-backend.js",
+    "old": "    if (body.clientes && !Array.isArray(body.clientes))",
+    "next": "    if (body.payoutAliases!=null) { const error=_payoutCore().validateAliasSnapshot(body.payouts||[],body.payoutConflicts||[],body.payoutAliases); if(error)return error; }\n    if (body.clientes && !Array.isArray(body.clientes))"
+  },
+  {
+    "path": "docs/mock-backend.js",
+    "old": "    payoutConflicts.splice(0,payoutConflicts.length,...(body.payoutConflicts || []));",
+    "next": "    payoutConflicts.splice(0,payoutConflicts.length,...(body.payoutConflicts || []));\n    payoutAliases.splice(0,payoutAliases.length,...(body.payoutAliases || []));"
+  },
+  {
+    "path": "docs/mock-backend.js",
+    "old": "    const before=JSON.stringify([payouts,payoutConflicts,payoutQuarantine]);",
+    "next": "    const before=JSON.stringify([payouts,payoutConflicts,payoutQuarantine,payoutAliases]);"
+  },
+  {
+    "path": "docs/mock-backend.js",
+    "old": "      (Array.isArray(remoto.payoutConflicts)?remoto.payoutConflicts:[]).flatMap(c=>Array.isArray(c && c.records)?c.records:[]));",
+    "next": "      (Array.isArray(remoto.payoutConflicts)?remoto.payoutConflicts:[]).flatMap(c=>Array.isArray(c && c.records)?c.records:[]));\n    // Prototype accepts aliases only from a coherent complete snapshot. Partial frames need a different protocol.\n    if(remoto.payoutAliases!=null && !core.validateAliasSnapshot(remoto.payouts||[],remoto.payoutConflicts||[],remoto.payoutAliases))incoming.push(...remoto.payoutAliases);"
+  },
+  {
+    "path": "docs/mock-backend.js",
+    "old": "    const merged=core.mergePaymentEvidence(payouts.concat(valid),payoutConflicts);",
+    "next": "    const merged=core.mergePaymentEvidence(payouts.concat(payoutAliases,valid),payoutConflicts,true);"
+  },
+  {
+    "path": "docs/mock-backend.js",
+    "old": "    return before!==JSON.stringify([payouts,payoutConflicts,payoutQuarantine]);",
+    "next": "    payoutAliases.splice(0,payoutAliases.length,...merged.aliases);\n    return before!==JSON.stringify([payouts,payoutConflicts,payoutQuarantine,payoutAliases]);"
+  },
+  {
+    "path": "docs/mock-backend.js",
+    "old": "        payoutConflicts:clonar(payoutConflicts), payoutQuarantine:clonar(payoutQuarantine),\n        transferencias:",
+    "next": "        payoutConflicts:clonar(payoutConflicts), payoutQuarantine:clonar(payoutQuarantine),\n        ...(payoutAliases.length?{payoutAliases:clonar(payoutAliases)}:{}),\n        transferencias:"
+  },
+  {
+    "path": "docs/mock-backend.js",
+    "old": "        payoutConflicts: optArr(\"payoutConflicts\"),",
+    "next": "        payoutConflicts: optArr(\"payoutConflicts\"),\n        payoutAliases: optArr(\"payoutAliases\"),"
+  }
+]

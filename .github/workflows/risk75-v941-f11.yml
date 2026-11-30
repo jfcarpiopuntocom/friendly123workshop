@@ -1,0 +1,27 @@
+name: RISK75 F11 alias snapshot prototype (no deploy)
+on:
+  push:
+    branches: [lab/risk75-v941-f11-20261130]
+permissions:
+  contents: read
+jobs:
+  prototype:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: jfcarpiopuntocom/friendly-123
+          ref: f9c18bd898426c2c9cb7cbaa706007dc576629a3
+          path: product
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node projects/risk75-v941-20261130/run.cjs product
+      - run: node projects/risk75-v941-f11-20261130/apply.cjs product
+      - name: Runtime isolated backend and historical money regressions
+        working-directory: product
+        run: node --test test/f11-runtime.test.cjs test/payout-ledger-v448.test.js test/payout-audit-2026-10-07.test.js test/payout-recovery-continuity.test.js
