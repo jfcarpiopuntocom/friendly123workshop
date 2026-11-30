@@ -1,0 +1,88 @@
+name: RISK75 integrated F27 and monthly projection
+on:
+  push:
+    branches: [lab/live-v941-unified-f27]
+permissions:
+  contents: read
+jobs:
+  combined:
+    runs-on: ubuntu-24.04
+    container:
+      image: mcr.microsoft.com/playwright:v1.62.1-noble
+    defaults:
+      run:
+        shell: bash -e {0}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: jfcarpiopuntocom/friendly-123
+          ref: f9c18bd898426c2c9cb7cbaa706007dc576629a3
+          path: product
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --no-audit --no-fund
+        working-directory: product
+      - name: Retry witness before materialization
+        run: node --test projects/risk75-v941-unified-20261130/retry.test.cjs
+      - run: node projects/risk75-v941-unified-20261130/apply.cjs
+      - name: Apply and verify previously isolated financial identity stages
+        run: |
+          node projects/risk75-v941-unified-20261130/identity/run.cjs product
+          node projects/risk75-v941-unified-20261130/identity/monthly-fixture.cjs product
+          cp projects/risk75-v941-unified-20261130/cartera-grouping.property.test.cjs product/test/
+      - name: Apply cumulative sync with exact anchors and RED GREEN tests
+        run: |
+          node projects/risk75-v941-sync-final/apply.cjs
+          node --test projects/risk75-v941-ack-notebook/ack.test.cjs
+          node projects/risk75-v941-ack-notebook/apply.cjs
+          APPLY_CANDIDATE=1 node --test projects/risk75-v941-w69-auto-retry/retry-budget.test.cjs
+          APPLY_CANDIDATE=1 node --test projects/risk75-v941-catchup-async-fence/scope.test.cjs
+          cp projects/risk75-v941-w69-auto-retry/e1b3.test.cjs product/test/e1b3-legacy-visible-tab.test.cjs
+          cp projects/risk75-v941-sync-final/c38.test.cjs product/test/p0-c38-legacy-transport-quiescence.test.cjs
+          cp projects/risk75-v941-sync-final/v834.test.cjs product/test/p0-v834-delta-retry-no-double.test.cjs
+      - name: Monthly equivalence and F27 exact accumulation
+        run: |
+          node --test projects/risk75-v941-monthly-simplify/monthly.test.cjs
+          node projects/risk75-v941-f27-exact/apply.cjs
+          cd product
+          node --test test/f27-exact-net.property.test.cjs
+      - name: Rebuild relay with synthetic public configuration and check determinism
+        working-directory: product
+        run: |
+          set -euo pipefail
+          npm ci --prefix supabase-relay --no-audit --no-fund
+          printf '%s\n' '{"url":"https://abcdefghijklmnopqrst.supabase.co","publishableKey":"sb_publishable_synthetic_offline_only"}' > /tmp/relay-synthetic.json
+          node scripts/build-supabase-relay.cjs /tmp/relay-synthetic.json
+          cp docs/vendor/supabase-relay.min.js /tmp/relay-first.js
+          node scripts/build-supabase-relay.cjs /tmp/relay-synthetic.json
+          cmp /tmp/relay-first.js docs/vendor/supabase-relay.min.js
+          node --check docs/vendor/supabase-relay.min.js
+          cp ../projects/risk75-v941-unified-20261130/relay-bundle-offline.test.cjs test/
+          node --test --test-timeout=60000 test/relay-bundle-offline.test.cjs test/supabase-relay-gateway.test.js test/supabase-legacy-bridge.test.js
+      - name: Combined financial, transport and SW gates
+        working-directory: product
+        run: |
+          node scripts/build-min-scripts.cjs
+          node scripts/build-min-scripts.cjs --check
+          node scripts/gen-manifest.js
+          bash check-sw.sh
+          node --check docs/cartera.js
+          node --check docs/sync-realtime.js
+          node --require ./test/helpers/sin-red-produccion.cjs --test --test-concurrency=1 --test-timeout=120000 test/cartera-restoration.property.test.cjs test/cartera-allocation-tuples.property.test.cjs test/cartera-grouping.property.test.cjs test/payout-ledger-v448.test.js test/payout-audit-2026-10-07.test.js test/commissions-money-ux-browser-v448.test.js test/dashboard-money-conflicts.test.js test/risk75-cartera-batch.test.cjs test/supabase-relay-transport.test.js test/p0-c38-legacy-transport-quiescence.test.cjs test/c127-s4-legacy-boundary.test.cjs test/e1b3-legacy-visible-tab.test.cjs test/sw-dos-canales.test.js test/p0-sw-document-affinity.test.cjs test/p0-sw-identity-protocol.test.cjs test/p0-sw-install-manifest.test.cjs test/p0-sw-integrity-before-activation.test.cjs test/p0-c179-safari-sw-activate-cache-claim-order.test.cjs test/p0-v835-sw-cloudflare-redirect-navigation.test.cjs test/pull-cursor-durable-ack.test.cjs test/v670-post-pull-checkpoint.test.cjs test/p0-legacy-manual-replay-http-ack.test.cjs test/realtime-sale-ack-barrier.test.cjs test/p0-v834-delta-retry-no-double.test.cjs test/watchdog-snapshot-pruning-browser.test.cjs test/watchdog-transaction-commit-browser.test.cjs
+      - name: Differential benchmark and minified projection parity
+        run: node projects/risk75-v941-unified-20261130/benchmark.cjs | tee cartera-benchmark.json
+      - name: Record code-size baseline and candidate
+        run: node projects/risk75-v941-unified-20261130/measure.cjs | tee code-size.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: unified-code-size
+          path: |
+            code-size.json
+            cartera-benchmark.json

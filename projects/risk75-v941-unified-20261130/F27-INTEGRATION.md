@@ -1,0 +1,2 @@
+# Monthly and F27 integration
+Parent fc998e19 (verified relay bundle offline). Exact existing blobs from 134303ad and 81fd31de; 10 hunks checked against pinned v941 business-read-model. Monthly differential test runs without applying, F27 apply script then applies both once and preserves the monthly-stage oracle. Full prior accumulated workflow retained. No production promotion, no real traffic, no physical device claim. Pending CI.

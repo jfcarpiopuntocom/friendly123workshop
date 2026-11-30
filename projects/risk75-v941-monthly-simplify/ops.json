@@ -1,0 +1,32 @@
+[
+  {
+    "path": "docs/core/business-read-model.js",
+    "old": "const units=finite(v.cantidad),price=finite(v.precioUnit),cost=finite(v.costoUnit),original=saleDay(v,zone);",
+    "next": "const units=finite(v.cantidad),price=finite(v.precioUnit),original=saleDay(v,zone);"
+  },
+  {
+    "path": "docs/core/business-read-model.js",
+    "old": "const amounts=saleAmounts(v),amount=amounts.revenueCents,c=amounts.costCents;",
+    "next": "const amount=saleAmounts(v).revenueCents;"
+  },
+  {
+    "path": "docs/core/business-read-model.js",
+    "old": ";if(sign>0)out.salesCents+=amount;else out.returnedCents+=amount;if(c===null||!Number.isSafeInteger(c))out.costCents=null;else if(out.costCents!==null)out.costCents+=sign*c;",
+    "next": ";"
+  },
+  {
+    "path": "docs/core/business-read-model.js",
+    "old": "if(returned)add(returned,-1);else {out.undatedReturns++;out.costCents=null;}",
+    "next": "if(returned)add(returned,-1);else out.undatedReturns++;"
+  },
+  {
+    "path": "docs/core/business-read-model.js",
+    "old": "out.unassignedExpenses.push(g);out.expensesCents=null;continue;",
+    "next": "out.unassignedExpenses.push(g);continue;"
+  },
+  {
+    "path": "docs/core/business-read-model.js",
+    "old": "out.expenses.push(g);const amount=finite(g.monto),c=amount===null?null:Math.round(amount*100);if(c===null||!Number.isSafeInteger(c))out.expensesCents=null;else if(out.expensesCents!==null)out.expensesCents+=c;",
+    "next": "out.expenses.push(g);"
+  }
+]
