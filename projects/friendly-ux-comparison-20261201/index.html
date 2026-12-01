@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Friendly · Commissions y Dashboard</title>
+  <link rel="stylesheet" href="./style.css">
+  <script src="./app.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Ir a la vista</a>
+  <header class="topbar">
+    <a class="wordmark" href="?vista=com-pagos" aria-label="Friendly 123"><span class="brand-icon" aria-hidden="true"><i></i><i></i><i></i></span>friendly<span>‑123</span></a>
+    <div class="top-actions"><span class="demo-label">Datos de ejemplo</span><button type="button" class="theme-button" id="theme">Modo oscuro</button></div>
+  </header>
+  <nav id="navigation" class="preview-nav" aria-label="Alternativas de diseño"></nav>
+  <main id="main" tabindex="-1"></main>
+  <footer class="foot"><details><summary>Referencias y capacidades que se conservan</summary><div id="references"></div></details></footer>
+  <dialog id="detail" aria-labelledby="dialog-title">
+    <div class="dialog-head"><h2 id="dialog-title"></h2><form method="dialog"><button class="icon-button" aria-label="Cerrar">×</button></form></div>
+    <div id="dialog-body"></div>
+  </dialog>
+  <p id="notice" class="visually-hidden" role="status"></p>
+</body>
+</html>
