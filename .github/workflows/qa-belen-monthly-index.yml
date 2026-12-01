@@ -1,0 +1,56 @@
+name: QA Belén monthly Dashboard index
+on:
+  push:
+    branches: [qa/belen-v946-commission-visibility-20261201]
+    paths:
+      - '.github/workflows/qa-belen-monthly-index.yml'
+      - 'projects/belen-v946-combined-20261201/dashboard-monthly-group-index.cjs'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: jfcarpiopuntocom/friendly-123
+          ref: f24c61076f4618142b2cf208b490521c44c40599
+          path: product-fixture
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: jfcarpiopuntocom/friendly123workshop
+          ref: 46af07e9b78fe8233d991820523a15738d4fc829
+          path: workshop-fixture
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Reconstruct frozen Workshop candidate
+        run: |
+          set -euo pipefail
+          P="$PWD/product-fixture"
+          W="$PWD/workshop-fixture/projects/belen-v946-combined-20261201"
+          git -C "$P" apply --unidiff-zero "$W/candidate.patch"
+          node "$W/relevo-commissions-injerto.cjs" "$P"
+      - name: Exact source and work-budget RED then GREEN
+        run: |
+          set -euo pipefail
+          P="$PWD/product-fixture"
+          G="$PWD/projects/belen-v946-combined-20261201/dashboard-monthly-group-index.cjs"
+          set +e
+          node "$G" "$P" > red.log 2>&1
+          status=$?
+          set -e
+          cat red.log
+          test "$status" -eq 1
+          grep -F 'RED: monthly view still scans all rows per group and computes balances twice' red.log
+          node "$G" "$P" --fix
+          node "$G" "$P"
+          node --check "$P/src/dashboard/dashboard-main.js"
+      - name: Check only intended source changed in the final step
+        run: git -C product-fixture diff --check
