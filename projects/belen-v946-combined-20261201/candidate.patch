@@ -113,9 +113,12 @@ index bc4da47..bd1d5ab 100644
 +[data-belen-fold] > summary::before { content:""; display:inline-block; width:9px; height:9px; border-right:2px solid #000; border-bottom:2px solid #000; transform:rotate(-45deg); flex:none; }
 +[data-belen-fold][open] > summary::before { transform:rotate(45deg); }
 diff --git a/src/app/app-inline-01.js b/src/app/app-inline-01.js
-index 57ec208..d9768f6 100644
+index 57ec208..2811f62 100644
 --- a/src/app/app-inline-01.js
 +++ b/src/app/app-inline-01.js
+@@ -395 +395 @@ function montarBuscadorVender(productos){
+-      btn.style.display = show ? "" : "none";
++      btn.style.setProperty("display", show ? "" : "none", show ? "" : "important");
 @@ -6454 +6454 @@ async function renderGestionPromotoras(){
 -    <details data-comm-directory-fold${abierto ? " open" : ""} style="margin-top:22px;"><summary style="cursor:pointer;min-height:44px;color:var(--ink);"><h3 class="seccion" style="font-size:16px;margin:0;">${window.t("comm.g.listHeading")}</h3></summary>
 +    <details data-belen-fold data-comm-directory-fold${abierto ? " open" : ""} style="margin-top:22px;"><summary style="cursor:pointer;min-height:44px;color:var(--ink);"><h3 class="seccion" style="font-size:16px;margin:0;">${window.t("comm.g.listHeading")}</h3></summary>
