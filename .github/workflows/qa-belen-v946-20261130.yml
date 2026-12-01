@@ -34,6 +34,7 @@ jobs:
           node experiments/belen-v946-20261130/monthly.test.cjs product-fixture
           node experiments/belen-v946-20261130/real-ledger.test.cjs product-fixture
           node experiments/belen-v946-20261130/role-guard.test.cjs product-fixture
+          node experiments/belen-v946-20261130/legacy-fence.test.cjs product-fixture
       - name: Install isolated browser tools
         run: |
           npm install --prefix "$RUNNER_TEMP/belen-browser" --no-audit --no-fund playwright@1.62.1
