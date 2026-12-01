@@ -46,7 +46,7 @@ async function recover(mode){
     return {ok:true,json:async()=>allocations.get(p.opId)};
   };
   const resume=new Function("global","API","fetch","claveAbono","leerReferenciaDurable","guardarReferenciaPagoDurable","_pagoMismaSesion","_pagoAutorizarCobro","_pagoLiberarReferencia",pay+";return reanudarAsignacion;")(global,"/api",api,id=>"payment:"+id,async(id,k)=>durable.get(k),async(key,p,confirmed,id,k)=>{durable.set(k,JSON.parse(JSON.stringify(p)));return{}},()=>{},()=>{},async(key,id,k,op)=>{if(durable.get(k)?.opId===op)durable.delete(k)});
-  const dato={paymentOpId:"customer-payment:fixed",opId:"customer-allocation:fixed",abonoId:null,partes:[{cargoId:"a",monto:5},{cargoId:"b",monto:5}],monto:10,motivo:"Abono"};
+  const dato={paymentOpId:"customer-payment:fixed",opId:"customer-allocation:fixed",abonoId:null,partes:[{cargoKey:"cargo:a",monto:5},{cargoKey:"cargo:b",monto:5}],monto:10,motivo:"Abono"};
   await assert.rejects(resume("test",dato));
   const pending=JSON.parse(JSON.stringify(durable.get("allocation")));
   assert.equal(pending.paymentOpId,dato.paymentOpId);assert.equal(pending.opId,dato.opId);
