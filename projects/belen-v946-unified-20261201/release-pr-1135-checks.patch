@@ -1,0 +1,60 @@
+diff --git a/test/dashboard-settlement-corrections.test.js b/test/dashboard-settlement-corrections.test.js
+index b39ff2f5..9f9dfa68 100644
+--- a/test/dashboard-settlement-corrections.test.js
++++ b/test/dashboard-settlement-corrections.test.js
+@@ -7,0 +8 @@ const ledger = require('../docs/core/payout-ledger.js');
++const commissionHistory = require('../docs/core/commission-history.js');
+@@ -12 +13 @@ function dashboard(state) {
+-    window: { OCBusinessReadModel: RM, OCPayoutLedger: ledger },
++    window: { OCBusinessReadModel: RM, OCPayoutLedger: ledger, OCCommissionHistory: commissionHistory },
+@@ -228 +229 @@ test('five real historical receipts: recorded retro adjustments replace only emp
+- const history=require('../docs/core/commission-history.js');
++ const history=commissionHistory;
+diff --git a/test/fiados-pagado-por-consumo-v557.test.js b/test/fiados-pagado-por-consumo-v557.test.js
+index b6396050..d3ab393a 100644
+--- a/test/fiados-pagado-por-consumo-v557.test.js
++++ b/test/fiados-pagado-por-consumo-v557.test.js
+@@ -181 +181 @@ test('contrato del backend: no reconoce exitos si el hecho fue rechazado por rec
+-  assert.match(ui, /reanudarAsignacion\(clienteId,\s*pendienteAsignacion\)/);
++  assert.match(ui, /reanudarAsignacion\(clienteId,\s*pendienteAsignacion,\s*observacionAsignacion\)/);
+@@ -203 +203 @@ test('intencion de pago guardada antes de enviar el cobro; se reanuda con mismo
+-  assert.match(ui,/reusable|reanudarAsignacion\(clienteId,\s*pendienteAsignacion\)/);
++  assert.match(ui,/reanudarAsignacion\(clienteId,\s*pendienteAsignacion,\s*\{\s*ctx:\s*ctx\s*\}\)/, "new payment must resume with its saved notebook context");
+diff --git a/test/p0-hermes-roles-cobros-real-source.test.cjs b/test/p0-hermes-roles-cobros-real-source.test.cjs
+index 44970b20..b43b0dd5 100644
+--- a/test/p0-hermes-roles-cobros-real-source.test.cjs
++++ b/test/p0-hermes-roles-cobros-real-source.test.cjs
+@@ -18 +18,3 @@ assert.ok(first>0&&second>first,'must run actual IDB / fallback entry code');
+-const paymentHelpers=ui.slice(first,second);
++const sessionState=ui.match(/^\s*var revisionResumenHoy = 0, generacionSesionPlanes = 0;$/m);
++assert.ok(sessionState,'must include the actual payment session initializer');
++const paymentHelpers=sessionState[0]+'\n'+ui.slice(first,second);
+@@ -78 +80 @@ test('ROL RED: payment helper must not skip authorization when IDB or WebCrypto
+-test('ROL: permitted roles retain graceful no-IDB fallback as before',async()=>{
++test('ROL: permitted roles retain the local fallback within the original shop session',async()=>{
+@@ -79,0 +82 @@ test('ROL: permitted roles retain graceful no-IDB fallback as before',async()=>{
++ const owned=JSON.stringify({licenseCode:'SYNTHETIC-STORE',instanceId:'synthetic-device-1'});
+@@ -81,6 +84,17 @@ test('ROL: permitted roles retain graceful no-IDB fallback as before',async()=>{
+-  const ctx={global:{indexedDB:null,crypto:null,OCAuth:{rolActual:()=>role},
+-    OCTienda:{licenciaActual:()=> 'SYNTHETIC-STORE'}},
+-    localStorage:{getItem:()=>JSON.stringify({licenseCode:'SYNTHETIC-STORE',instanceId:'synthetic-device-1'})},
+-    TextEncoder,console};
+-  vm.runInNewContext(script,ctx);
+-  assert.equal(await ctx.runPaymentTest(),null);
++  for(const license of ['SYNTHETIC-STORE','OTHER-SYNTHETIC-STORE']){
++   const ctx={global:{indexedDB:null,crypto:null,OCAuth:{rolActual:()=>role},
++     OCTienda:{licenciaActual:()=>license}},
++     localStorage:{getItem:(key)=>key==='f123_owned'?owned:null},TextEncoder,console};
++   vm.runInNewContext(script,ctx);
++   if(license!=='SYNTHETIC-STORE'){
++    await assert.rejects(ctx.runPaymentTest(),/durable storage required for a joined notebook/);
++    continue;
++   }
++   const fallback=await ctx.runPaymentTest();
++   assert.equal(fallback.store,null);
++   assert.equal(fallback.tienda,'SYNTHETIC-STORE\u0000synthetic-device-1');
++   assert.equal(fallback.rol,role);
++   assert.equal(fallback.generacion,0);
++   ctx.localStorage.getItem=()=>null;
++   assert.equal(await ctx.runPaymentTest(),null);
++  }

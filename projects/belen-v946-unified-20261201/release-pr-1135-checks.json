@@ -1,0 +1,8 @@
+{
+  "productionPullRequest": "https://github.com/jfcarpiopuntocom/friendly-123/pull/1135",
+  "patchBase": "305f72b2d58d05a34b59e62136f65069a9f42337",
+  "productionCandidate": "1297e944c7e58544447b4ac3cbbcfb33ac093072",
+  "patchSha256": "26d63e274bd3538cf435b78ca8f58986905e32293f44b760a0e909909b4e2e3e",
+  "intent": "Execute the production payment and commission-history dependencies from their isolated test fixtures. No runtime assets changed in this patch.",
+  "apply": "git apply --unidiff-zero release-pr-1135-checks.patch"
+}
