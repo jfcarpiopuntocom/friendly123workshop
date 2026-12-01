@@ -1,0 +1,42 @@
+{
+  "base": "7abbfee7097de2206f48342a9ee776862ca46301",
+  "candidate": "a9a369ef2382735ce16f4be9ab5010e3cb78563b",
+  "version": "v0.9.49",
+  "shell": "f123-shell-v949",
+  "patchSha256": "3fb7b82018574881a09ad8f10f0cc39c4aa186174165d6d5ee8e8bf356149bf2",
+  "apply": "git apply --unidiff-zero candidate.patch",
+  "build": [
+    "node scripts/build-min-scripts.cjs",
+    "node scripts/gen-manifest.js"
+  ],
+  "files": {
+    "docs/auth-ui.js": {
+      "bytes": 178917,
+      "sha256": "8bb98e876564094fc13e47c19c958d282d0ee2938ecd4a3354f4eca0f18474ff"
+    },
+    "docs/auth-ui.min.js": {
+      "bytes": 96172,
+      "sha256": "d14d2edda5fab6f4b6b234dfbcc3ac9493f345bbb86f0c1eb2da4ba67e12b781"
+    },
+    "docs/dashboard.html": {
+      "bytes": 26873,
+      "sha256": "4f4764727ce53463daff5624449cca76e836ddade0680ac9b9cf8ac8e46ce24a"
+    },
+    "docs/sw.js": {
+      "bytes": 119617,
+      "sha256": "34c0c60e4d589107c9facb2468b0989b3a104c4cbc287cd20b92f6537deffdda"
+    },
+    "docs/version-manifest.json": {
+      "bytes": 14714,
+      "sha256": "beb81b01d10050d0024f006804161de637b62e0486e561435244aa12386a6bc4"
+    },
+    "docs/version.json": {
+      "bytes": 269,
+      "sha256": "77d2e1ca55ccd52f390067b1ecbb81e7d6ded8bd19e4ea2c980bda91cb7ab6f5"
+    },
+    "test/auth-emergency-recovery.test.js": {
+      "bytes": 4747,
+      "sha256": "aeb83b64cc674c24f33dd70d6773eda6ad3854a73b585f4399970f3fd51d91c6"
+    }
+  }
+}
