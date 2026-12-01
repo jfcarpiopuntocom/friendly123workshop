@@ -26,7 +26,7 @@ async function payment(src,stage){
   };
   const resume=new Function("global","API","fetch","claveAbono","leerReferenciaDurable","guardarReferenciaPagoDurable","_pagoMismaSesion","_pagoAutorizarCobro","_pagoLiberarReferencia",extract(src)+";return reanudarAsignacion;")(global,"/api",fetch,c=>"payment:"+c,async(c,k,o)=>{if(stage==="read"&&k==="payment")active="B";if(o)o.ctx=ctx();return stores[active].get(k)},store,guard,()=>{},async(k,c,kind,op)=>{deleted.push([active,kind]);stores[active].delete(kind)});
   let error=null;
-  try{await resume("fixture",{paymentOpId:"customer-payment:fixed",opId:"customer-allocation:fixed",abonoId:null,partes:[{cargoId:"one",monto:10}],monto:10,motivo:"Abono"})}catch(e){error=e.message}
+  try{await resume("fixture",{paymentOpId:"customer-payment:fixed",opId:"customer-allocation:fixed",abonoId:null,partes:[{cargoKey:"cargo:one",monto:10}],monto:10,motivo:"Abono"})}catch(e){error=e.message}
   return{sent,writes,deleted,error,stores};
 }
 function projection(source){const module={exports:{}};new Function("window","module",source)({},module);return module.exports}
