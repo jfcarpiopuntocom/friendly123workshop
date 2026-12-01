@@ -1,0 +1,34 @@
+{
+  "base": "f24c6107",
+  "head": "5208baa7",
+  "files": {
+    "docs/dashboard.html": {
+      "bytes": 26873,
+      "sha256": "7c18bc2080047de22016a92457d41c748fc24f32e015c9f271ccc658700de34e"
+    },
+    "src/dashboard/dashboard-main.css": {
+      "bytes": 31546,
+      "sha256": "eb8050e66265e7bcf5df3ad784ed06b6f2dfb8246b125ee9ad94001f5ef15c11"
+    },
+    "src/dashboard/dashboard-main.js": {
+      "bytes": 331656,
+      "sha256": "1368da1d076b2cb05ec975f52e10d230331c28bbab15c402d66203969416ed38"
+    },
+    "docs/dashboard-main.min.css": {
+      "bytes": 27049,
+      "sha256": "d44b57a8dcb2b87a88c5a99d2ed716c1c0bf8f4f23f28627b84fb92d6349c3ca"
+    },
+    "docs/dashboard-main.min.js": {
+      "bytes": 236070,
+      "sha256": "1b1cd71fcdbe024b50b20229d04f99392dbbdc929e03e7e4b4301a0d10f40cb6"
+    },
+    "test/dashboard-home-progressive-ia.test.js": {
+      "bytes": 30376,
+      "sha256": "d6a9d686cce90fda5e5aaa690a2487ab0e4ca329580686fdc1168636fab6f3f9"
+    },
+    "_workshop_export/candidate.patch": {
+      "bytes": 569512,
+      "sha256": "7de88bc4503fbfd1606bc34885f29eace1802079587219bb72f57731bd0964a1"
+    }
+  }
+}

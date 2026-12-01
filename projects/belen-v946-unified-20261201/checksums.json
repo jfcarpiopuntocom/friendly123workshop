@@ -1,0 +1,65 @@
+{
+  "base": "f24c61076f4618142b2cf208b490521c44c40599",
+  "layers": {
+    "layerA_workshopCombined": "51c5f163a51b922bee154fa8e54564e5217afd38",
+    "layerB_relevoCommissions": "46af07e9b78fe8233d991820523a15738d4fc829",
+    "layerC_commissionVisibility": "77833e50",
+    "layerD_labUnknownZero": "751356b96887dc59a684b5092dff57e871a52551",
+    "supplemental_legacyFence": "53f9d4683ff621c4cb8824d6587df9d9f7bd2d35",
+    "labPaymentBase": "ba17d77fc30b2bc88f2207ecb309c0cdc37429c0"
+  },
+  "shell": "offline preview only, v946 base",
+  "patchFormat": "unified-3",
+  "patchSha256": "b977ce3f8d90f893be61bf3434ed9a85337b77acc4c52084ec37caad29cafa34",
+  "patchBytes": 32582,
+  "files": {
+    "docs/app-inline-01.min.js": {
+      "sha256": "5e7dd0ec7dd52b21224f5da63ae9304d42c3681a38157759680586e1763dd52c",
+      "bytes": 507419
+    },
+    "docs/core/commission-history.js": {
+      "sha256": "deee51f51bde669144b594a200b48e498ceb05a6468c1a053ee08b6bb8f38fb6",
+      "bytes": 26627
+    },
+    "docs/dashboard-main.min.js": {
+      "sha256": "7b8ba014c49c4269542324294736a00c3108eafe277fb954d3b878d42689d40c",
+      "bytes": 226298
+    },
+    "docs/i18n.js": {
+      "sha256": "02331144f7d8209614499a95d0cc83191df788e2cdab67bcc1c0d5c036afad64",
+      "bytes": 166368
+    },
+    "docs/i18n.min.js": {
+      "sha256": "fbd96846f71066c235c6a7edde7034c845205fd8f92779f864cf06bc2dc498ad",
+      "bytes": 144358
+    },
+    "docs/index.html": {
+      "sha256": "d55e6cef569762bbddd86df9e05bdc44146bb4e9f2fc7a14524de44bfc33ec3d",
+      "bytes": 96412
+    },
+    "docs/plan-pagos-ui.js": {
+      "sha256": "7d42fed05401559e6d170daffa75c9e8d28703915f35e223f44c3f6230a2a62c",
+      "bytes": 66246
+    },
+    "docs/plan-pagos-ui.min.js": {
+      "sha256": "8d39e2b84a0ac2c05078fa82b17dbf4ea3a6a01125604a73245a783cec603a26",
+      "bytes": 46193
+    },
+    "docs/ui2.css": {
+      "sha256": "872e3e11fca950b8836559aaf5522fd9170af6119a58e25550411c88fd4f0dde",
+      "bytes": 8967
+    },
+    "docs/version-manifest.json": {
+      "sha256": "a36e6b768b976855085c6f4d0f461a953de2bb1807063f5487fae151235c9855",
+      "bytes": 14714
+    },
+    "src/app/app-inline-01.js": {
+      "sha256": "a9fdb609e7628f79decb054924ac89beb91cb717d7aa473047db418c90e06413",
+      "bytes": 690352
+    },
+    "src/dashboard/dashboard-main.js": {
+      "sha256": "e278d267ed5d07d3c021c906882be487529628a4c94878ea451bc0a022ff85b6",
+      "bytes": 318741
+    }
+  }
+}
