@@ -1,0 +1,40 @@
+name: QA Belen v946 isolated
+on:
+  push:
+    branches:
+      - qa/belen-v946-20261130
+    paths:
+      - 'experiments/belen-v946-20261130/**'
+      - '.github/workflows/qa-belen-v946-20261130.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  qa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: jfcarpiopuntocom/friendly-123
+          ref: f24c61076f4618142b2cf208b490521c44c40599
+          path: product-fixture
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify source and run diagnostics
+        run: |
+          test "$(git -C product-fixture rev-parse HEAD)" = f24c61076f4618142b2cf208b490521c44c40599
+          node experiments/belen-v946-20261130/replay.cjs product-fixture
+          node experiments/belen-v946-20261130/candidate.test.cjs product-fixture
+      - name: Install isolated browser tools
+        run: |
+          npm install --prefix "$RUNNER_TEMP/belen-browser" --no-audit --no-fund playwright@1.62.1
+          "$RUNNER_TEMP/belen-browser/node_modules/.bin/playwright" install --with-deps chromium webkit
+      - name: Native browser QA with synthetic HTTP only
+        run: |
+          NODE_PATH="$RUNNER_TEMP/belen-browser/node_modules" node experiments/belen-v946-20261130/browser.test.cjs product-fixture
