@@ -34,11 +34,11 @@
     nov: {name:"Noviembre 2026", sales:526400, received:498700, costs:185700, split:61700, expenses:[["Arriendo",52000],["Operación",29200],["Envíos",16600]], reversed:3800, count:94, houseShare:3250, legacyExpense:[["Gasto sin fecha",null]]},
     oct: {name:"Octubre 2026", sales:471200, received:459100, costs:168800, split:52600, expenses:[["Arriendo",52000],["Operación",32000],["Envíos",22400]], reversed:2300, count:87, houseShare:2400, legacyExpense:[]}
   };
-  const params = new URLSearchParams(location.search);
-  const view = Object.hasOwn(views, params.get("vista")) ? params.get("vista") : "com-pagos";
+  const view = document.body.dataset.view;
+  const pages = {"com-pagos": "comisiones-liquidaciones.html", "com-cuentas": "comisiones-por-asociado.html", "com-historial": "comisiones-historial.html", "dash-hoy": "dashboard-vista-general.html", "dash-alertas": "dashboard-por-atender.html", "dash-analisis": "dashboard-comparar-periodos.html"};
   const dashboard = view.startsWith("dash");
-  const initialPeriod = params.get("periodo");
-  const state = {period:Object.hasOwn(periods, initialPeriod) || (!dashboard && initialPeriod==="all") ? initialPeriod : "nov", person:params.get("asociado") || "Ana Torres", query:"", group:"total", filter:"all", metric:"sales", batches:[]};
+  const initialPeriod = sessionStorage.getItem("friendly-ux-period");
+  const state = {period:Object.hasOwn(periods, initialPeriod) || (!dashboard && initialPeriod==="all") ? initialPeriod : "nov", person:sessionStorage.getItem("friendly-ux-associate") || "Ana Torres", query:"", group:"total", filter:"all", metric:"sales", batches:[]};
   const main = document.querySelector("#main"), dialog = document.querySelector("#detail"), notice = document.querySelector("#notice");
   const status = {due:"Por pagar",paid:"Pagado",review:"Por verificar",hold:"Retenido",collect:"Por cobrar a asociado",zero:"Sin comisión"};
   const groupKeys = {total:"Total",person:"Asociado",item:"Producto",rack:"Percha / evento",customer:"Cliente",date:"Período"};
@@ -57,10 +57,10 @@
   const normalize = value => String(value).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
   const matches = row => normalize([row.id,row.person,row.item,row.rack,row.customer,status[rowStatus(row)]].join(" ")).includes(normalize(state.query));
   const periodLabel = () => periods[state.period]?.name ?? "Todas las fechas";
-  const linkTo = (key, extra={}) => "?" + new URLSearchParams({vista:key,periodo:state.period,...extra});
+  const linkTo = key => "./" + pages[key];
   const tag = (text, cls="") => '<span class="pill '+cls+'">'+escape(text)+'</span>';
   const button = (label, action, value, cls="") => '<button type="button" class="action '+cls+'" data-action="'+action+'" data-value="'+escape(value)+'">'+escape(label)+'</button>';
-  const anchor = (label, key, extra={}) => '<a class="action" href="'+escape(linkTo(key,extra))+'">'+escape(label)+'</a>';
+  const anchor = (label, key, person="") => '<a class="action" href="'+linkTo(key)+'"'+(person?' data-associate="'+escape(person)+'"':'')+'>'+escape(label)+'</a>';
   const option = (key, label, current) => '<option value="'+escape(key)+'"'+(key===current?' selected':'')+'>'+escape(label)+'</option>';
   const choice = (key,label,list,val) => '<label class="field">'+escape(label)+'<select aria-label="'+escape(label)+'" data-field="'+key+'">'+Object.entries(list).map(([k,v])=>option(k,v,val)).join("")+'</select></label>';
   const search = () => '<label class="field search">Buscar<input type="search" data-field="query" placeholder="Nombre, producto o recibo" value="'+escape(state.query)+'"></label>';
@@ -81,7 +81,7 @@
     return '<div class="stats">'+stat("Por pagar",fmt(due(all)),"strong")+stat("Comisión registrada",fmt(total(all,"commission")))+stat("Retenido",fmt(total(all.filter(r=>r.status==="hold"),"commission")))+stat("Por verificar",uncertain.length?uncertain.length+" recibo"+(uncertain.length>1?"s":""):"Sin casos",uncertain.length?"danger":"")+'</div>';
   };
   function commissionsPayout() {
-    const list = people().filter(p=>due(byName(p))>0).map(name=>standardRow(name,byName(name).filter(r=>rowStatus(r)==="due").map(r=>r.rack).filter((r,i,a)=>a.indexOf(r)===i).join(" · "),'<strong class="money">'+fmt(due(byName(name)))+'</strong>'+anchor("Ver cuenta","com-cuentas",{asociado:name})+button("Ver liquidación","settle",name,"primary")));
+    const list = people().filter(p=>due(byName(p))>0).map(name=>standardRow(name,byName(name).filter(r=>rowStatus(r)==="due").map(r=>r.rack).filter((r,i,a)=>a.indexOf(r)===i).join(" · "),'<strong class="money">'+fmt(due(byName(name)))+'</strong>'+anchor("Ver cuenta","com-cuentas",name)+button("Ver liquidación","settle",name,"primary")));
     return commissionStats()+'<div class="columns">'+body("Saldos por pagar",'<div class="toolbar">'+search()+'</div>'+rowList(list))+
       '<div>'+body("Por verificar y retenidos",attention(),"attention")+body("Pagos realizados",paymentHistory(),"","Según fecha de pago")+body("El asociado paga a la casa",saleList(commissionRows().filter(r=>r.status==="collect")))+'</div></div>'+
       expandable("Ver asociados, ventas y ajustes",saleList(commissionRows()));
@@ -215,10 +215,7 @@
   }
   function updatePeriod(val){
     state.period=val;
-    const url=new URL(location.href);url.searchParams.set("periodo",val);history.replaceState(null,"",url);
-    for(const a of document.querySelectorAll("#navigation a")){
-      const link=new URL(a.href);link.searchParams.set("periodo",val);a.href=link.href;
-    }
+    sessionStorage.setItem("friendly-ux-period",val);
     render();
   }
   main.addEventListener("input",e=>{if(e.target.dataset.field==="query"){state.query=e.target.value;render(true);}});
@@ -230,12 +227,14 @@
     }
   });
   document.addEventListener("click", e => {
+    const associateLink = e.target.closest("a[data-associate]");
+    if(associateLink)sessionStorage.setItem("friendly-ux-associate",associateLink.dataset.associate);
     const control = e.target.closest("button[data-action]");
     if (!control) return;
     const {action,value} = control.dataset;
     const row = rows.find(r=>r.id===value);
     if(action==="close"){dialog.close();return;}
-    if(action==="person"){state.person=value;render();[...main.querySelectorAll('[data-action=person]')].find(el=>el.dataset.value===value)?.focus();return;}
+    if(action==="person"){state.person=value;sessionStorage.setItem("friendly-ux-associate",value);render();[...main.querySelectorAll('[data-action=person]')].find(el=>el.dataset.value===value)?.focus();return;}
     if(action==="receipt"&&row){show("Recibo "+row.id,receipt(row));return;}
     if(action==="review"&&row){review(row);return;}
     if(action==="settle"){settlement(value);return;}

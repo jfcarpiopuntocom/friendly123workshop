@@ -3,24 +3,20 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="color-scheme" content="light dark">
-  <title>Friendly · Commissions y Dashboard</title>
+  <title>Friendly · Alternativas de diseño</title>
   <link rel="stylesheet" href="./style.css">
-  <script src="./app.js" defer></script>
 </head>
 <body>
-  <a class="skip" href="#main">Ir a la vista</a>
   <header class="topbar">
-    <a class="wordmark" href="?vista=com-pagos" aria-label="Friendly 123"><span class="brand-icon" aria-hidden="true"><i></i><i></i><i></i></span>friendly<span>‑123</span></a>
-    <div class="top-actions"><span class="demo-label">Datos de ejemplo</span><button type="button" class="theme-button" id="theme">Modo oscuro</button></div>
+    <a class="wordmark" href="./" aria-label="Friendly 123"><span class="brand-icon" aria-hidden="true"><i></i><i></i><i></i></span>friendly<span>‑123</span></a>
+    <span class="demo-label">Datos de ejemplo</span>
   </header>
-  <nav id="navigation" class="preview-nav" aria-label="Alternativas de diseño"></nav>
-  <main id="main" tabindex="-1"></main>
-  <footer class="foot"><details><summary>Referencias y capacidades que se conservan</summary><div id="references"></div></details></footer>
-  <dialog id="detail" aria-labelledby="dialog-title">
-    <div class="dialog-head"><h2 id="dialog-title"></h2><form method="dialog"><button class="icon-button" aria-label="Cerrar">×</button></form></div>
-    <div id="dialog-body"></div>
-  </dialog>
-  <p id="notice" class="visually-hidden" role="status"></p>
+  <main id="main">
+    <header class="intro"><div><h1>Alternativas de diseño</h1><p class="lede">Abre una vista para recorrerla con datos de ejemplo.</p></div></header>
+    <div class="breakdown">
+      <section class="panel"><h2>Commissions</h2><ul class="list"><li><div class="row"><div class="row-copy"><strong>Liquidaciones</strong><small>Ver saldos, preparar una liquidación y abrir el comprobante.</small></div><a class="action" href="./comisiones-liquidaciones.html" aria-label="Abrir Liquidaciones">Abrir</a></div></li><li><div class="row"><div class="row-copy"><strong>Por asociado</strong><small>Consultar las ventas, ajustes y pagos de un asociado.</small></div><a class="action" href="./comisiones-por-asociado.html" aria-label="Abrir Por asociado">Abrir</a></div></li><li><div class="row"><div class="row-copy"><strong>Historial</strong><small>Rastrear un importe, agrupar movimientos y descargar CSV.</small></div><a class="action" href="./comisiones-historial.html" aria-label="Abrir Historial">Abrir</a></div></li></ul></section>
+      <section class="panel"><h2>Dashboard</h2><ul class="list"><li><div class="row"><div class="row-copy"><strong>Vista general</strong><small>Ver indicadores y abrir el detalle de Gastos.</small></div><a class="action" href="./dashboard-vista-general.html" aria-label="Abrir Vista general">Abrir</a></div></li><li><div class="row"><div class="row-copy"><strong>Por atender</strong><small>Abrir los casos que requieren una decisión.</small></div><a class="action" href="./dashboard-por-atender.html" aria-label="Abrir Por atender">Abrir</a></div></li><li><div class="row"><div class="row-copy"><strong>Comparar períodos</strong><small>Comparar un indicador entre dos meses y abrir su informe.</small></div><a class="action" href="./dashboard-comparar-periodos.html" aria-label="Abrir Comparar períodos">Abrir</a></div></li></ul></section>
+    </div>
+  </main>
 </body>
 </html>
