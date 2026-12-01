@@ -1,0 +1,49 @@
+diff --git a/docs/plan-pagos-ui.js b/docs/plan-pagos-ui.js
+index a09bac6..99ac20d 100644
+--- a/docs/plan-pagos-ui.js
++++ b/docs/plan-pagos-ui.js
+@@ -375 +375 @@
+-    var activo = _pagoIdentidad();
++    var activo = _pagoIdentidad(), generacion = generacionSesionPlanes;
+@@ -381 +381 @@
+-    return { tienda: activo.identidad, rol: activo.rol,
++    return { tienda: activo.identidad, rol: activo.rol, generacion: generacion,
+@@ -388 +388 @@
+-    if (!ahora || ahora.identidad !== ctx.tienda || ahora.rol !== ctx.rol)
++    if (!ahora || ahora.identidad !== ctx.tienda || ahora.rol !== ctx.rol || generacionSesionPlanes !== ctx.generacion)
+@@ -423,0 +424 @@
++      if (observacion && observacion.ctx) _pagoMismaSesion(observacion.ctx);
+@@ -433,0 +435 @@
++      _pagoMismaSesion(ctx);
+@@ -473,0 +476 @@
++      _pagoMismaSesion(ctx);
+@@ -492 +495,2 @@
+-    var observacion = {};
++    var observacion = {}, alcance = opciones && opciones.contextoPago;
++    _pagoMismaSesion(alcance);
+@@ -493,0 +498 @@
++    _pagoMismaSesion(alcance);
+@@ -542,0 +548 @@
++    _pagoMismaSesion(contextoPago);
+@@ -549 +555 @@
+-  async function reanudarAsignacion(clienteId, dato) {
++  async function reanudarAsignacion(clienteId, dato, observacion) {
+@@ -551 +557,2 @@
+-      claveAsignacion(clienteId), dato, !!dato.abonoId, clienteId, "allocation");
++      claveAsignacion(clienteId), dato, !!dato.abonoId, clienteId, "allocation", observacion);
++    _pagoMismaSesion(contextoPago);
+@@ -555 +562 @@
+-        { opId: dato.paymentOpId, conservarIntencion: true });
++        { opId: dato.paymentOpId, conservarIntencion: true, contextoPago: contextoPago });
+@@ -558,2 +565,3 @@
+-      contextoPago = await guardarReferenciaPagoDurable(
+-        claveAsignacion(clienteId), dato, true, clienteId, "allocation");
++      // The asynchronous receipt belongs to the notebook that started this allocation.
++      await guardarReferenciaPagoDurable(
++        claveAsignacion(clienteId), dato, true, clienteId, "allocation", { ctx: contextoPago });
+@@ -833 +841 @@
+-        reanudarAsignacion(clienteId, pendienteAsignacion).then(finalizar).catch(function (e) {
++        reanudarAsignacion(clienteId, pendienteAsignacion, observacionAsignacion).then(finalizar).catch(function (e) {
+@@ -865 +873 @@
+-          .then(function () { return reanudarAsignacion(clienteId, pendienteAsignacion); })
++          .then(function (ctx) { return reanudarAsignacion(clienteId, pendienteAsignacion, { ctx: ctx }); })
