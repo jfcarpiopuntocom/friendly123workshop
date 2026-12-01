@@ -1,0 +1,51 @@
+{
+  "base": "93f1f862dc5186dbb32d30c481e5549b3ad57982",
+  "candidate": "4a4bfe6e07689e70eb28399c67201baaccbf8c8f",
+  "version": "v0.9.48",
+  "shell": "f123-shell-v948",
+  "apply": "git apply --unidiff-zero candidate.patch",
+  "build": [
+    "node scripts/build-min-scripts.cjs",
+    "node scripts/gen-manifest.js"
+  ],
+  "check": "node --test test/auth-emergency-recovery.test.js",
+  "patchSha256": "145f59eda164f75e221c5135c2362e6fef6baa7cdafb848a4b108c2e11192380",
+  "files": {
+    "docs/auth-ui.js": {
+      "bytes": 178757,
+      "sha256": "01846a32aa7ff799d04187263da1cfbafc91009e1167c10e52f6fcfd5f7462d9"
+    },
+    "docs/auth-ui.min.js": {
+      "bytes": 96012,
+      "sha256": "8ea1996cabe7be7dd1467fde0571da9df7f9376db841976ab0c35d69ee216892"
+    },
+    "docs/dashboard.html": {
+      "bytes": 26873,
+      "sha256": "2e67b122537ff030aa0b273a78c8ece3b8fe2e6e6a9d45ab1a46f7d2bc43aac0"
+    },
+    "docs/i18n.js": {
+      "bytes": 166461,
+      "sha256": "34c612d1bb814b45a13b0267eb7600d3a22c5dfcbb390345342b10e7047c18b0"
+    },
+    "docs/i18n.min.js": {
+      "bytes": 144435,
+      "sha256": "6ca72d65c9e909ff712fe805ebf8ccfeb9cc9b2f7ff2b260f406f3ab00ddb69c"
+    },
+    "docs/sw.js": {
+      "bytes": 119617,
+      "sha256": "c9bc1c4a1d32f4756c65c0c2458c3cacef6af23358aadbbc3f53666364261b54"
+    },
+    "docs/version-manifest.json": {
+      "bytes": 14714,
+      "sha256": "0489708ff409857301f8cb509a6a919d1d91df93444d1d3e09b0e4e00f2d113f"
+    },
+    "docs/version.json": {
+      "bytes": 263,
+      "sha256": "76e133f90e876613c0c38fdb7f74c612ebbc415cbf08b8cd09ca96a6f7fb93ae"
+    },
+    "test/auth-emergency-recovery.test.js": {
+      "bytes": 4661,
+      "sha256": "bdd787f7bacc993323b07f51e3f02478fd2559b5ffcc951f2f1a46b3bfa42200"
+    }
+  }
+}
