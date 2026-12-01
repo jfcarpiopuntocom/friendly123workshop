@@ -64,7 +64,7 @@ async function pay(browser,source,stage){
       return{ok:true,json:async()=>allocations.get(key)};
     };
     const api=new Function("global","API","fetch",snippet+";return {resume:reanudarAsignacion,read:leerReferenciaDurable};")(g,"/api",fetch);
-    const dato={paymentOpId:"customer-payment:fixture",opId:"customer-allocation:fixture",abonoId:null,partes:[{cargoId:"first",monto:5},{cargoId:"second",monto:5}],monto:10,motivo:"Abono"};
+    const dato={paymentOpId:"customer-payment:fixture",opId:"customer-allocation:fixture",abonoId:null,partes:[{cargoKey:"cargo:first",monto:5},{cargoKey:"cargo:second",monto:5}],monto:10,motivo:"Abono"};
     let error=null;try{await api.resume("synthetic",dato)}catch(e){error=e.message;}
     const firstCalls=calls.slice();
     let bPayment=await api.read("synthetic","payment"),bAllocation=await api.read("synthetic","allocation");
