@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="color-scheme" content="light dark">
+  <meta name="color-scheme" content="light">
   <title>Friendly · Historial</title>
   <link rel="stylesheet" href="./style.css">
   <script src="./app.js" defer></script>
@@ -11,11 +11,11 @@
 <body data-view="com-historial">
   <a class="skip" href="#main">Ir a la vista</a>
   <header class="topbar">
-    <a class="wordmark" href="./" aria-label="Friendly 123"><span class="brand-icon" aria-hidden="true"><i></i><i></i><i></i></span>friendly<span>‑123</span></a>
-    <div class="top-actions"><span class="demo-label">Datos de ejemplo</span><button type="button" class="theme-button" id="theme">Modo oscuro</button></div>
+    <a class="wordmark" href="./" aria-label="Friendly 123"><img src="./assets/logo-720.png" width="720" height="147" alt="friendly-123"></a>
+    <div class="top-actions"><span class="demo-label">Datos de ejemplo</span><a class="action" href="./">Ver las seis alternativas</a></div>
   </header>
   <nav id="navigation" class="preview-nav" aria-label="Alternativas de diseño"></nav>
-  <main id="main" tabindex="-1"></main>
+  <div class="friendly-layout"><nav class="friendly-nav" id="friendly-nav" aria-label="Secciones de Friendly"></nav><main id="main" tabindex="-1"></main></div>
   <footer class="foot"><details><summary>Referencias y capacidades que se conservan</summary><div id="references"></div></details></footer>
   <dialog id="detail" aria-labelledby="dialog-title">
     <div class="dialog-head"><h2 id="dialog-title"></h2><form method="dialog"><button class="icon-button" aria-label="Cerrar">×</button></form></div>

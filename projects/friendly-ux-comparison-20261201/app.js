@@ -64,8 +64,8 @@
   const option = (key, label, current) => '<option value="'+escape(key)+'"'+(key===current?' selected':'')+'>'+escape(label)+'</option>';
   const choice = (key,label,list,val) => '<label class="field">'+escape(label)+'<select aria-label="'+escape(label)+'" data-field="'+key+'">'+Object.entries(list).map(([k,v])=>option(k,v,val)).join("")+'</select></label>';
   const search = () => '<label class="field search">Buscar<input type="search" data-field="query" placeholder="Nombre, producto o recibo" value="'+escape(state.query)+'"></label>';
-  const body = (title, content, cls="", description="") => '<section class="panel '+cls+'"><div class="panel-head"><div><h2>'+title+'</h2>'+(description?'<p>'+description+'</p>':'')+'</div></div>'+content+'</section>';
-  const stat = (label,value,cls="") => '<div class="stat '+cls+'"><span>'+escape(label)+'</span><strong>'+escape(value)+'</strong></div>';
+  const body = (title, content, cls="", description="") => '<section class="panel tag-card '+cls+'"><div class="panel-head"><div><h2>'+title+'</h2>'+(description?'<p>'+description+'</p>':'')+'</div></div>'+content+'</section>';
+  const stat = (label,value,cls="") => '<div class="stat tag-card '+cls+'"><span>'+escape(label)+'</span><strong>'+escape(value)+'</strong></div>';
   const empty = (message="No hay movimientos en este recorte.") => '<p class="empty">'+message+'</p>';
   const expandable = (label,content) => '<details class="subpanel"><summary>'+label+'</summary>'+content+'</details>';
   const rowList = content => content.length ? '<ul class="list">'+content.map(item=>'<li>'+item+'</li>').join("")+'</ul>' : empty();
@@ -123,7 +123,7 @@
   const finances = [["sales","Ventas del mes"],["received","Dinero recibido"],["spent","Gastos del mes"],["net","Ventas menos gastos"],["house","Resultado de la casa"]];
   function financeOverview(includeLink=true) {
     const p=periods[state.period], f=finance(p);
-    return '<div class="stats finance">'+finances.map(([k,label])=>stat(label,f[k]===null?"— Por verificar":fmt(f[k]),f[k]===null?"danger":k==="sales"?"strong":"")).join("")+'</div>'+
+    return '<div class="stats finance">'+finances.map(([k,label])=>stat(label,f[k]===null?"— Por verificar":fmt(f[k]),f[k]===null?"danger":k==="sales"?"strong gain":k==="received"?"gain":k==="spent"?"expense":"")).join("")+'</div>'+
       '<div class="chips" aria-label="Gastos con categoría e importe verificados">'+p.expenses.map(([label,c])=>tag(label+" · "+fmt(c))).join("")+'</div>'+
       expandable("Más indicadores de Gastos",'<div class="stats">'+stat("Gastos · todas las fechas registradas",fmt(allExpenses))+stat("Margen tras costos y gastos",fmt(f.margin))+stat("Comisiones devengadas · casa paga",fmt(p.split))+stat("Parte de la casa · asociado paga",fmt(p.houseShare))+'</div>')+
       (includeLink?'<div class="sections">'+button("Ver Gastos","report","Gastos")+'</div>':'');
@@ -173,11 +173,17 @@
   const nav = document.querySelector("#navigation");
   nav.insertAdjacentHTML("beforeend", '<label class="field nav-picker">Alternativa<select id="view-picker" aria-label="Alternativa">'+["Commissions","Dashboard"].map(surface=>'<optgroup label="'+surface+'">'+Object.entries(views).filter(([,v])=>v[0]===surface).map(([key,v])=>option(key,v[1],view)).join("")+'</optgroup>').join("")+'</select></label>');
   document.querySelector("#view-picker").addEventListener("change",event=>{location.href=linkTo(event.target.value);});
+  const friendlyIcons = {"hoy": "<svg aria-hidden=\"true\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\"><circle cx=\"12\" cy=\"12\" r=\"4\"></circle><line x1=\"12\" y1=\"2\" x2=\"12\" y2=\"5\"></line><line x1=\"12\" y1=\"19\" x2=\"12\" y2=\"22\"></line><line x1=\"2\" y1=\"12\" x2=\"5\" y2=\"12\"></line><line x1=\"19\" y1=\"12\" x2=\"22\" y2=\"12\"></line><line x1=\"4.6\" y1=\"4.6\" x2=\"6.6\" y2=\"6.6\"></line><line x1=\"17.4\" y1=\"17.4\" x2=\"19.4\" y2=\"19.4\"></line><line x1=\"4.6\" y1=\"19.4\" x2=\"6.6\" y2=\"17.4\"></line><line x1=\"17.4\" y1=\"6.6\" x2=\"19.4\" y2=\"4.6\"></line></svg>", "inventario": "<svg aria-hidden=\"true\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"3\" y=\"10\" width=\"8\" height=\"8\"></rect><rect x=\"13\" y=\"10\" width=\"8\" height=\"8\"></rect><rect x=\"8\" y=\"3\" width=\"8\" height=\"6\"></rect></svg>", "escanear": "<svg aria-hidden=\"true\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><line x1=\"12\" y1=\"1\" x2=\"12\" y2=\"23\"></line><path d=\"M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6\"></path></svg>", "perchas": "<svg aria-hidden=\"true\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"3\" y=\"3\" width=\"7\" height=\"7\" rx=\"1.5\"/><rect x=\"14\" y=\"3\" width=\"7\" height=\"7\" rx=\"1.5\"/><rect x=\"3\" y=\"14\" width=\"7\" height=\"7\" rx=\"1.5\"/><rect x=\"14\" y=\"14\" width=\"7\" height=\"7\" rx=\"1.5\"/></svg>", "clientes": "<svg aria-hidden=\"true\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"9\" cy=\"8\" r=\"3.4\"></circle><path d=\"M2.8 20c0-3.4 2.8-5.6 6.2-5.6s6.2 2.2 6.2 5.6\"></path><circle cx=\"17\" cy=\"9\" r=\"2.6\"></circle><path d=\"M15.4 14.9c2.9 0 5.8 1.8 5.8 5.1\"></path></svg>", "comisiones": "<svg aria-hidden=\"true\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z\"></path><path d=\"m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z\"></path><path d=\"M7 21h10\"></path><path d=\"M12 3v18\"></path><path d=\"M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2\"></path></svg>", "gastos": "<svg aria-hidden=\"true\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z\"></path><path d=\"M16 12h.01M3 9h18\"></path></svg>", "etiquetas": "<svg aria-hidden=\"true\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 11.2V5a1 1 0 0 1 1-1h6.2L21 14.8 13.8 22 3 11.2z\"></path><circle cx=\"7.6\" cy=\"7.6\" r=\"1.3\" fill=\"currentColor\" stroke=\"none\"></circle></svg>", "avanzado": "<svg aria-hidden=\"true\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z\"></path></svg>"};
+  const appSections = [["hoy","Hoy","Hoy"],["inventario","Inventario","Inventario"],["escanear","Vendido","Vendido"],["perchas","Perchas","Perchas"],["clientes","Clientes","Clientes"],["comisiones","Commissions",""],["gastos","Gastos","Gastos"],["etiquetas","Etiquetas","Etiquetas"],["avanzado","Herramientas","Herramientas"]];
+  const dashSections = [["inicio","Inicio",""],["hoy","Hoy","Hoy"],["comisiones","Commissions",""],["inventario","Inventario","Inventario"],["clientes","Clientes","Clientes"],["equipo","Equipo","Equipo"],["alertas","Alertas",""],["herramientas","Herramientas","Herramientas"]];
+  document.querySelector("#friendly-nav").innerHTML = (dashboard?dashSections:appSections).map(([key,label,reportName])=>{
+    const content = (dashboard?"":(friendlyIcons[key]??""))+'<span>'+label+'</span>';
+    const current = (!dashboard&&key==="comisiones")||(dashboard&&(view==="dash-alertas"?key==="alertas":key==="inicio"));
+    if(reportName)return '<button type="button" data-action="report" data-value="'+reportName+'">'+content+'</button>';
+    const destination = key==="comisiones"?"com-pagos":key==="alertas"?"dash-alertas":"dash-hoy";
+    return '<a href="'+linkTo(destination)+'"'+(current?' aria-current="page"':'')+'>'+content+'</a>';
+  }).join("");
   document.querySelector("#references").innerHTML = '<p>Base de comparación · Friendly v0.9.49. «Por verificar», ceros confirmados, historial, devoluciones, retenciones, pagador y filtros son parte del recorrido. El botón de pago solo simula una confirmación local. Los reportes mantienen una única base de importes de ejemplo.</p><ul>'+refs.map(([label,url,insight])=>'<li><a href="'+url+'">'+label+'</a> · '+insight+'</li>').join("")+'</ul>';
-  const theme=document.querySelector("#theme");
-  function setTheme(isDark){document.documentElement.dataset.theme=isDark?"dark":"light";theme.textContent=isDark?"Modo claro":"Modo oscuro";}
-  let dark = localStorage.getItem("friendly-ux-theme")==="dark"; setTheme(dark);
-  theme.addEventListener("click",()=>{dark=!dark;localStorage.setItem("friendly-ux-theme",dark?"dark":"light");setTheme(dark);});
   function show(title,content){
     document.querySelector("#dialog-title").textContent=title;
     document.querySelector("#dialog-body").innerHTML=content;
@@ -200,6 +206,9 @@
       (cents>0?saleList(payable)+'<p><strong>Total '+fmt(cents)+'</strong></p><div class="row-actions">'+button("Confirmar en el ejemplo","pay",name,"primary")+'</div>':empty("Ya no hay un saldo por pagar en este período.")));
   }
   const reportRows = {
+    Vendido:[["Cuenco de cerámica","26 nov · Percha Centro","1 unidad"],["Bolso de lino","28 nov · Percha Centro","1 unidad"]],
+    Perchas:[["Percha Centro","Exhibición en tienda",""],["Percha Feria","Evento",""]],
+    Etiquetas:[["Etiquetas de producto","Identificación por producto o SKU",""]],
     Inventario:[["Cuenco de cerámica","Stock moderado","4 unidades"],["Jarrón pequeño","Stock disponible","12 unidades"]],
     Clientes:[["Nora","Última compra · 26 nov","1 recibo"],["Elena","Última compra · 28 nov","2 recibos"]],
     Dinero:[["Dinero recibido","Ventas cobradas y abonos",""],["Pagos a asociados","Consulta por fecha de pago",""]],
@@ -207,7 +216,7 @@
     Herramientas:[["Reportes","Descargar CSV desde Historial",""],["Acceso","Atajos a informes y secciones",""]]
   };
   function report(name) {
-    const p=periods[state.period], f=finance(p);
+    const p=periods[state.period]??periods.nov, f=finance(p);
     if(name==="Gastos"){show("Gastos · "+p.name,financeOverview(false)+rowList(p.legacyExpense.map(([s])=>standardRow(s,"Falta verificar fecha e importe",tag("Por verificar","warn")))));return;}
     if(name==="Hoy"){show("Ventas · "+p.name,stat("Ventas del mes",fmt(f.sales),"strong")+saleList(grossRows()));return;}
     const list=reportRows[name]??[];
