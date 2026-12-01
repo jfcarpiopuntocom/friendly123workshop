@@ -13,7 +13,7 @@ function suite(src,model,old,next){
  }
  let seed=946;const rand=n=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return (seed>>>8)%n};
  const mk=(i,p,r)=>({id:"s"+i,productoId:p,productoNombre:"Product "+p,ubicacionId:r,ubicacionNombre:"Rack "+r,mes:"2026-12",cantidad:1+rand(3),precioUnit:[10,0,5,null][rand(4)],comisionPct:[0,5,null][rand(3)],comisionAsociado:[0,5,-5,null][rand(4)],comisionPendiente:[0,3,-2,null][rand(4)],comisionRetenida:rand(2),noCommission:!!rand(2),devuelta:rand(5)===0,promotoraId:"a"+rand(5),asociadoNombre:"Associate "+rand(5),_obligations:rand(2)?[{payeeId:"a"+rand(5),dueCents:[-500,0,300][rand(3)],paidCents:rand(50),heldCents:rand(50),projectionUnknown:rand(5)===0}]:[]});
- function equal(a,b){if(JSON.stringify(a)!==JSON.stringify(b))throw Error("output mismatch")}
+ function equal(a,b){assert.deepStrictEqual(a,b)}
  let comparisons=0;
  for(let i=0;i<200;i++){
   let rows=Array.from({length:40},(_,j)=>mk(j,["p"+rand(7),0,1,"1",null][rand(5)],["r"+rand(5),2,"2",null][rand(4)]));
@@ -21,12 +21,12 @@ function suite(src,model,old,next){
   if(i%7===0)rows.push({...mk(43,"missing","r0"),productoId:null,productoNombre:undefined,ubicacionId:null,ubicacionNombre:undefined});
   if(i%11===0)rows.push({...mk(44,"nan","r0"),productoId:null,productoNombre:NaN});
   let orig=JSON.stringify(rows);const data=i%3===0?{}:{ajustesComision:[]};
-  for(const view of ["producto","percha"]){let a=run(old,rows,view,data),b=run(next,rows,view,data);equal(a.groups,b.groups);if(b.metrics.keys!==rows.length||b.metrics.balances!==b.groups.length)throw Error("work");comparisons++}
+  for(const view of ["producto","percha"]){let a=run(old,rows,view,data),b=run(next,rows,view,data);equal(a.groups,b.groups);if(a.metrics.keys!==rows.length*a.groups.length||a.metrics.balances!==2*a.groups.length||b.metrics.keys!==rows.length||b.metrics.balances!==b.groups.length)throw Error("work");comparisons++}
   if(JSON.stringify(rows)!==orig)throw Error("input mutated");
  }
  for(const view of ["producto","percha"]){let a=run(old,[],view,{}),b=run(next,[],view,{});equal(a.groups,b.groups);comparisons++}
  let rows=Array.from({length:3000},(_,j)=>mk(j,"p"+j%150,"r"+j%50));let out={comparisons,counts:[]};
- for(const view of ["producto","percha"]){const a=run(old,rows,view,{ajustesComision:[]}),b=run(next,rows,view,{ajustesComision:[]});equal(a.groups,b.groups);out.counts.push({view,rows:rows.length,groups:a.groups.length,before:a.metrics,after:b.metrics});}
+ for(const view of ["producto","percha"]){const a=run(old,rows,view,{ajustesComision:[]}),b=run(next,rows,view,{ajustesComision:[]});equal(a.groups,b.groups);assert.equal(a.metrics.keys,rows.length*a.groups.length);assert.equal(b.metrics.keys,rows.length);assert.equal(a.metrics.balances,2*a.groups.length);assert.equal(b.metrics.balances,b.groups.length);out.counts.push({view,rows:rows.length,groups:a.groups.length,before:a.metrics,after:b.metrics});}
  return out;
 }
 const root=process.argv[2];assert.ok(root,'PRODUCT_CHECKOUT required');const file=path.join(root,'src/dashboard/dashboard-main.js');const model=fs.readFileSync(path.join(root,'docs/core/business-read-model.js'),'utf8');let src=fs.readFileSync(file,'utf8');
