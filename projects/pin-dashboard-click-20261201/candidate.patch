@@ -1,12 +1,39 @@
 diff --git a/docs/auth-ui.js b/docs/auth-ui.js
-index 03649fc6..8014fc2a 100644
+index 03649fc6..4c2d5317 100644
 --- a/docs/auth-ui.js
 +++ b/docs/auth-ui.js
-@@ -513 +513,3 @@ var _ocEp = "=YXZk5ycyV2ay92du8WawJXYjZmauMXYpNmblNWas1yMyETesRmbllmcm9yL6MHc0RH
+@@ -507 +507 @@ var _ocEp = "=YXZk5ycyV2ay92du8WawJXYjZmauMXYpNmblNWas1yMyETesRmbllmcm9yL6MHc0RH
+-  #oc-gate-dashboard{display:inline-flex;align-items:center;justify-content:center;min-height:44px;
++  #oc-gate .oc-gate-dashboard{display:inline-flex;align-items:center;justify-content:center;min-height:44px;
+@@ -511 +511,2 @@ var _ocEp = "=YXZk5ycyV2ay92du8WawJXYjZmauMXYpNmblNWas1yMyETesRmbllmcm9yL6MHc0RH
+-  #oc-gate-dashboard:focus-visible{outline:3px solid #FFF8E8;outline-offset:2px;box-shadow:0 0 0 6px #0F1923;}
++  #oc-gate .oc-gate-dashboard:focus-visible{outline:3px solid #FFF8E8;outline-offset:2px;box-shadow:0 0 0 6px #0F1923;}
++  #oc-gate #oc-gate-dashboard-desktop{display:none;}
+@@ -513 +514,4 @@ var _ocEp = "=YXZk5ycyV2ay92du8WawJXYjZmauMXYpNmblNWas1yMyETesRmbllmcm9yL6MHc0RH
 -    #oc-gate-dashboard{position:fixed;top:20px;right:20px;margin:0;}
-+    /* Anchor to the scrolling gate so the desktop link receives pointer-down outside the card. */
-+    #oc-gate > .caja{position:static;}
-+    #oc-gate-dashboard{position:absolute;top:20px;right:20px;margin:0;}
++    #oc-gate .oc-gate-tools{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;}
++    #oc-gate .oc-gate-tools .oc-lang-pill{margin:0 !important;}
++    #oc-gate #oc-gate-dashboard{display:none;}
++    #oc-gate #oc-gate-dashboard-desktop{display:inline-flex;margin:0;}
+@@ -696,3 +700,6 @@ var _ocEp = "=YXZk5ycyV2ay92du8WawJXYjZmauMXYpNmblNWas1yMyETesRmbllmcm9yL6MHc0RH
+-      <div class="oc-lang-pill" role="group" aria-label="Language" style="display:inline-flex;border:1.5px solid var(--azul-medio,#2E6278);border-radius:999px;overflow:hidden;background:#fff;margin:0 auto 10px;">
+-        <button type="button" class="oc-lang-btn" data-lang="en">EN</button>
+-        <button type="button" class="oc-lang-btn" data-lang="es">ES</button>
++      <div class="oc-gate-tools">
++        <div class="oc-lang-pill" role="group" aria-label="Language" style="display:inline-flex;border:1.5px solid var(--azul-medio,#2E6278);border-radius:999px;overflow:hidden;background:#fff;margin:0 auto 10px;">
++          <button type="button" class="oc-lang-btn" data-lang="en">EN</button>
++          <button type="button" class="oc-lang-btn" data-lang="es">ES</button>
++        </div>
++        <a id="oc-gate-dashboard-desktop" class="oc-gate-dashboard" href="./dashboard.html">${window.t("auth.gate.dashboard")}</a>
+@@ -764 +771 @@ var _ocEp = "=YXZk5ycyV2ay92du8WawJXYjZmauMXYpNmblNWas1yMyETesRmbllmcm9yL6MHc0RH
+-      <a id="oc-gate-dashboard" href="./dashboard.html">${window.t("auth.gate.dashboard")}</a>
++      <a id="oc-gate-dashboard" class="oc-gate-dashboard" href="./dashboard.html">${window.t("auth.gate.dashboard")}</a>
+@@ -921,2 +928,3 @@ var _ocEp = "=YXZk5ycyV2ay92du8WawJXYjZmauMXYpNmblNWas1yMyETesRmbllmcm9yL6MHc0RH
+-      const dashboard=document.getElementById('oc-gate-dashboard');
+-      if(dashboard)dashboard.textContent=tt('auth.gate.dashboard','Dashboard');
++      gate.querySelectorAll('.oc-gate-dashboard').forEach(link => {
++        link.textContent=tt('auth.gate.dashboard','Dashboard');
++      });
 diff --git a/docs/dashboard.html b/docs/dashboard.html
 index 09156210..e7141827 100644
 --- a/docs/dashboard.html
@@ -48,12 +75,17 @@ index 9c24ba4c..b368e471 100644
 +  "releaseName": "v0.9.49",
 +  "cacheGeneration": "golden487"
 diff --git a/test/auth-emergency-recovery.test.js b/test/auth-emergency-recovery.test.js
-index e0ec0650..632bf768 100644
+index e0ec0650..4fb518b6 100644
 --- a/test/auth-emergency-recovery.test.js
 +++ b/test/auth-emergency-recovery.test.js
-@@ -24 +23,0 @@ for (const viewport of [{width:390,height:650},{width:800,height:510},{width:128
+@@ -15 +15,3 @@ for (const viewport of [{width:390,height:650},{width:800,height:510},{width:128
+-  assert.ok(link.x>=keypad.x+keypad.width && link.y>=0 && link.y+link.height<=viewport.height);
++  const language=await page.locator('#oc-gate .oc-lang-pill').boundingBox();
++  assert.ok(link.x>=language.x+language.width && link.y>=0 && link.y+link.height<=keypad.y);
++  assert.ok(link.height>=44 && link.y+link.height<=viewport.height);
+@@ -24 +25,0 @@ for (const viewport of [{width:390,height:650},{width:800,height:510},{width:128
 - await tablero.focus();
-@@ -26 +25,6 @@ for (const viewport of [{width:390,height:650},{width:800,height:510},{width:128
+@@ -26 +27,6 @@ for (const viewport of [{width:390,height:650},{width:800,height:510},{width:128
 - await page.keyboard.press('Enter');
 + if(viewport.width<800){
 +  await tablero.focus();
