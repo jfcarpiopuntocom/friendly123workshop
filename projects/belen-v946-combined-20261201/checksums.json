@@ -1,0 +1,58 @@
+{
+  "base": "f24c61076f4618142b2cf208b490521c44c40599",
+  "workshopTransform": "c224b8c3edd7d94a90a38883274f9b91d38445e2",
+  "labPayment": "ba17d77fc30b2bc88f2207ecb309c0cdc37429c0",
+  "shell": "offline preview only, v946 base",
+  "tree": "9788d942649bf93f41dafd132b0c976af28b4d96",
+  "patchSha256": "15ed189d8d13d3d8bfd82f9cc6cb5ee14dc74121707070945e2bfac5fc7dd3f2",
+  "files": {
+    "docs/app-inline-01.min.js": {
+      "sha256": "3e6f44df05c91aef3e45a434bdc8a4aebf27a86e0988c137355d626d688a90a4",
+      "bytes": 507156
+    },
+    "docs/core/commission-history.js": {
+      "sha256": "a8ca324329d372e541f6f797ff0b78f7702b9a179739f97a6dd84aa533948b7e",
+      "bytes": 25306
+    },
+    "docs/dashboard-main.min.js": {
+      "sha256": "7b8ba014c49c4269542324294736a00c3108eafe277fb954d3b878d42689d40c",
+      "bytes": 226298
+    },
+    "docs/i18n.js": {
+      "sha256": "02331144f7d8209614499a95d0cc83191df788e2cdab67bcc1c0d5c036afad64",
+      "bytes": 166368
+    },
+    "docs/i18n.min.js": {
+      "sha256": "fbd96846f71066c235c6a7edde7034c845205fd8f92779f864cf06bc2dc498ad",
+      "bytes": 144358
+    },
+    "docs/index.html": {
+      "sha256": "d55e6cef569762bbddd86df9e05bdc44146bb4e9f2fc7a14524de44bfc33ec3d",
+      "bytes": 96412
+    },
+    "docs/plan-pagos-ui.js": {
+      "sha256": "d43d45f790425b857453a7ef68b73b9ed45281ded7ba586b9abc21536c257c64",
+      "bytes": 65455
+    },
+    "docs/plan-pagos-ui.min.js": {
+      "sha256": "40251c440bdb44d22b78016e8a00329ed6cd74a71870a44b89c82b0787580beb",
+      "bytes": 45551
+    },
+    "docs/ui2.css": {
+      "sha256": "872e3e11fca950b8836559aaf5522fd9170af6119a58e25550411c88fd4f0dde",
+      "bytes": 8967
+    },
+    "docs/version-manifest.json": {
+      "sha256": "a95c5f5cb7767f81c449ccb4b84485ba7a49e5fb7f044bfa5cca3388ecf31894",
+      "bytes": 14714
+    },
+    "src/app/app-inline-01.js": {
+      "sha256": "10511272be90cf6271b22e0d3c58ab0130f5e65a4fc82a78e0c993c677b33897",
+      "bytes": 690079
+    },
+    "src/dashboard/dashboard-main.js": {
+      "sha256": "e278d267ed5d07d3c021c906882be487529628a4c94878ea451bc0a022ff85b6",
+      "bytes": 318741
+    }
+  }
+}

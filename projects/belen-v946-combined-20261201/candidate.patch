@@ -1,0 +1,158 @@
+diff --git a/docs/core/commission-history.js b/docs/core/commission-history.js
+index 9cfad9f..49f8071 100644
+--- a/docs/core/commission-history.js
++++ b/docs/core/commission-history.js
+@@ -307,0 +308,27 @@
++  function visibleCommissionGroups(view,sales){
++    if(view.group==="total")return view.groups;
++    var protectedIds=new Set(), relevant=new Set(), seenGroups=new Set();
++    (sales||[]).forEach(function(v){
++      if(!v||v.anulada||v.cancelled||v.borrado)return;
++      if(v.id!=null&&(v.direccionComision==="asociadoPaga"||v.direccionProducto==="asociadoPaga"||v.devuelta||v.ajusteId||v.needsReview||v.moneyReview&&v.moneyReview.length||v.comisionistaIdProducto&&v.modoComision==="counter"||v.comisionPendiente!=null&&finite(v.comisionPendiente)!==0||v.comisionRetenida!=null&&finite(v.comisionRetenida)!==0||Array.isArray(v._obligations)&&v._obligations.length))protectedIds.add(String(v.id));
++    });
++    view.rows.forEach(function(r){seenGroups.add(r.group);if(r.commission!==0||!r.id||protectedIds.has(String(r.id)))relevant.add(r.group);});
++    return view.groups.filter(function(g){return g.unknownCommission>0||relevant.has(g.id)||!seenGroups.has(g.id);});
++  }
++  function zeroOnlyCommissionGroups(sales,group){
++    var seen=new Map();
++    (sales||[]).forEach(function(v){
++      if(!v||v.anulada||v.cancelled||v.borrado)return;
++      var id=group==="producto"?(v.productoId||v.productoNombre):(v.ubicacionId||v.ubicacionNombre);
++      if(id==null||id==="")return;id=String(id);
++      var amount=finite(v.comisionAsociado);if(amount===null&&v.split)amount=finite(v.split.montoComisionSocio);if(amount===null&&v.noCommission===true)amount=0;
++      var uncertain=(!v.id||v.direccionComision==="asociadoPaga"||v.direccionProducto==="asociadoPaga"||v.devuelta||v.ajusteId||v.needsReview||v.moneyReview&&v.moneyReview.length||v.comisionistaIdProducto&&v.modoComision==="counter"||v.comisionPendiente!=null&&finite(v.comisionPendiente)!==0||v.comisionRetenida!=null&&finite(v.comisionRetenida)!==0||Array.isArray(v._obligations)&&v._obligations.length||Array.isArray(v.reparto)&&v.reparto.some(function(p){return finite(p&&p.monto)!==0;}));
++      var zero=amount===0&&!uncertain;seen.set(id,(seen.get(id)!==false)&&zero);
++    });
++    return new Set(Array.from(seen).filter(function(kv){return kv[1];}).map(function(kv){return kv[0];}));
++  }
++  function hasCommissionLedgerEvidence(f){
++    if(!f)return false;
++    var nonzero=function(v){return v!=null&&finite(v)!==0;};
++    return !!(f.needsReview||f.moneyReview&&f.moneyReview.length||f.ajustes&&f.ajustes.length||f.payoutHistory&&f.payoutHistory.length||f.paymentConflicts&&f.paymentConflicts.length||f.paymentQuarantine&&f.paymentQuarantine.length||f.detallePendientes&&f.detallePendientes.length||[f.comisionSocio,f.held,f.overpaid,f.contribFijaMes,f.contribFija,f.comisionPendiente,f.casaEnAsociado].some(nonzero)||f.paymentStatus==="house-unverified"||f.paymentStatus==="review"||(f.payoutBalances||[]).some(function(p){return p&&([p.earned,p.paid,p.due,p.held,p.overpaid].some(nonzero)||p.projectionUnknown); }));
++  }
+@@ -320 +347 @@
+-    var body=view.groups.map(function(g){
++    var body=visibleCommissionGroups(view,input.sales).map(function(g){
+@@ -346 +373 @@
+-  return {views:views,day:keyDay,project:project,render:render,facets:facets,filterSales:filterSales};
++  return {views:views,day:keyDay,project:project,render:render,visibleCommissionGroups:visibleCommissionGroups,zeroOnlyCommissionGroups:zeroOnlyCommissionGroups,hasCommissionLedgerEvidence:hasCommissionLedgerEvidence,facets:facets,filterSales:filterSales};
+diff --git a/docs/i18n.js b/docs/i18n.js
+index d654ed1..4b64be0 100644
+--- a/docs/i18n.js
++++ b/docs/i18n.js
+@@ -349,0 +350 @@
++      "sold.productsFold": "Products",
+@@ -1554,0 +1556 @@
++      "sold.productsFold": "Productos",
+diff --git a/docs/index.html b/docs/index.html
+index 7022011..a0c9826 100644
+--- a/docs/index.html
++++ b/docs/index.html
+@@ -555,0 +556 @@
++    <details id="sold-products-fold" data-belen-fold open><summary><span data-i18n="sold.productsFold">Products</span></summary>
+@@ -556,0 +558 @@
++    </details>
+diff --git a/docs/plan-pagos-ui.js b/docs/plan-pagos-ui.js
+index a09bac6..99ac20d 100644
+--- a/docs/plan-pagos-ui.js
++++ b/docs/plan-pagos-ui.js
+@@ -375 +375 @@
+-    var activo = _pagoIdentidad();
++    var activo = _pagoIdentidad(), generacion = generacionSesionPlanes;
+@@ -381 +381 @@
+-    return { tienda: activo.identidad, rol: activo.rol,
++    return { tienda: activo.identidad, rol: activo.rol, generacion: generacion,
+@@ -388 +388 @@
+-    if (!ahora || ahora.identidad !== ctx.tienda || ahora.rol !== ctx.rol)
++    if (!ahora || ahora.identidad !== ctx.tienda || ahora.rol !== ctx.rol || generacionSesionPlanes !== ctx.generacion)
+@@ -423,0 +424 @@
++      if (observacion && observacion.ctx) _pagoMismaSesion(observacion.ctx);
+@@ -433,0 +435 @@
++      _pagoMismaSesion(ctx);
+@@ -473,0 +476 @@
++      _pagoMismaSesion(ctx);
+@@ -492 +495,2 @@
+-    var observacion = {};
++    var observacion = {}, alcance = opciones && opciones.contextoPago;
++    _pagoMismaSesion(alcance);
+@@ -493,0 +498 @@
++    _pagoMismaSesion(alcance);
+@@ -542,0 +548 @@
++    _pagoMismaSesion(contextoPago);
+@@ -549 +555 @@
+-  async function reanudarAsignacion(clienteId, dato) {
++  async function reanudarAsignacion(clienteId, dato, observacion) {
+@@ -551 +557,2 @@
+-      claveAsignacion(clienteId), dato, !!dato.abonoId, clienteId, "allocation");
++      claveAsignacion(clienteId), dato, !!dato.abonoId, clienteId, "allocation", observacion);
++    _pagoMismaSesion(contextoPago);
+@@ -555 +562 @@
+-        { opId: dato.paymentOpId, conservarIntencion: true });
++        { opId: dato.paymentOpId, conservarIntencion: true, contextoPago: contextoPago });
+@@ -558,2 +565,3 @@
+-      contextoPago = await guardarReferenciaPagoDurable(
+-        claveAsignacion(clienteId), dato, true, clienteId, "allocation");
++      // The asynchronous receipt belongs to the notebook that started this allocation.
++      await guardarReferenciaPagoDurable(
++        claveAsignacion(clienteId), dato, true, clienteId, "allocation", { ctx: contextoPago });
+@@ -833 +841 @@
+-        reanudarAsignacion(clienteId, pendienteAsignacion).then(finalizar).catch(function (e) {
++        reanudarAsignacion(clienteId, pendienteAsignacion, observacionAsignacion).then(finalizar).catch(function (e) {
+@@ -865 +873 @@
+-          .then(function () { return reanudarAsignacion(clienteId, pendienteAsignacion); })
++          .then(function (ctx) { return reanudarAsignacion(clienteId, pendienteAsignacion, { ctx: ctx }); })
+diff --git a/docs/ui2.css b/docs/ui2.css
+index bc4da47..bd1d5ab 100644
+--- a/docs/ui2.css
++++ b/docs/ui2.css
+@@ -85,0 +86,6 @@ html.ui2 :focus-visible{outline:3px solid #5294AC!important;outline-offset:2px}
++
++/* BEL-1130: explicit, black, non-native marker on requested fold headers. */
++[data-belen-fold] > summary { display:flex; align-items:center; gap:8px; min-height:44px; cursor:pointer; list-style:none; color:#0F1923; }
++[data-belen-fold] > summary::-webkit-details-marker { display:none; }
++[data-belen-fold] > summary::before { content:""; display:inline-block; width:9px; height:9px; border-right:2px solid #000; border-bottom:2px solid #000; transform:rotate(-45deg); flex:none; }
++[data-belen-fold][open] > summary::before { transform:rotate(45deg); }
+diff --git a/src/app/app-inline-01.js b/src/app/app-inline-01.js
+index 57ec208..d9768f6 100644
+--- a/src/app/app-inline-01.js
++++ b/src/app/app-inline-01.js
+@@ -6454 +6454 @@ async function renderGestionPromotoras(){
+-    <details data-comm-directory-fold${abierto ? " open" : ""} style="margin-top:22px;"><summary style="cursor:pointer;min-height:44px;color:var(--ink);"><h3 class="seccion" style="font-size:16px;margin:0;">${window.t("comm.g.listHeading")}</h3></summary>
++    <details data-belen-fold data-comm-directory-fold${abierto ? " open" : ""} style="margin-top:22px;"><summary style="cursor:pointer;min-height:44px;color:var(--ink);"><h3 class="seccion" style="font-size:16px;margin:0;">${window.t("comm.g.listHeading")}</h3></summary>
+@@ -6548 +6548 @@ function rankingComisionistasPlegable(ranking, es, titulo, tarjeta) {
+-  return '<details data-comm-ranking-fold'+(!anterior || anterior.open ? ' open' : '')+' style="margin-bottom:20px;"><summary style="cursor:pointer;min-height:44px;color:var(--ink);"><h3 class="seccion" style="font-size:16px;margin-top:0;">'+titulo+'</h3></summary>'
++  return '<details data-belen-fold data-comm-ranking-fold'+(!anterior || anterior.open ? ' open' : '')+' style="margin-bottom:20px;"><summary style="cursor:pointer;min-height:44px;color:var(--ink);"><h3 class="seccion" style="font-size:16px;margin-top:0;">'+titulo+'</h3></summary>'
+@@ -7256 +7256 @@ async function girarFlechaComision(btn){
+-function resumenComisionPorProductoHtml(prods, cuadre){
++function resumenComisionPorProductoHtml(prods, cuadre, zeroOnly){
+@@ -7289 +7289,2 @@ function resumenComisionPorProductoHtml(prods, cuadre){
+-  const _con = prods.filter(_conCom), _sin = prods.filter((d) => !_conCom(d));
++  const visibles = zeroOnly ? prods.filter(d=>!zeroOnly.has(String(d.productoId||d.producto))||d.socio!==0||d.pendSocio!==0||d.casaEnAsociado||d.revisarDir||(d.candidatas||[]).length||(d.moneyReview||[]).length) : prods;
++  const _con = visibles.filter(_conCom), _sin = visibles.filter((d) => !_conCom(d));
+@@ -7605 +7606,2 @@ function resumenComisionesGlobalHtml(sales){
+-  const view=window.OCCommissionHistory.project({sales:sales,group:group,lang:es?"es":"en"});
++  const projected=window.OCCommissionHistory.project({sales:sales,group:group,lang:es?"es":"en"});
++  const view={...projected,groups:window.OCCommissionHistory.visibleCommissionGroups(projected,sales)};
+@@ -8063,0 +8066,3 @@ async function cargarComisiones(){
++  const monthSales=(Array.isArray(ventasTodas)?ventasTodas:[]).filter(v=>v&&v.mes===_ocMesComisiones);
++  const zeroProduct=window.OCCommissionHistory.zeroOnlyCommissionGroups(monthSales,'producto');
++  const zeroRack=window.OCCommissionHistory.zeroOnlyCommissionGroups(monthSales,'percha');
+@@ -8297,2 +8302,3 @@ async function cargarComisiones(){
+-  const conVentas = filas.filter(_tuvoVentas);
+-  const sinVentas = filas.filter(f => !_tuvoVentas(f));
++  const filasVisibles=filas.filter(f=>!zeroRack.has(String(f.ubicacionId||f.ubicacion))||window.OCCommissionHistory.hasCommissionLedgerEvidence(f));
++  const conVentas = filasVisibles.filter(_tuvoVentas);
++  const sinVentas = filasVisibles.filter(f => !_tuvoVentas(f));
+@@ -8361 +8367 @@ async function cargarComisiones(){
+-  cont.innerHTML = barraComisionesHtml(meses, btnWA + btnExport) + resumenComisionPorProductoHtml(porProducto, cuadreMes) + cardsSection;
++  cont.innerHTML = barraComisionesHtml(meses, btnWA + btnExport) + resumenComisionPorProductoHtml(porProducto, cuadreMes, zeroProduct) + cardsSection;
+diff --git a/src/dashboard/dashboard-main.js b/src/dashboard/dashboard-main.js
+index ac2eed5..cf1b4ea 100644
+--- a/src/dashboard/dashboard-main.js
++++ b/src/dashboard/dashboard-main.js
+@@ -1328,0 +1329,2 @@
++    var zeroMonth=window.OCCommissionHistory.zeroOnlyCommissionGroups(filas,cmVista);
++    var gruposVisibles=grupos.filter(function(g){return !zeroMonth.has(String(g.id))||g.unknown||g.socio!==0||g.pend!==0||g.credit!==0||g.held||g.devueltas||liqs.some(function(l){return (g.ubicacionId===l.ubicacionId||g.ubicacionIds&&g.ubicacionIds[l.ubicacionId])&&window.OCCommissionHistory.hasCommissionLedgerEvidence(l);});});
+@@ -1406 +1408 @@
+-      (grupos.length ? grupos.map(tarjeta).join("") : '<div class="cm-card">No commissioned sales this month. Partner, consignment and event racks appear here on their own as soon as they sell.</div>') +
++      (gruposVisibles.length ? gruposVisibles.map(tarjeta).join("") : '<div class="cm-card">No commissioned sales this month. Partner, consignment and event racks appear here on their own as soon as they sell.</div>') +
