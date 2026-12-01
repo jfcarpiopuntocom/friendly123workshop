@@ -6,6 +6,7 @@ const path = require('node:path');
 const { chromium, webkit } = require('playwright');
 
 const [repo, backup, browserName] = process.argv.slice(2);
+const legacy = process.argv.includes('--legacy');
 const assets = new Set([
   'dashboard-finance.js', 'core/business-read-model.js', 'core/finance-report.js',
   'core/report-period.js', 'finance-report-worker.js'
@@ -54,6 +55,7 @@ const snapshot = {
   ajustesComision: [{id:'history', ventaId:'s0', fecha:'2026-11-14', montoComisionSocio:1, montoNetoDueno:-1}],
   cobertura: {ventas:true, gastos:true, ajustesComision:true, finanzasCoherentes:true}
 };
+if (legacy) snapshot.ventas.push({ id:'legacy', borrado:true, ubicacionId:{toString:null}, eventoId:{toString:null} });
 async function main() {
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   const url = 'http://127.0.0.1:'+server.address().port+'/';
@@ -96,11 +98,12 @@ async function main() {
     assert.deepEqual(newCount.map(x=>x.visible),after.map(x=>x.visible));
     const a = metrics.get('old-count'), b = metrics.get('new-count');
     for (let i=0;i<2;i++) {
-      assert.equal(a[i].rows, 164082); assert.equal(b[i].rows, 8006);
+      assert.equal(a[i].rows, legacy ? 164123 : 164082);
+      assert.equal(b[i].rows, legacy ? 164123 : 8006);
       assert.equal(a[i].events, Boolean(i)); assert.equal(b[i].events, Boolean(i));
     }
     assert.deepEqual(errors, []);
-    console.log(JSON.stringify({browserName, visibleRows:41, baseline:a, candidate:b, elapsedBefore:before.map(x=>x.elapsed), elapsedAfter:after.map(x=>x.elapsed)}));
+    console.log(JSON.stringify({browserName, legacy, visibleRows:41, baseline:a, candidate:b, elapsedBefore:before.map(x=>x.elapsed), elapsedAfter:after.map(x=>x.elapsed)}));
   } finally { await browser.close(); }
 }
 main().catch(err=>{console.error(err);process.exitCode=1;}).finally(()=>server.close());
