@@ -1,6 +1,6 @@
 {
   "base": "93f1f862dc5186dbb32d30c481e5549b3ad57982",
-  "candidate": "4a4bfe6e07689e70eb28399c67201baaccbf8c8f",
+  "candidate": "6936e073c59129bf884f78c64d9d0fd76245cbff",
   "version": "v0.9.48",
   "shell": "f123-shell-v948",
   "apply": "git apply --unidiff-zero candidate.patch",
@@ -9,15 +9,15 @@
     "node scripts/gen-manifest.js"
   ],
   "check": "node --test test/auth-emergency-recovery.test.js",
-  "patchSha256": "145f59eda164f75e221c5135c2362e6fef6baa7cdafb848a4b108c2e11192380",
+  "patchSha256": "616d86d6ccb87b2153070440e73c3f71829cd7f1e933ab6a14b38a06f359dd75",
   "files": {
     "docs/auth-ui.js": {
-      "bytes": 178757,
-      "sha256": "01846a32aa7ff799d04187263da1cfbafc91009e1167c10e52f6fcfd5f7462d9"
+      "bytes": 178776,
+      "sha256": "9bf94e1a0f55b1a7ab62fc37c1faccd56dfca0514f96a0aed2ebae6c0acca8e3"
     },
     "docs/auth-ui.min.js": {
-      "bytes": 96012,
-      "sha256": "8ea1996cabe7be7dd1467fde0571da9df7f9376db841976ab0c35d69ee216892"
+      "bytes": 96031,
+      "sha256": "5a9940b33a40fa644f77575d3744f34f1b8714d41cd0f5a34fa214c23e44829c"
     },
     "docs/dashboard.html": {
       "bytes": 26873,
@@ -37,15 +37,15 @@
     },
     "docs/version-manifest.json": {
       "bytes": 14714,
-      "sha256": "0489708ff409857301f8cb509a6a919d1d91df93444d1d3e09b0e4e00f2d113f"
+      "sha256": "53f1e6f1ff6883ba198181f27db44d18b066fec71db7531e62981b5ab6ce5201"
     },
     "docs/version.json": {
       "bytes": 263,
       "sha256": "76e133f90e876613c0c38fdb7f74c612ebbc415cbf08b8cd09ca96a6f7fb93ae"
     },
     "test/auth-emergency-recovery.test.js": {
-      "bytes": 4661,
-      "sha256": "bdd787f7bacc993323b07f51e3f02478fd2559b5ffcc951f2f1a46b3bfa42200"
+      "bytes": 4684,
+      "sha256": "109430cd35c3395815c932f7161281513041452817f38dc1cbda12179e4aab25"
     }
   }
 }
