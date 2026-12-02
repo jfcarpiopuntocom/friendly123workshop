@@ -2,10 +2,16 @@ name: Workshop Belen v950 direct payment modal
 on:
   push:
     branches: [qa/belen-v950-direct-resume-1201]
+  pull_request:
+    branches: [main]
+    paths:
+      - 'projects/belen-v950-direct-resume-20261201/**'
+      - '.github/workflows/qa-belen-v950-direct-resume.yml'
 permissions:
   contents: read
 jobs:
   verify:
+    if: github.event_name == 'push' || github.head_ref == 'qa/belen-v950-direct-resume-1201'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -22,10 +28,10 @@ jobs:
         with:
           node-version: '22'
       - name: Exact function RED GREEN
-        run: PRODUCT_DIR="$PWD/product" node --test projects/belen-v950-direct-resume-20261201/exact-payment.test.cjs
+        run: PRODUCT_DIR="$PWD/product" node --test projects/belen-v950-direct-resume-20261201/exact-payment.test.cjs projects/belen-v950-direct-resume-20261201/exact-payment-v2.test.cjs
       - run: npm ci --ignore-scripts --no-audit --no-fund
         working-directory: product
       - run: npx playwright install --with-deps chromium webkit
         working-directory: product
       - name: Native IDB and modal
-        run: NODE_PATH="$PWD/product/node_modules" PRODUCT_DIR="$PWD/product" node --test projects/belen-v950-direct-resume-20261201/belen-v949-direct-resume.browser.test.cjs
+        run: NODE_PATH="$PWD/product/node_modules" PRODUCT_DIR="$PWD/product" node --test projects/belen-v950-direct-resume-20261201/belen-v950-direct-resume-v2.browser.test.cjs
