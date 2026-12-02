@@ -30,7 +30,7 @@ jobs:
       - name: Exact source RED GREEN
         run: |
           test "$(git -C product hash-object docs/core/payout-ledger.js)" = 4d81fe67773cbb624f832349b6135faaf5d6c024
-          PRODUCT_DIR="$PWD/product" node --test projects/belen-v951-payee-20261201/payee-conservation.test.cjs
+          PRODUCT_DIR="$PWD/product" node --test projects/belen-v951-payee-20261201/payee-conservation.test.cjs projects/belen-v951-payee-20261201/dashboard-payee-parity.test.cjs
       - run: npm ci --ignore-scripts --no-audit --no-fund
         working-directory: product
       - name: Actual API original expected RED
