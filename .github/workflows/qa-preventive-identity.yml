@@ -1,0 +1,33 @@
+name: Workshop preventive identity invariant v951
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'projects/preventive-identity-20261202/**'
+      - 'docs/preventive-identity-invariants-2026-12-02.md'
+      - '.github/workflows/qa-preventive-identity.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.head_ref == 'qa/preventive-identity-invariants-1202'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: jfcarpiopuntocom/friendly-123
+          ref: 8b38c58830cac4b6bbf2a9c4f7a4d781444d3fd8
+          path: product
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Exact source and independent partition oracle
+        run: |
+          test "$(git -C product hash-object src/dashboard/dashboard-main.js)" = 1718a9030f76a23a9fa22b8270d9f6fedcb8e054
+          PRODUCT_DIR="$PWD/product" node --test projects/preventive-identity-20261202/dashboard-identity.test.cjs
+          git -C product diff --exit-code
