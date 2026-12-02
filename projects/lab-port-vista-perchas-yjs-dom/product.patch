@@ -1,5 +1,5 @@
 diff --git a/docs/vista-perchas.js b/docs/vista-perchas.js
-index 63726f1..8d9af37 100644
+index 63726f1..9dba8ca 100644
 --- a/docs/vista-perchas.js
 +++ b/docs/vista-perchas.js
 @@ -195,11 +195,17 @@
@@ -22,7 +22,7 @@ index 63726f1..8d9af37 100644
        if (!visual) return;
        if (visual.tagName === 'IMG') { visual.src = foto; return; }
        const img = document.createElement('img');
-@@ -391,17 +397,29 @@
+@@ -391,17 +397,30 @@
    });
  
    async function historialFotosExacto() {
@@ -41,9 +41,10 @@ index 63726f1..8d9af37 100644
 +        if (!y || typeof y.historialFotosPorPercha !== 'function' || (y.doc && y.doc.isDestroyed)) return null;
 +        const licencia = t && typeof t.licenciaActual === 'function' ? String(t.licenciaActual() || '').trim().toUpperCase() : null;
 +        if (y.codigoCuaderno && licencia !== null && licencia !== String(y.codigoCuaderno).trim().toUpperCase()) return null;
++        let ns = null;
++        try { ns = typeof localStorage !== 'undefined' ? localStorage.getItem('f123_tienda_activa') || '' : null; } catch (_) { ns = null; }
 +        return [y, y.historialFotosPorPercha, y.doc, y.idb, y.roomId, y.codigoCuaderno, licencia,
-+          t && typeof t.cuadernoId === 'function' ? String(t.cuadernoId() || '').trim() : null,
-+          typeof localStorage !== 'undefined' ? localStorage.getItem('f123_tienda_activa') || '' : null];
++          t && typeof t.cuadernoId === 'function' ? String(t.cuadernoId() || '').trim() : null, ns];
 +      } catch (_) { return null; }
 +    };
 +    const same = (a, b) => !!a && !!b && a.every((v, i) => v === b[i]);

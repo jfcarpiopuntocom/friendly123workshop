@@ -154,6 +154,14 @@ test('500 generated transitions + legacy source without OCTienda + ordinary pari
   assert.deepEqual(await leg.read(), { shared: ['legacy'] });
   assert.equal(leg.calls(), 1);
 
+  // Restricted storage (e.g. opaque origin / Safari private SecurityError on localStorage) must not disable Yjs history
+  const aIdx = afterSrc.indexOf('  async function historialFotosExacto()');
+  const bIdx = afterSrc.indexOf('  async function historialFotosCheckpointsExacto()', aIdx);
+  const secWin = { OCYjs: { async historialFotosPorPercha() { return { u1: ['orphan-hash'] }; } } };
+  const throwingLS = { getItem() { throw new Error('SecurityError: Access is denied'); } };
+  const readSec = new Function('window', 'localStorage', 'let _historialFotosExactoPromise=null;\n' + afterSrc.slice(aIdx, bIdx) + '\nreturn historialFotosExacto;')(secWin, throwingLS);
+  assert.deepEqual(await readSec(), { u1: ['orphan-hash'] });
+
   // Ordinary stable source matches baseline
   const a = fixture(beforeSrc), b = fixture(afterSrc);
   for (let i = 0; i < 20; i++) assert.deepEqual(await a.read(), await b.read());
