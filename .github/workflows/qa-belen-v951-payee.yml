@@ -1,0 +1,56 @@
+name: Workshop Belen v951 payee conservation
+on:
+  push:
+    branches: [qa/belen-v951-payee-multiplicity-1201]
+  pull_request:
+    branches: [main]
+    paths:
+      - 'projects/belen-v951-payee-20261201/**'
+      - '.github/workflows/qa-belen-v951-payee.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.event_name == 'push' || github.head_ref == 'qa/belen-v951-payee-multiplicity-1201'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: jfcarpiopuntocom/friendly-123
+          ref: 8b38c58830cac4b6bbf2a9c4f7a4d781444d3fd8
+          path: product
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Exact source RED GREEN
+        run: |
+          test "$(git -C product hash-object docs/core/payout-ledger.js)" = 4d81fe67773cbb624f832349b6135faaf5d6c024
+          PRODUCT_DIR="$PWD/product" node --test projects/belen-v951-payee-20261201/payee-conservation.test.cjs
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+        working-directory: product
+      - name: Actual API original expected RED
+        run: |
+          set -euo pipefail
+          set +e
+          node projects/l02-first-batch-20261201/same-payee.cjs "$PWD/product" > "$RUNNER_TEMP/red.log" 2>&1
+          rc=$?
+          set -e
+          cat "$RUNNER_TEMP/red.log"
+          test "$rc" -eq 1
+          grep -F '"paid":{"paid":2000,"due":0,"dashboardDue":0}' "$RUNNER_TEMP/red.log"
+          grep -F 'one receipt must be credited once per beneficiary' "$RUNNER_TEMP/red.log"
+      - name: Apply isolated graft
+        run: |
+          node projects/belen-v951-payee-20261201/injerto.cjs product/docs/core/payout-ledger.js
+          node --check product/docs/core/payout-ledger.js
+          test "$(git -C product diff --name-only)" = docs/core/payout-ledger.js
+      - name: Actual API candidate GREEN
+        run: node projects/l02-first-batch-20261201/same-payee.cjs "$PWD/product"
+      - name: Existing financial ledger regression tests
+        working-directory: product
+        run: node --require ./test/helpers/sin-red-produccion.cjs --test --test-concurrency=2 test/ledger-v1.test.js test/payout-ledger-v448.test.js test/p0-v767-payout-devoluciones-agrupadas.test.js test/finance-stability-core.test.js test/house-business-result.test.js
