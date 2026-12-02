@@ -44,6 +44,11 @@ jobs:
           test "$rc" -eq 1
           grep -F '"paid":{"paid":2000,"due":0,"dashboardDue":0}' "$RUNNER_TEMP/red.log"
           grep -F 'one receipt must be credited once per beneficiary' "$RUNNER_TEMP/red.log"
+      - name: Preserve original historical regression and baseline bytes
+        working-directory: product
+        run: |
+          node --test test/p0-v767-payout-devoluciones-agrupadas.test.js
+          cp docs/core/payout-ledger.js "$RUNNER_TEMP/baseline-ledger.js"
       - name: Apply isolated graft
         run: |
           node projects/belen-v951-payee-20261201/injerto.cjs product/docs/core/payout-ledger.js
@@ -53,4 +58,6 @@ jobs:
         run: node projects/l02-first-batch-20261201/same-payee.cjs "$PWD/product"
       - name: Existing financial ledger regression tests
         working-directory: product
-        run: node --require ./test/helpers/sin-red-produccion.cjs --test --test-concurrency=2 test/ledger-v1.test.js test/payout-ledger-v448.test.js test/p0-v767-payout-devoluciones-agrupadas.test.js test/finance-stability-core.test.js test/house-business-result.test.js
+        run: node --require ./test/helpers/sin-red-produccion.cjs --test --test-concurrency=2 test/ledger-v1.test.js test/payout-ledger-v448.test.js test/finance-stability-core.test.js test/house-business-result.test.js
+      - name: Independent differential and scan bound on corrected projection
+        run: PRODUCT_DIR="$PWD/product" BASELINE_LEDGER="$RUNNER_TEMP/baseline-ledger.js" node --test projects/belen-v951-payee-20261201/v767-differential.test.cjs
