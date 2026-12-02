@@ -1,0 +1,257 @@
+diff --git a/docs/core/payout-ledger.js b/docs/core/payout-ledger.js
+index 4d81fe67773cbb624f832349b6135faaf5d6c024..dd389b466b061cb81764aa55fa01a465243b517e 100644
+--- a/docs/core/payout-ledger.js
++++ b/docs/core/payout-ledger.js
+@@ -192,0 +193,24 @@
++  // Receipts identify a source and payee; split rows still represent each role.
++  function splitApplied(rows, amountFor) {
++    if (rows.length < 2) return rows.map(amountFor);
++    const groups = new Map();
++    rows.forEach((o, i) => {
++      const negative = o.amountCents < 0;
++      let group = groups.get(o.payeeId);
++      if (!group) {
++        const amount = amountFor(o);
++        group = { amount, remaining: amount, negative, canSplit: Number.isSafeInteger(amount) };
++        groups.set(o.payeeId, group);
++      }
++      group.last = i;
++      group.canSplit = group.canSplit && negative === group.negative && Number.isSafeInteger(o.amountCents);
++    });
++    return rows.map((o, i) => {
++      const group = groups.get(o.payeeId);
++      if (!group.canSplit) return group.amount;
++      const amount = i === group.last ? group.remaining : Math.min(Math.abs(o.amountCents), group.remaining);
++      group.remaining -= amount;
++      return amount;
++    });
++  }
++
+@@ -207,0 +232 @@
++    const appliedFor = (o) => applied.get(key(o.kind, o.sourceId, o.payeeId)) || 0;
+@@ -227 +252,3 @@
+-      obligationsForSale(v, locMap.get(String(v.ubicacionId))).forEach((o) => {
++      const rows = obligationsForSale(v, locMap.get(String(v.ubicacionId)));
++      const shares = splitApplied(rows, appliedFor);
++      rows.forEach((o, i) => {
+@@ -230,2 +257 @@
+-        const byPayout = applied.get(key(o.kind, o.sourceId, o.payeeId)) || 0;
+-        const paidCents = legacy + byPayout;
++        const paidCents = legacy + shares[i];
+@@ -270 +296 @@
+-    const consumedReturn = (o) => {
++    const consumedReturn = (o, paid) => {
+@@ -273 +299 @@
+-      return o.amountCents < 0 ? Math.min(abs, legacy + (applied.get(key(o.kind, o.sourceId, o.payeeId)) || 0)) : 0;
++      return o.amountCents < 0 ? Math.min(abs, legacy + paid) : 0;
+@@ -299 +325,3 @@
+-          obligationsForAdjustment(a, v, locMap.get(String(a.ubicacionId))).forEach((o) => {
++          const rows = obligationsForAdjustment(a, v, locMap.get(String(a.ubicacionId)));
++          const shares = splitApplied(rows, appliedFor);
++          rows.forEach((o, i) => {
+@@ -301 +329 @@
+-            porVenta.totals.set(p, (porVenta.totals.get(p) || 0) + consumedReturn(o));
++            porVenta.totals.set(p, (porVenta.totals.get(p) || 0) + consumedReturn(o, shares[i]));
+@@ -317,7 +345,12 @@
+-      obligationsForSale(Object.assign({}, v, { anulada: false }), locMap.get(String(v.ubicacionId))).forEach((s) => {
+-        if (s.amountCents <= 0) return;
+-        const legacy = s.legacyPaid && !hasLedgerFact(evidence, s) ? s.amountCents : 0;
+-        const paidGross = legacy + (applied.get(key("sale", s.sourceId, s.payeeId)) || 0);
+-        // v598: lo que una devolucion ya recupero no se vuelve a descontar aqui.
+-        const paidSale = Math.max(0, paidGross - consumedReturnsFor(v, s.payeeId));
+-        const recovered = applied.get(key("void", s.sourceId, s.payeeId)) || 0;
++      const rows = obligationsForSale(Object.assign({}, v, { anulada: false }), locMap.get(String(v.ubicacionId)))
++        .filter((s) => s.amountCents > 0);
++      const shares = splitApplied(rows, appliedFor);
++      const gross = rows.map((s, i) => ({ ...s,
++        amountCents: shares[i] + (s.legacyPaid && !hasLedgerFact(evidence, s) ? s.amountCents : 0) }));
++      // v598: lo que una devolucion ya recupero no se vuelve a descontar aqui.
++      const consumed = splitApplied(gross, (s) => consumedReturnsFor(v, s.payeeId));
++      const open = gross.map((s, i) => ({ ...s, amountCents: Math.max(0, s.amountCents - consumed[i]) }));
++      const recoveries = splitApplied(open, (s) => applied.get(key("void", s.sourceId, s.payeeId)) || 0);
++      rows.forEach((s, i) => {
++        const paidSale = open[i].amountCents;
++        const recovered = recoveries[i];
+@@ -335,0 +369,2 @@
++      const rows = obligationsForAdjustment(a, sale, locMap.get(String(a.ubicacionId)));
++      const shares = splitApplied(rows, appliedFor);
+@@ -339,2 +374,2 @@
+-        obligationsForAdjustment(a, sale, locMap.get(String(a.ubicacionId))).forEach((o) => {
+-          const c = consumedReturn(o);
++        rows.forEach((o, i) => {
++          const c = consumedReturn(o, shares[i]);
+@@ -345 +380 @@
+-      obligationsForAdjustment(a, sale, locMap.get(String(a.ubicacionId))).forEach((o) => {
++      rows.forEach((o, i) => {
+@@ -351 +386 @@
+-        const byPayout = applied.get(key(o.kind, o.sourceId, o.payeeId)) || 0;
++        const byPayout = shares[i];
+diff --git a/test/p0-i016-payee-conservation.test.cjs b/test/p0-i016-payee-conservation.test.cjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..50995864699c5d33cbedc30128096ad5d733c955
+--- /dev/null
++++ b/test/p0-i016-payee-conservation.test.cjs
+@@ -0,0 +1,96 @@
++'use strict';
++
++const assert = require('node:assert/strict');
++const { test } = require('node:test');
++const ledger = require('../docs/core/payout-ledger.js');
++const { browser } = require('./helpers/browser.cjs');
++
++const rowsOf = input => ledger.buildObligations(input).map(o => [o.signedAmountCents, o.paidCents, o.dueCents]);
++const person = 'same-payee';
++const fecha = '2026-11-21';
++const sale = { id: 's', fecha, ubicacionId: 'rack', split: { reparto: [
++  { rol: 'vendedor', promotoraId: person, monto: 7 }, { rol: 'asistente', promotoraId: person, monto: 13 }
++]} };
++const receipt = (kind, sourceId, amountCents, extra = {}) => ({
++  id: 'p', opId: 'one', status: 'paid', payeeId: person, amountCents,
++  items: [{ kind, sourceId, payeeId: person, amountCents, ...extra }]
++});
++
++test('I-016 applies one receipt across role rows and preserves role amounts, residuals and overpayment', () => {
++  const input = { sales: [sale], payouts: [receipt('sale', 's', 1000)] };
++  const before = structuredClone(input);
++  assert.deepEqual(rowsOf(input), [[700, 700, 0], [1300, 300, 1000]]);
++  assert.deepEqual(input, before);
++  assert.deepEqual(rowsOf({ ...input, sales: [{ ...sale, liquidada: true }] }), rowsOf(input));
++  const next = ledger.planPayout({ ...input, id: "p2", opId: "second", payeeId: person, amountCents: 1000 });
++  assert.equal(next.payout.amountCents, 1000);
++  assert.deepEqual(rowsOf({ ...input, payouts: [...input.payouts, next.payout] }), [[700, 700, 0], [1300, 1300, 0]]);
++  assert.deepEqual(rowsOf({ ...input, payouts: [receipt('sale', 's', 2150)] }), [[700, 700, 0], [1300, 1450, -150]]);
++  const held = ledger.buildObligations({ ...input, holdDays: 7, asOf: '2026-11-22T00:00:00Z' });
++  assert.deepEqual(held.map(o => [o.paidCents, o.dueCents, o.heldCents || 0]), [[700, 0, 0], [300, 0, 1000]]);
++});
++
++test('I-016 a consumed return and a void each credit the beneficiary only once', () => {
++  const adjustment = { id: 'aj-dev-s', ventaId: 's', tipo: 'devolucion', fecha, ubicacionId: 'rack', reparto: [
++    { promotoraId: person, monto: -7 }, { promotoraId: person, monto: -13 }
++  ]};
++  const paid = receipt('sale', 's', 1000);
++  const credit = { ...receipt('adjustment', adjustment.id, 750, { offset: true }), id: 'credit', opId: 'credit' };
++  const input = { sales: [sale], adjustments: [adjustment], payouts: [paid, credit] };
++  const returned = rowsOf(input);
++  assert.deepEqual(returned.filter(r => r[0] < 0), [[-700, 700, -0], [-1300, 50, -1250]]);
++  const voided = ledger.buildObligations({ ...input, sales: [{ ...sale, anulada: true }] });
++  assert.equal(voided.filter(o => o.kind === 'void').reduce((sum, o) => sum + o.dueCents, 0), -250);
++  const recovery = { ...receipt('void', 's', 250, { offset: true }), id: 'recovery', opId: 'recovery' };
++  const recovered = ledger.buildObligations({ ...input, sales: [{ ...sale, anulada: true }], payouts: [paid, credit, recovery] });
++  assert.equal(recovered.filter(o => o.kind === 'void').reduce((sum, o) => sum + o.paidCents, 0), 250);
++  assert.equal(recovered.filter(o => o.kind === 'void').reduce((sum, o) => sum + o.dueCents, 0), 0);
++});
++
++test('I-016 isolated sale and partial payment reconcile after replay, reopen and reversal', async () => {
++  const state = new Map();
++  const storage = {
++    get length() { return state.size; },
++    key: i => [...state.keys()][i],
++    getItem: name => state.get(name) ?? null,
++    setItem: (name, value) => state.set(name, String(value)),
++    removeItem: name => state.delete(name)
++  };
++  const open = () => { const app = browser(storage); app.OCAuth = { rolActual: () => 'dueno' }; return app; };
++  let app = open();
++  const payee = await app.request('/api/promotoras', 'POST', { nombre: 'Synthetic payee', comisionBase: 20 });
++  const rack = await app.request('/api/ubicaciones', 'POST', { nombre: 'Synthetic rack', tipo: 'socio' });
++  await app.request('/api/ubicaciones/' + rack.id, 'PUT', { promotoraId: payee.id });
++  const item = await app.request('/api/productos', 'POST', {
++    nombre: 'Synthetic', sku: 'I016-GATE', barcode: 'I016-GATE', precio: 100, costo: 20, stockInicial: 2, ubicacionId: rack.id
++  });
++  await app.request('/api/productos/' + item.id + '/venta', 'POST', {
++    cantidad: 1, modoComision: 'associate', promotoraId: payee.id, asistenteId: payee.id, asistentePct: 50
++  });
++  const original = await app.request('/api/respaldo/exportar');
++  const sold = original.ventas.find(v => v.productoId === item.id);
++  assert.deepEqual(sold.split.reparto.map(r => [r.rol, r.promotoraId, r.monto]), [
++    ['vendedor', payee.id, 10], ['asistente', payee.id, 10]
++  ]);
++  const req = { ubicacionId: rack.id, payeeId: payee.id, amountCents: 1000, medioPago: 'efectivo', opId: 'one-i016' };
++  const { payout } = await app.request('/api/payouts', 'POST', req);
++  assert.equal(payout.amountCents, 1000);
++  app = open();
++  const replay = await app.request('/api/payouts', 'POST', req);
++  assert.equal(replay.payout.id, payout.id);
++  const after = await app.request('/api/respaldo/exportar');
++  assert.equal(after.payouts.filter(p => p.opId === req.opId).length, 1);
++  const due = async () => (await app.request('/api/liquidaciones')).find(row => row.ubicacionId === rack.id).stillDue;
++  assert.equal(await due(), 10, 'a single 10 USD receipt must leave 10 USD due');
++  await app.request('/api/payouts/' + payout.id + '/reverse', 'POST', { reason: 'Synthetic correction' });
++  assert.equal(await due(), 20);
++  const final = await app.request('/api/respaldo/exportar');
++  assert.equal(final.payouts.find(x => x.id === payout.id).amountCents, 1000);
++  const saleFacts = ({ rev, ...fields }) => fields;
++  assert.deepEqual(final.ventas.map(saleFacts), original.ventas.map(saleFacts));
++  assert.deepEqual(final.movimientos.slice(0, original.movimientos.length), original.movimientos);
++  const audit = final.movimientos.slice(original.movimientos.length);
++  assert.deepEqual(audit.map(entry => [entry.tipo, entry.detalle.payoutId, entry.detalle.amount]), [
++    ["payout", payout.id, 10], ["payout-reversal", payout.id, 10]
++  ]);
++});
+diff --git a/test/p0-v767-payout-devoluciones-agrupadas.test.js b/test/p0-v767-payout-devoluciones-agrupadas.test.js
+index 0edd7d1f8f520be0b9053e117c51c1d2cb749e07..b44e5dc8f1568c778ba7069d1b7670e8d257ca38 100644
+--- a/test/p0-v767-payout-devoluciones-agrupadas.test.js
++++ b/test/p0-v767-payout-devoluciones-agrupadas.test.js
+@@ -5,3 +5,2 @@
+-// agrupan por id de venta UNA vez. Los montos deben ser IDENTICOS:
+-//  - el caso grande deterministico de abajo se fijo con la huella sha256 de la
+-//    salida del codigo de master 408349e6 (antes del cambio);
++// agrupan por id de venta UNA vez. La huella historica cubre filas no afectadas
++// por I-016 y el oraculo agrupado comprueba los centavos de las restantes.
+@@ -69 +68,34 @@ const huella = (x) => crypto.createHash('sha256').update(JSON.stringify(x)).dige
+-test('v767: large voided-sale case gives byte-identical obligations to the pre-change code', () => {
++const scopes = [{}, { month: "2026-06" }, { locationId: "r2" }];
++const project = (input, core = L) => scopes.map(scope => core.buildObligations({ ...input, ...scope }));
++
++function i016Fixture(input) {
++  const folded = structuredClone(input);
++  const affected = new Set();
++  function fold(record, kind, parts) {
++    if (!parts || parts[0].promotoraId !== parts[1].promotoraId) return parts;
++    const payee = parts[0].promotoraId;
++    affected.add(L.key(kind, record.id, payee));
++    if (kind === "sale") affected.add(L.key("void", record.id, payee));
++    if (record.tipo === "devolucion") affected.add(L.key("void", record.ventaId, payee));
++    const cents = parts.reduce((sum, part) => sum + Math.round(part.monto * 100), 0);
++    return [{ ...parts[0], monto: cents / 100 }];
++  }
++  for (const sale of folded.sales) if (sale.split.reparto) sale.split.reparto = fold(sale, "sale", sale.split.reparto);
++  for (const adj of folded.adjustments) if (adj.reparto) adj.reparto = fold(adj, "adjustment", adj.reparto);
++  return { folded, affected };
++}
++
++function moneyBySource(rows) {
++  const amounts = new Map();
++  for (const row of rows) {
++    const key = L.key(row.kind, row.sourceId, row.payeeId);
++    const totals = amounts.get(key) || [0, 0, 0, 0];
++    for (const [i, field] of ["signedAmountCents", "paidCents", "dueCents", "overpaidCents"].entries()) {
++      totals[i] += row[field] || 0;
++    }
++    amounts.set(key, totals);
++  }
++  return [...amounts].sort(([a], [b]) => a.localeCompare(b));
++}
++
++test("v767 retains historical obligations outside I-016 and conserves amounts within each corrected source", () => {
+@@ -71,11 +103,9 @@ test('v767: large voided-sale case gives byte-identical obligations to the pre-c
+-  const results = [
+-    L.buildObligations(input),
+-    L.buildObligations(Object.assign({}, input, { month: '2026-06' })),
+-    L.buildObligations(Object.assign({}, input, { locationId: 'r2' }))
+-  ];
+-  const voids = results[0].filter((o) => o.kind === 'void');
+-  assert.ok(voids.length > 50, 'the fixture really exercises many voided paid sales');
+-  const consumidas = results[0].filter((o) => o.kind === 'adjustment' && o.amountCents < 0 && o.paidCents > 0);
+-  assert.ok(consumidas.length > 0, 'the fixture has returns already consumed by a payment (the path being regrouped)');
+-  // Recorded from master 408349e6 (before the grouping) with this exact generator.
+-  assert.equal(huella(results), '8d109d24f1a0a7285e9163bb2decbffb81a5cf60237f12cd38ccf257a2aae4f2');
++  const { folded, affected } = i016Fixture(input);
++  const actual = project(input);
++  assert.ok(affected.size > 0);
++  assert.ok(actual[0].filter(o => o.kind === "void").length > 50);
++  assert.ok(actual[0].some(o => o.kind === "adjustment" && o.amountCents < 0 && o.paidCents > 0));
++  const unaffected = actual.map(rows => rows.filter(o => !affected.has(L.key(o.kind, o.sourceId, o.payeeId))));
++  // Prior fingerprint verified on v954, then restricted to rows outside I-016.
++  assert.equal(huella(unaffected), "e90e2f68839637440022965c55de81a7e284cc9f48bfb72f31486a88e1341750");
++  assert.deepEqual(actual.map(moneyBySource), project(folded).map(moneyBySource));
