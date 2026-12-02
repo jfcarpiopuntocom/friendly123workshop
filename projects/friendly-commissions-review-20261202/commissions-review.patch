@@ -1,0 +1,251 @@
+diff --git a/docs/commissions-by-person.js b/docs/commissions-by-person.js
+index 1bc9603..d772fcc 100644
+--- a/docs/commissions-by-person.js
++++ b/docs/commissions-by-person.js
+@@ -210,7 +210,7 @@
+     });
+     return {
+       allDates: true,
+-      receiptConflicts: view.totals.conflicts,
++      reviewHtml: H.reviewHtml(view, ["dueno","admin"].includes(root.OCAuth?.rolActual?.())),
+       people: Array.from(byPerson.values()).sort(function (a, b) { return a.name.localeCompare(b.name) || a.id.localeCompare(b.id); }),
+       unverified: []
+     };
+@@ -238,9 +238,7 @@
+       html += '<p style="font-size:13px;color:var(--ink-soft,#334E68);margin:0 0 10px;">' +
+         esc(tx('Comisiones devengadas seg\u00fan los filtros activos. Para registrar pagos, elige un mes en Per\u00edodo.','Earned commissions matching active filters. Select a month in Period to record payments.')) + '</p>';
+     }
+-    if (state.grouped.receiptConflicts) {
+-      html += '<p role="alert">' + esc(tx('Hay recibos con importes por verificar.', 'Some receipts have amounts that need review.')) + '</p>';
+-    }
++    html += state.grouped.reviewHtml || '';
+     function earnedMoney(value) {
+       return state.grouped.allDates && value === null ? tx('Por verificar','Needs review') : money(value);
+     }
+diff --git a/docs/core/commission-history.js b/docs/core/commission-history.js
+index da5beee..3446c71 100644
+--- a/docs/core/commission-history.js
++++ b/docs/core/commission-history.js
+@@ -179,7 +179,7 @@
+     var assocSel=(input.filtros&&Array.isArray(input.filtros.comisionista)&&input.filtros.comisionista.length)
+       ?input.filtros.comisionista.map(String):null;
+     var rows=[],tot={count:0,cancelled:0,conflicts:0,splitConflicts:0,customerConflicts:0,associateConflicts:0,gross:0,commission:0,unknownGross:0,unknownCommission:0};
+-    var groups=new Map(),seen=new Set(),firstById=new Map(),conflictingIds=new Set();
++    var reviews=[],groups=new Map(),seen=new Set(),firstById=new Map(),conflictingIds=new Set();
+     var firstCustomerById=new Map(),conflictingCustomerIds=new Set();
+     var firstAssociateById=new Map(),conflictingAssociateIds=new Set();
+     all.forEach(function(v){
+@@ -208,7 +208,8 @@
+       if(receiptId)seen.add(receiptId);
+       if(receiptId&&conflictingIds.has(receiptId)){
+         // Never let whichever conflicting copy arrived first decide the money.
+-        tot.conflicts++;tot.unknownGross++;tot.unknownCommission++;return;
++        tot.conflicts++;tot.unknownGross++;tot.unknownCommission++;
++        reviews.push({id:receiptId,day:day,reason:"copies"});return;
+       }
+       if(v.anulada||v.cancelled){tot.cancelled++;return;}
+       if(v.borrado)return;
+@@ -231,6 +232,10 @@
+         if(shares!==commission)splitMismatch=true;
+       }
+       if(splitMismatch){tot.splitConflicts++;commission=null;}
++      var badCustomer=conflictingCustomerIds.has(receiptId),badAssociate=conflictingAssociateIds.has(receiptId);
++      var reason=badCustomer?"customer":badAssociate?"associate":splitMismatch?"split":gross===null?"sale":commission===null?"commission":"";
++      if(reason)reviews.push({id:receiptId,day:day,product:v.productoNombre,reason:reason,
++        editable:reason==="sale"&&!!receiptId&&!v.liquidada&&!v.devuelta});
+       if(assocSel&&receiptId&&conflictingAssociateIds.has(receiptId))commission=null;
+       else if(assocSel&&!splitMismatch&&hasShares){
+         var matchedShare=0,shareBad=false;
+@@ -300,7 +305,7 @@
+       });
+     });
+     tot.gross=money(tot.gross);tot.commission=money(tot.commission);
+-    return {group:group,from:from,to:to,lang:lang,zone:zone,rows:rows,totals:tot,
++    return {group:group,from:from,to:to,lang:lang,zone:zone,rows:rows,totals:tot,reviews:reviews,
+       groups:Array.from(groups.values()).map(function(g){
+         g.gross=money(g.gross);g.commission=money(g.commission);return g;
+       }).sort(function(a,b){return (group==="comisionista"?b.commission-a.commission:b.gross-a.gross)||a.label.localeCompare(b.label);})};
+@@ -345,6 +350,22 @@
+     var nonzero=function(v){return v!=null&&finite(v)!==0;};
+     return !!(f.needsReview||f.moneyReview&&f.moneyReview.length||f.ajustes&&f.ajustes.length||f.payoutHistory&&f.payoutHistory.length||f.paymentConflicts&&f.paymentConflicts.length||f.paymentQuarantine&&f.paymentQuarantine.length||f.detallePendientes&&f.detallePendientes.length||[f.comisionSocio,f.held,f.overpaid,f.contribFijaMes,f.contribFija,f.comisionPendiente,f.casaEnAsociado].some(nonzero)||f.paymentStatus==="house-unverified"||f.paymentStatus==="review"||(f.payoutBalances||[]).some(function(p){return p&&([p.earned,p.paid,p.due,p.held,p.overpaid].some(nonzero)||p.projectionUnknown); }));
+   }
++  function reviewHtml(view,canEdit){
++    if(!view.reviews||!view.reviews.length)return "";
++    var es=view.lang==="es";
++    var reasons={copies:es?"El mismo recibo tiene importes distintos.":"The same receipt has different amounts.",
++      customer:es?"Las copias señalan clientes distintos.":"Copies list different customers.",
++      associate:es?"Las copias señalan comisionistas distintos.":"Copies list different associates.",
++      split:es?"El reparto no cuadra con la comisión registrada.":"The split does not match the recorded commission.",
++      sale:es?"La cantidad o el precio no se pudo verificar.":"The quantity or price could not be verified.",
++      commission:es?"Falta el importe de la comisión original.":"The original commission amount is missing."};
++    return '<p role="alert">'+(es?"Consulta los recibos pendientes antes de usar estos importes.":"Check the receipts below before using these amounts.")+'</p>'
++      +'<details data-comm-history-review><summary style="min-height:44px;cursor:pointer;font-weight:700;">'+(es?"Ver recibos por verificar":"View receipts that need review")+'</summary><ul style="overflow-wrap:anywhere;">'+view.reviews.map(function(r){
++      return "<li>"+escape([r.day,r.product,r.id].filter(Boolean).join(" · "))+"<div>"+reasons[r.reason]+"</div>"
++        +(canEdit&&r.editable ? '<a href="index.html#editar=venta:'+encodeURIComponent(r.id)+'" style="display:inline-flex;align-items:center;min-height:44px;font-weight:700;">'+(es?"✎ Editar venta":"✎ Edit sale")+"</a>"
++          : "<div>"+(es?"Comprueba el recibo original.":"Check the original receipt.")+"</div>")+"</li>";
++    }).join("")+"</ul></details>";
++  }
+   function render(input){
+     var view=project(input),es=view.lang==="es",t=view.totals;
+     if(view.invalidRange)return '<section data-comm-history-report data-comm-history-invalid-range="1" role="alert"'
+@@ -369,10 +390,7 @@
+         +'</div>';
+     }).join("");
+     return '<section data-comm-history-report style="margin-top:12px;">'
+-      +(t.conflicts?'<p role="alert">'+(es?"Recibos con el mismo ID y valores distintos: importes por verificar.":"Receipt IDs with conflicting economic values: totals need review.")+'</p>':"")
+-      +(t.splitConflicts?'<p role="alert">'+(es?"El reparto de comisiones no coincide con el total registrado: importes por verificar.":"Commission shares do not match the recorded total: amounts need review.")+'</p>':"")
+-      +(t.customerConflicts?'<p role="alert">'+(es?"Una venta aparece con clientes distintos: importe conservado, cliente por verificar.":"A receipt has conflicting customer IDs: amount preserved, customer needs review.")+'</p>':"")
+-      +(t.associateConflicts?'<p role="alert">'+(es?"Dos copias de una venta discrepan sobre el reparto: importe conservado, comisionista por verificar.":"Copies of a receipt disagree on commission allocation: amount preserved, associate needs review.")+'</p>':"")
++      +reviewHtml(view,input.canEdit===true)
+       +'<h3 style="font-size:18px;font-weight:800;color:var(--ink,#0F1923);">'+title+'</h3>'
+       +'<p style="font-size:14px;color:var(--ink,#0F1923);">'+info+'</p>'
+       +'<div class="cm-grid" style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0;">'
+@@ -383,5 +401,5 @@
+       +(body||'<p style="font-size:15px;">'+(view.groups.length?(es?"No hay grupos con comisiones para mostrar.":"No commission groups to display."):t.conflicts?(es?"No hay grupos verificados para mostrar.":"No verified groups to display."):(es?"No hay ventas en las fechas elegidas.":"No sales in the selected dates."))+'</p>')))
+       +'</section>';
+   }
+-  return {views:views,day:keyDay,project:project,render:render,visibleCommissionRows:visibleCommissionRows,visibleCommissionGroups:visibleCommissionGroups,zeroOnlyCommissionGroups:zeroOnlyCommissionGroups,hasCommissionLedgerEvidence:hasCommissionLedgerEvidence,facets:facets,filterSales:filterSales};
++  return {views:views,day:keyDay,project:project,render:render,reviewHtml:reviewHtml,visibleCommissionRows:visibleCommissionRows,visibleCommissionGroups:visibleCommissionGroups,zeroOnlyCommissionGroups:zeroOnlyCommissionGroups,hasCommissionLedgerEvidence:hasCommissionLedgerEvidence,facets:facets,filterSales:filterSales};
+ });
+diff --git a/src/app/app-inline-01.js b/src/app/app-inline-01.js
+index 5b92abc..69472d6 100644
+--- a/src/app/app-inline-01.js
++++ b/src/app/app-inline-01.js
+@@ -5665,6 +5665,7 @@ async function confirmarVentaConInfo(id, esTicket){
+ async function cargarVentasSold(){
+   const cont = document.getElementById("ventasSoldLista");
+   if (!cont) return;
++  cont._ocEditarVenta = null;
+   const audit = document.getElementById("ventasSoldAudit");
+   if (audit) audit.innerHTML = ""; // A failed reload must not leave yesterday's totals visible.
+   cont.innerHTML = '<p style="color:var(--ink-soft);font-size:14px;">Loading…</p>';
+@@ -5691,16 +5692,21 @@ async function cargarVentasSold(){
+   const _opcionesAudit = {
+     lang: window.OCI18n && window.OCI18n.getLang(),
+     onFilter: (ids, activo) => { _filtroVS.ids = activo ? new Set(ids) : null; _aplicarFiltroVS(); },
+-    onEdit: (id) => {
++    onEdit: (id, fromLink) => {
+       const _buscarFila = () => Array.prototype.find.call(cont.querySelectorAll('.oc-vs-row'), (r) => String(r.getAttribute('data-id')) === String(id));
+       let row = _buscarFila();
+       if (!row && _montarVS) { _montarVS(new Set([String(id)])); row = _buscarFila(); } // C239
+-      if (!row) return;
++      if (!row) return false;
+       row.style.display = '';
+       const editor = row.querySelector('.oc-vs-editor');
+       _llenarClientesVS(row, id); // C237
+-      if (editor) editor.style.display = 'block';
++      const edit = row.querySelector('.oc-vs-edit');
++      if (edit && editor) editor.style.display = 'block';
++      const focus = edit && editor ? editor.querySelector('input:not(:disabled),select:not(:disabled)') : null;
++      if (focus) focus.focus({preventScroll:true});
++      if (!edit && fromLink) void ocAlert(_tx('You can view this sale here. Your current access does not allow editing.', 'Puedes consultar esta venta aquí. Tu acceso actual no permite editarla.'));
+       try { row.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (_) { row.scrollIntoView(); }
++      return true;
+     }
+   };
+   if (window.OCSalesAuditUI) window.OCSalesAuditUI.mount(document.getElementById("ventasSoldAudit"), rows, _opcionesAudit);
+@@ -5781,8 +5787,8 @@ async function cargarVentasSold(){
+       </div>
+       <div class="oc-vs-editor" style="display:none;margin-top:10px;padding-top:10px;border-top:1px solid var(--linea,#D7E0E8);">
+         <div style="display:flex;gap:10px;flex-wrap:wrap;">
+-          <label style="font-size:13px;flex:1;min-width:90px;">${_tx("Quantity","Cantidad")}<br><input class="vs-cant" type="number" min="1" step="1" value="${v.cantidad}" ${bloqueada ? "disabled" : ""} style="width:100%;padding:6px;border:2px solid var(--azul-medio);border-radius:4px;"></label>
+-          <label style="font-size:13px;flex:1;min-width:110px;">${_tx("Unit price ($)","Precio unitario ($)")}<br><input class="vs-precio" type="number" min="0" step="any" value="${Number(v.precioUnit) || 0}" ${bloqueada ? "disabled" : ""} title="Correct the amount if it was entered wrong" style="width:100%;padding:6px;border:2px solid var(--azul-medio);border-radius:4px;"></label>
++          <label style="font-size:13px;flex:1;min-width:90px;">${_tx("Quantity","Cantidad")}<br><input class="vs-cant" type="number" min="1" step="1" value="${escHtml(v.cantidad ?? "")}" ${bloqueada ? "disabled" : ""} style="width:100%;padding:6px;border:2px solid var(--azul-medio);border-radius:4px;"></label>
++          <label style="font-size:13px;flex:1;min-width:110px;">${_tx("Unit price ($)","Precio unitario ($)")}<br><input class="vs-precio" type="number" min="0" step="any" value="${escHtml(v.precioUnit ?? "")}" ${bloqueada ? "disabled" : ""} title="Correct the amount if it was entered wrong" style="width:100%;padding:6px;border:2px solid var(--azul-medio);border-radius:4px;"></label>
+           <label style="font-size:13px;flex:1 1 100%;min-width:120px;">${_tx("Customer","Cliente")}<br>
+             <select class="vs-cliente" ${bloqueada && !v.clienteId && v.formaPago !== 'fiado' ? 'data-first-debtor="true"' : ''} ${(bloqueada || v.formaPago === "fiado") ? "disabled" : ""} style="width:100%;padding:6px;border:2px solid var(--azul-medio);border-radius:4px;">${_opcionCliInicial(v)}</select></label>
+           <label style="font-size:13px;flex:1;min-width:120px;">${_tx("Payment method","Forma de pago")}<br>
+@@ -5857,6 +5863,11 @@ async function cargarVentasSold(){
+       };
+       // v489: send the customer only when it changed, so an untouched editor
+       // never trips the backend's receipt/settlement guards.
++      if (!row.querySelector(".vs-precio").disabled && (!payload.cantidad || !payload.precioUnit)) {
++        msg.style.color = "var(--rojo-ink,#a3392a)";
++        msg.textContent = _tx("Enter the quantity and price from the original receipt.", "Ingresa la cantidad y el precio del recibo original.");
++        return;
++      }
+       const _ventaVS = rows.find(v => v.id === id) || {};
+       const _selCli = row.querySelector(".vs-cliente");
+       const _cliElegido = _selCli ? _selCli.value : (_ventaVS.clienteId || "");
+@@ -5926,6 +5937,7 @@ async function cargarVentasSold(){
+     if (wrap) wrap.insertAdjacentHTML("beforebegin", html); else cont.insertAdjacentHTML("beforeend", html);
+     cont.querySelectorAll(".oc-vs-row").forEach(_wireSoldRow);
+   };
++  cont._ocEditarVenta = _opcionesAudit.onEdit;
+   const btnMoreVS = cont.querySelector("#oc-vs-show-more");
+   if (btnMoreVS) {
+     btnMoreVS.addEventListener("click", () => {
+@@ -7614,9 +7626,7 @@ function resumenComisionesGlobalHtml(sales){
+     producto:es?"Por producto":"By product",percha:es?"Por percha / evento":"By rack / event",
+     cliente:es?"Por cliente":"By customer",comisionista:es?"Por comisionista":"By associate",
+     mes:es?"Por período":"By period"};
+-  const warnings=(totals.conflicts||totals.splitConflicts||totals.customerConflicts||totals.associateConflicts)
+-    ?'<p role="alert" style="font-size:14px;color:var(--rojo-ink,#a3392a);margin:8px 0;">'
+-      +(es?"Hay recibos o repartos por verificar.":"Some receipts or allocations need review.")+'</p>':"";
++  const warnings=window.OCCommissionHistory.reviewHtml(view,["dueno","admin"].includes(window.OCAuth?.rolActual?.()));
+   const rich10=typeof flechaComisionHtml==="function";
+   const metaByGroup=new Map(),saleById=new Map(),rankByPerson=new Map();
+   if(rich10&&Array.isArray(sales)){
+@@ -9130,7 +9140,7 @@ async function procesarDeepLinkEditar() {
+   // El enlace de producto conserva su alcance mientras el teclado espera login.
+   // oc-login reintenta; consumirlo antes dejaría al admin sin la ficha elegida.
+   var _sinSesionCom = tipo === "comisiones" && (!window.OCAuth || !window.OCAuth.rolActual());
+-  if ((tipo === "comisionproducto" || window.parent !== window) && (!window.OCAuth || !window.OCAuth.rolActual())) return;
++  if ((tipo === "venta" || tipo === "comisionproducto" || window.parent !== window) && (!window.OCAuth || !window.OCAuth.rolActual())) return;
+   var _mesEditarM = _hashEditar.match(/[&?]mes=(\d{4}-(?:0[1-9]|1[0-2]))(?:&|$)/i);
+   var _mesEditar = _mesEditarM ? _mesEditarM[1] : "";
+   if (!_sinSesionCom) {
+@@ -9148,28 +9158,11 @@ async function procesarDeepLinkEditar() {
+       // las filas ya están y el bucle las encuentra.
+       if (det && !det.open) det.open = true;
+       for (var i = 0; i < 40; i++) {
+-        var row = document.querySelector('.oc-vs-row[data-id="' + sel + '"]');
+-        if (row) {
+-          var ed = row.querySelector('.oc-vs-edit');
+-          var editor = row.querySelector('.oc-vs-editor');
+-          if (ed && editor && editor.style.display !== "block") ed.click(); // abre el editor inline (precio, cantidad…)
+-          row.scrollIntoView({ behavior: "smooth", block: "center" });
+-          row.style.outline = "3px solid var(--sim-amarillo,#E8A020)";
+-          setTimeout(function () { try { row.style.outline = ""; } catch (_) {} }, 4000);
+-          /* #12 (fix 2026-09-11): si la venta está liquidada no hay lápiz (.oc-vs-edit
+-             ausente): antes solo se resaltaba sin decir por qué. Ahora se avisa. */
+-          if (!ed) {
+-            var _msg = document.createElement("div");
+-            _msg.setAttribute("role", "alert");
+-            _msg.style.cssText = "position:fixed;bottom:24px;left:50%;transform:translateX(-50%);z-index:9999;background:#0F1923;color:#fff;-webkit-text-fill-color:#fff;padding:12px 20px;border-radius:10px;font-size:14px;font-weight:700;box-shadow:0 4px 16px rgba(0,0,0,.35);max-width:90vw;text-align:center;";
+-            _msg.textContent = "Esta venta ya está liquidada (bloqueada). Para corregirla, reabre su período de comisión.";
+-            document.body.appendChild(_msg);
+-            setTimeout(function () { try { document.body.removeChild(_msg); } catch (_) {} }, 6000);
+-          }
+-          break;
+-        }
++        var sold = document.getElementById("ventasSoldLista");
++        if (sold && sold._ocEditarVenta && sold._ocEditarVenta(id, true)) return;
+         await new Promise(function (r) { setTimeout(r, 200); });
+       }
++      await ocAlert(document.documentElement.lang === 'es' ? 'No se encontró el recibo en las ventas disponibles.' : 'The receipt was not found in the available sales.');
+     }, 500);
+   } else if (tipo === "comisionpercha") {
+     /* #2 (JFC 2026-09-11): editar la comisión de una percha desde el dashboard.
+diff --git a/src/dashboard/dashboard-main.js b/src/dashboard/dashboard-main.js
+index 8ab51c4..5ee7f83 100644
+--- a/src/dashboard/dashboard-main.js
++++ b/src/dashboard/dashboard-main.js
+@@ -1304,7 +1304,7 @@
+     var filtrosHtml=canRead?cmFiltrosBoxHtml(es):"";
+     var report=canRead&&window.OCCommissionHistory
+       ? window.OCCommissionHistory.render({sales:datos.ventas||[],from:cmDesde,to:cmHasta,group:cmGrupo,filtros:cmFiltros,
+-          lang:es?"es":"en",zone:zonaNegocioDashboard()})
++          lang:es?"es":"en",zone:zonaNegocioDashboard(),canEdit:autorizado})
+       : '<div class="cm-card" role="status">'+(es?"Ventas pendientes de sincronizar. No se muestra un cero incompleto.":"Sales awaiting synchronization; incomplete records never become zero.")+'</div>';
+     // C243 (JFC 23 nov 2026, eligio «Pagar tambien en todas las fechas»): what is still owed this month stays visible
+     // in All dates too (same cmSaldosPeriodo as the month view; payments are recorded in the current month).
+@@ -1389,7 +1389,7 @@
+       var extra = "";
+       if(moneyReview){
+         var reviewRows=liqs.filter(function(x){return x.needsReview && (l===x || g.ubicacionIds && g.ubicacionIds[x.ubicacionId]);});
+-        extra += reviewRows.map(function(x){return '<div data-dashboard-money-review style="color:#19354B;border:2px solid #B0183E;border-radius:8px;padding:10px;margin:8px 0;font-size:15px;"><strong>' + (localStorage.getItem('f123_lang')==='es' ? 'Revisar pagos' : 'Review payments') + '</strong>' + (x.overpaid ? '<div>' + (localStorage.getItem('f123_lang')==='es' ? 'Pagado de más: ' : 'Overpaid: ') + money(x.overpaid) + '</div><div>' + (localStorage.getItem('f123_lang')==='es' ? 'Pagado registrado: ' : 'Recorded paid: ') + money(x.payoutBalances ? x.payoutBalances.reduce(function(n,p){return n+(Number(p.paid) || 0);},0) : x.paid) + '</div>' : '') + (x.paymentConflicts || []).map(function(c){return '<div>' + (localStorage.getItem('f123_lang')==='es' ? 'Comprobantes en conflicto: ' : 'Conflicting receipts: ') + c.records.map(function(p){return money(p.amountCents/100);}).join(' / ') + '</div>';}).join('') + '</div>';}).join('');
++        extra += reviewRows.map(function(x){return '<div data-dashboard-money-review style="color:#19354B;border:2px solid #B0183E;border-radius:8px;padding:10px;margin:8px 0;font-size:15px;"><strong>' + (localStorage.getItem('f123_lang')==='es' ? 'Revisar pagos' : 'Review payments') + '</strong>' + (x.overpaid ? '<div>' + (localStorage.getItem('f123_lang')==='es' ? 'Pagado de más: ' : 'Overpaid: ') + money(x.overpaid) + '</div><div>' + (localStorage.getItem('f123_lang')==='es' ? 'Pagado registrado: ' : 'Recorded paid: ') + money(x.payoutBalances ? x.payoutBalances.reduce(function(n,p){return n+(Number(p.paid) || 0);},0) : x.paid) + '</div>' : '') + (x.paymentConflicts || []).map(function(c){return '<div>' + (localStorage.getItem('f123_lang')==='es' ? 'Comprobantes en conflicto: ' : 'Conflicting receipts: ') + c.records.map(function(p){return [money(p.amountCents/100),esc(p.paidAt || p.createdAt || ''),esc(p.reference || p.opId || p.id || '')].filter(Boolean).join(' · ');}).join(' / ') + '</div>';}).join('') + '</div>';}).join('');
+       }
+       if (l) {
+         if (l.metaMensual) extra += '<div class="cm-sub">Target ' + money(l.metaMensual) + " · " + (l.cumplimientoMeta != null ? l.cumplimientoMeta + "% met" : "") + (l.tieneEscalas ? " · goal-based tiers" : "") + "</div>";
