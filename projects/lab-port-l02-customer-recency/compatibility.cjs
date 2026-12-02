@@ -37,3 +37,9 @@ for (const [name, clientes, ventas, days] of cases) {
     assert.deepEqual(candidate(data), expected);
   });
 }
+
+test('a matched non-convertible sale date still raises the historical error', () => {
+  const data = { clientes: [customer], ventas: [{ ...sale, fecha: uncoercible }] };
+  assert.throws(() => baseline(data), TypeError);
+  assert.throws(() => candidate(data), TypeError);
+});

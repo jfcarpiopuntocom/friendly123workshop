@@ -1,0 +1,35 @@
+diff --git a/test/dashboard-v479-async-finance.test.js b/test/dashboard-v479-async-finance.test.js
+index 7c1e428..38547df 100644
+--- a/test/dashboard-v479-async-finance.test.js
++++ b/test/dashboard-v479-async-finance.test.js
+@@ -11 +11 @@ function fixture() {
+-     transaction: () => ({objectStore: () => ({getAll: () => {
++     transaction: () => (req.tx = {objectStore: () => ({getAll: () => {
+@@ -17,0 +18 @@ function fixture() {
++ const checks = [];
+@@ -18,0 +20 @@ function fixture() {
++  window:{F123HechosChain:{verificarCadenas: rows => new Promise(resolve => checks.push({rows,resolve}))}},
+@@ -28 +30 @@ function fixture() {
+- return {ctx,reqs};
++ return {ctx,reqs,checks};
+@@ -31 +33,19 @@ test('dashboard old finance facts must never be shown before fresh IDB snapshot
+-test('delayed finance query from old snapshot must not overwrite newer snapshot',()=>{const f=fixture();f.ctx.paint({shop:'A'});const a=f.reqs[0];a.onsuccess();f.ctx.paint({shop:'B'});const b=f.reqs[1];b.onsuccess();b.query.result=[{tipo:'cartera_new',id:'B'}];b.query.onsuccess();a.query.result=[{tipo:'cartera_old',id:'A'}];a.query.onsuccess();assert.equal(f.ctx.datos.hechosFinancieros[0]?.id,'B','late IDB read from previous snapshot must be discarded');});
++test('a completed, verified financial read must not overtake a newer snapshot', async()=>{
++ const f=fixture(), flush=()=>new Promise(resolve=>setImmediate(resolve));
++ const begin=(id)=>{
++   f.ctx.paint({shop:id});
++   const req=f.reqs.at(-1); req.onsuccess();
++   req.query.result=[{tipo:'cartera_test',id}]; req.query.onsuccess();
++   return req;
++ };
++ const a=begin('A');
++ await flush(); assert.equal(f.checks.length,0,'request success must not verify before transaction complete');
++ a.tx.oncomplete(); await flush(); assert.equal(f.checks[0].rows[0].id,'A');
++ const b=begin('B'); b.tx.oncomplete(); await flush(); assert.equal(f.checks[1].rows[0].id,'B');
++ assert.equal(f.ctx.datos.cobertura.hechosFinancieros,false,'B remains pending before chain verification');
++ f.checks[1].resolve({ok:true}); await flush();
++ assert.equal(f.ctx.datos.hechosFinancieros[0]?.id,'B');
++ assert.equal(f.ctx.datos.cobertura.hechosFinancieros,true);
++ f.checks[0].resolve({ok:true}); await flush();
++ assert.equal(f.ctx.datos.hechosFinancieros[0]?.id,'B','late verified A must not overwrite completed B');
++});
