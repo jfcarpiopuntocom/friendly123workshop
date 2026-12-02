@@ -48,7 +48,7 @@ for(const [engine,launcher] of Object.entries({chromium,webkit}))test(engine+' a
   await a.evaluate(()=>seed('normal'));assert.equal(await b.evaluate(()=>cancel('normal')),true);
   s=await a.evaluate(()=>snapshot('normal'));assert.equal(s.allocation.value,null);assert.equal(s.payment.value,null);assert.equal(s.allocation.generation,1);
   // A cancelled allocation cannot be recreated by an old observed generation.
-  const stale=await b.evaluate(()=>outcome(()=>store.putIfAbsent({kind:'allocation',clientId:'normal',value:allocation('normal'),expectedGeneration:mode==='new'?0:undefined})));
+  const stale=await b.evaluate(mode=>outcome(()=>store.putIfAbsent({kind:'allocation',clientId:'normal',value:allocation('normal'),expectedGeneration:mode==='new'?0:undefined})),mode);
   assert.equal(stale,mode==='old');
   // Unrelated customer reservations do not veto a legitimate cancellation.
   await a.evaluate(async()=>{await seed('independent');await seed('other');await reserve('other')});
