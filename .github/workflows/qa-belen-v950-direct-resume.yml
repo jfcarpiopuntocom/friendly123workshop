@@ -1,0 +1,31 @@
+name: Workshop Belen v950 direct payment modal
+on:
+  push:
+    branches: [qa/belen-v950-direct-resume-1201]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: jfcarpiopuntocom/friendly-123
+          ref: 4a640ab19b24d525a802034a179f497c948b58ff
+          path: product
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Exact function RED GREEN
+        run: PRODUCT_DIR="$PWD/product" node --test projects/belen-v950-direct-resume-20261201/exact-payment.test.cjs
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+        working-directory: product
+      - run: npx playwright install --with-deps chromium webkit
+        working-directory: product
+      - name: Native IDB and modal
+        run: NODE_PATH="$PWD/product/node_modules" PRODUCT_DIR="$PWD/product" node --test projects/belen-v950-direct-resume-20261201/belen-v949-direct-resume.browser.test.cjs
