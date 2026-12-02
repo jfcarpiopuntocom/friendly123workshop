@@ -7,12 +7,15 @@ const { chromium, webkit } = require('playwright');
 
 const [repo, backup, browserName] = process.argv.slice(2);
 const legacy = process.argv.includes('--legacy');
-const assets = new Set([
+const exportPdf = process.argv.includes('--pdf');
+const pdfAssets = exportPdf ? ['vendor/jspdf-4.2.1.umd.min.js', 'vendor/jspdf-autotable-5.0.9.min.js', 'pdf-report-layout.js'] : [];
+const assets = new Set([...pdfAssets,
   'dashboard-finance.js', 'core/business-read-model.js', 'core/finance-report.js',
   'core/report-period.js', 'finance-report-worker.js'
 ]);
-const document = '<!doctype html><div id="finanzas-foto-contenido"></div>' +
-  ['core/business-read-model.js', 'core/report-period.js', 'dashboard-finance.js']
+const document = '<!doctype html><div id="neg-nombre">Tienda de prueba</div><div id="finanzas-foto-contenido"></div>' +
+  '<script>window.OCDashboardExports = { captureSession: () => () => true, prepare: async () => {} };</script>' +
+  ['core/business-read-model.js', 'core/report-period.js', ...pdfAssets, 'dashboard-finance.js']
     .map(file => '<script src="./' + file + '"></script>').join('');
 const metrics = new Map(), requests = new Map();
 const server = http.createServer((req, res) => {
@@ -63,6 +66,7 @@ async function main() {
   try {
     const page = await browser.newPage({viewport:{width:1050,height:680}});
     const errors = [];
+    const pdfText = new Map();
     page.on('pageerror', err => errors.push(String(err)));
     await page.route('**/*', route => route.request().url().startsWith(url) ? route.continue() : route.abort());
     async function calculate(mode) {
@@ -87,12 +91,29 @@ async function main() {
         assert.ok(cells[0].startsWith('Negocio completo'));
         assert.ok(cells[0].includes('—'), 'conflicting sale should leave unresolved amounts');
         result.push({visible: await page.locator('#finance-output').innerText(), elapsed:Date.now()-started});
+        if (exportPdf && !mode.endsWith('-count')) {
+          const [download] = await Promise.all([page.waitForEvent('download', {timeout:8000}), page.getByRole('button',{name:'Descargar PDF'}).click()]);
+          assert.equal(download.suggestedFilename(), 'house-result-2026-11-01-2026-11-30.pdf');
+          const file = await download.path();
+          assert.equal(fs.readFileSync(file).subarray(0, 5).toString(), '%PDF-');
+          const pdf = fs.readFileSync(file).toString('latin1');
+          // jsPDF generates a timestamp and random document ID per export.
+          assert.match(pdf, /\/CreationDate \(D:[^)]+\)/);
+          assert.match(pdf, /\/ID \[\s*<[0-9A-F]+>\s*<[0-9A-F]+>\s*\]/i);
+          const body = pdf.replace(/(\/CreationDate \(D:)([^)]+)/, (_, prefix, date) => prefix + '0'.repeat(date.length))
+            .replace(/(\/ID \[\s*<)([0-9A-F]+)(>\s*<)([0-9A-F]+)(>\s*\])/i,
+              (_, start, first, middle, second, end) => start + '0'.repeat(first.length) + middle + '0'.repeat(second.length) + end);
+          assert.match(body, /DETALLE POR .REA/);
+          assert.match(body, group === 'shelves' ? /Percha 0/ : /Evento 0/);
+          pdfText.set(mode, [...(pdfText.get(mode) || []), body]);
+        }
       }
-      assert.equal(requests.get(mode), 2, 'one Worker request per click');
+      assert.equal(requests.get(mode), exportPdf && !mode.endsWith('-count') ? 4 : 2, 'one Worker request per calculate or export click');
       return result;
     }
     const before = await calculate('old'), after = await calculate('new');
     assert.deepEqual(after.map(x=>x.visible),before.map(x=>x.visible));
+    if (exportPdf) assert.deepEqual(pdfText.get('new'), pdfText.get('old'));
     const oldCount = await calculate('old-count'), newCount = await calculate('new-count');
     assert.deepEqual(oldCount.map(x=>x.visible),before.map(x=>x.visible));
     assert.deepEqual(newCount.map(x=>x.visible),after.map(x=>x.visible));
