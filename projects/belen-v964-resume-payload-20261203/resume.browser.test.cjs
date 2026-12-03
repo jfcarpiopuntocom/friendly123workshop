@@ -1,0 +1,85 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),http=require('node:http'),{test}=require('node:test');
+const {chromium,webkit}=require('playwright');
+const root=process.env.PRODUCT_DIR;assert(root);
+const original=fs.readFileSync(path.join(root,'docs/plan-pagos-ui.js'),'utf8');
+const store=fs.readFileSync(path.join(root,'docs/pago-intento-idb.mjs'),'utf8');
+function amend(s){
+ const a='dato.monto, dato.motivo || "Abono",';
+ assert.equal(s.split(a).length,2,'exact source anchor');
+ return s.replace(a,'dato.monto, dato.motivo == null ? "Abono" : dato.motivo,');
+}
+const candidate=amend(original);
+if(process.argv.includes('--apply')){
+ fs.writeFileSync(path.join(root,'docs/plan-pagos-ui.js'),candidate);
+}else{
+ function block(s){const a=s.indexOf('  function guardarReferenciaPago(clave,'),b=s.indexOf('  function modalAnular(',a);assert(a>=0&&b>a);return s.slice(a,b);}
+ function script(s){return '(function(global){var generacionSesionPlanes=0,API="/api";const esc=v=>String(v??""),fmt=v=>"$"+Number(v).toFixed(2),refrescarHoy=()=>{};'+block(s)+'})(window);';}
+ for(const [name,engine] of Object.entries({chromium,webkit}))test(name+' exact v964 resume preserves immutable payload, including empty reason',{timeout:120000},async()=>{
+  let server,browser;
+  const receipts=new Map(),allocations=new Map(),calls=[];
+  try{
+   server=http.createServer((req,res)=>{
+    const p=new URL(req.url,'http://localhost').pathname;
+    if(p==='/base.js'||p==='/candidate.js'){res.setHeader('Content-Type','application/javascript');return res.end(script(p==='/base.js'?original:candidate));}
+    if(p==='/pago-intento-idb.mjs'){res.setHeader('Content-Type','application/javascript');return res.end(store);}
+    if(p.endsWith('/cartera')){res.setHeader('Content-Type','application/json');return res.end(JSON.stringify({saldo:-2,consumosPendientes:[{cargoKey:'synthetic:12',motivo:'Synthetic other purchase',monto:12,pendiente:12,estado:'pendiente'},{cargoKey:'synthetic:2',motivo:'Synthetic selected purchase',monto:2,pendiente:2,estado:'pendiente'}]}));}
+    if(req.method==='POST'&&(p.endsWith('/abonar')||p.endsWith('/aplicar'))){
+     let raw='';req.on('data',x=>raw+=x);req.on('end',()=>{
+      const d=JSON.parse(raw),id=p.split('/')[3],key=JSON.stringify([id,d.opId]);calls.push({id,route:p.split('/').pop(),body:d});
+      res.setHeader('Content-Type','application/json');
+      if(p.endsWith('/abonar')){
+       const prior=receipts.get(key);
+       if(prior&&(prior.monto!==d.monto||prior.motivo!==d.motivo)){res.statusCode=409;return res.end(JSON.stringify({error:'immutable payment payload conflict'}));}
+       const receipt=prior||{opId:d.opId,movimientoId:'receipt:'+id,monto:d.monto,motivo:d.motivo};receipts.set(key,receipt);return res.end(JSON.stringify(receipt));
+      }
+      if(![...receipts.values()].some(r=>r.movimientoId===d.abonoId)){res.statusCode=409;return res.end(JSON.stringify({error:'receipt missing'}));}
+      const prior=allocations.get(key);
+      if(prior&&JSON.stringify(prior.partes)!==JSON.stringify(d.partes)){res.statusCode=409;return res.end(JSON.stringify({error:'allocation conflict'}));}
+      allocations.set(key,d);return res.end(JSON.stringify({opId:d.opId,aplicacionId:'apply:'+id}));
+     });return;
+    }
+    res.setHeader('Content-Type','text/html');res.end('<!doctype html><meta charset="utf-8"><body><script src="/'+(p==='/base'?'base':'candidate')+'.js"></script></body>');
+   });
+   await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(0,'127.0.0.1',resolve);});
+   const origin='http://127.0.0.1:'+server.address().port;browser=await engine.launch();
+   const ctx=await browser.newContext();await ctx.route('**/*',r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());
+   for(const mode of ['base','candidate'])for(const motive of ['','Abono','Pago parcial'])for(const lang of ['es','en']){
+    const id='SYN-'+mode+'-'+lang+'-'+(motive===''?'empty':motive==='Abono'?'normal':'partial');
+    const payment={opId:'customer-payment:'+id,monto:2,motivo:motive};
+    receipts.set(JSON.stringify([id,payment.opId]),{...payment,movimientoId:'receipt:'+id}); // simulate lost ACK after commit
+    const p=await ctx.newPage();await p.goto(origin+'/'+mode);
+    await p.evaluate(async({id,payment,lang})=>{
+     const license='SYNTHETIC-'+id,instance='fixture-device';
+     localStorage.setItem('f123_owned',JSON.stringify({licenseCode:license,instanceId:instance}));
+     window.OCAuth={rolActual:()=> 'dueno'};window.OCTienda={licenciaActual:()=>license};window.OCI18n={locale:()=>lang};
+     window.AMG={PlanPagos:{estadoDelPlan:async()=>({hayPlan:false})}};
+     const bytes=new TextEncoder().encode('f123-credit-intent-v1:'+license+'\u0000'+instance);
+     const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('');
+     const {createPaymentIntentStore}=await import('/pago-intento-idb.mjs');
+     window.store=createPaymentIntentStore({indexedDB,namespace:hash});
+     await store.putIfAbsent({clientId:id,kind:'payment',value:payment});
+     window.openModal=()=>abonarCliente(id,'Synthetic');openModal();
+    },{id,payment,lang});
+    await p.waitForFunction(()=>!document.getElementById('pp-ab-ok')?.disabled&&document.querySelectorAll('.pp-chip').length===2);
+    await p.locator('.pp-chip[data-k="synthetic:2"]').click();assert.equal(await p.locator('#pp-ab-monto').inputValue(),'2.00');
+    await p.locator('#pp-ab-ok').click();
+    if(mode==='base'&&motive===''){
+     await p.waitForFunction(()=>document.getElementById('pp-ab-ok')&&!document.getElementById('pp-ab-ok').disabled);
+     assert.match(await p.locator('#pp-ab-msg').textContent(),lang==='en'?/Payment unconfirmed/:/Pago sin confirmar/);
+     assert.equal(calls.filter(x=>x.id===id).length,0);
+     const saved=await p.evaluate(id=>store.get({clientId:id,kind:'allocation'}),id);assert.equal(saved.motivo,'');assert.equal(saved.paymentOpId,payment.opId);
+     await p.locator('#pp-ab-ok').click();await p.waitForFunction(()=>!document.getElementById('pp-ab-ok')?.disabled);
+     assert.equal(calls.filter(x=>x.id===id).length,0);
+    }else{
+     await p.waitForFunction(()=>!document.getElementById('pp-modal-abono'));
+     const actual=calls.filter(x=>x.id===id);assert.equal(actual.length,2);assert.deepEqual(actual[0].body,payment);
+     assert.equal(actual[1].body.abonoId,'receipt:'+id);assert.deepEqual(actual[1].body.partes,[{cargoKey:'synthetic:2',monto:2}]);
+     assert.equal([...receipts.keys()].filter(k=>JSON.parse(k)[0]===id).length,1);assert.equal([...allocations.keys()].filter(k=>JSON.parse(k)[0]===id).length,1);
+     assert.deepEqual(await p.evaluate(async id=>[await store.get({clientId:id,kind:'payment'}),await store.get({clientId:id,kind:'allocation'})],id),[null,null]);
+    }
+    await p.close();
+   }
+  }finally{if(browser)await browser.close();if(server)await new Promise(r=>server.close(r));}
+ });
+}
