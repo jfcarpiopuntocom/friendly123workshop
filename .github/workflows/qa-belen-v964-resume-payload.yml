@@ -27,6 +27,8 @@ jobs:
           node-version: '22'
       - run: npm ci --ignore-scripts --no-audit --no-fund
         working-directory: product
+      - name: 80 exact-source UI and Cartera cases
+        run: PRODUCT_DIR="$PWD/product" node --test projects/belen-v964-resume-payload-20261203/resume.cartera.test.cjs
       - run: npx playwright install --with-deps chromium webkit
         working-directory: product
       - name: Exact v964 modal RED GREEN with native IndexedDB
