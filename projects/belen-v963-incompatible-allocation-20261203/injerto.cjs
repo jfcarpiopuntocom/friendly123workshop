@@ -76,6 +76,9 @@ function amendUI(s){
  once("          pintarConsumos(consumosCargados);\n          recargaNecesaria = false;","          recargaNecesaria = false;");
  once("      if (pendienteAsignacion) return; // Se reintenta solo la intencion ya confirmada.","      if (pendienteAsignacion || recuperacionOriginal) return; // Recover the original intent without a new allocation.");
  once("        tarea = global.ocEnviarAbono(clienteId, monto, motivo); // Legitimate unassigned payment.","        tarea = global.ocEnviarAbono(clienteId, monto, motivo, { contextoPago: observacionAsignacion.ctx, directResume: (anterior && anterior.opId) || recuperacionOriginal });");
+ once("      anterior = refs[0]; pendienteAsignacion = refs[1];","      anterior = refs[0]; pendienteAsignacion = refs[1];\n      if (anterior) montoEditadoPorOperador = true; // Pending amount is not a chip suggestion.");
+ once("          recuperacionOriginal = anterior.opId;\n          q(\"pp-ab-monto\").disabled = false;","          recuperacionOriginal = anterior.opId;\n          elegidos.length = 0;\n          q(\"pp-ab-consumos\").textContent = \"\";\n          q(\"pp-ab-consumos-wrap\").style.display = \"none\";\n          q(\"pp-ab-monto\").disabled = false;");
+ once("      var partes = partesElegidas(monto);\n      var asignadoCentavos","      var partes = partesElegidas(monto);\n      if (recuperacionOriginal && partes.length) { btn.disabled = false; return; }\n      var asignadoCentavos");
  return s;
 }
 function amendStore(s){
