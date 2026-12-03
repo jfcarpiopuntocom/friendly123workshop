@@ -1,0 +1,58 @@
+name: P0 Belén v963 incompatible allocation recovery
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'projects/belen-v963-incompatible-allocation-20261203/**'
+      - '.github/workflows/qa-belen-v963-incompatible-allocation.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.head_ref == 'qa/belen-v963-incompatible-allocation-1203'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: jfcarpiopuntocom/friendly-123
+          ref: 198e396049ad8c662deab473113963d51ff041fc
+          path: product
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+        working-directory: product
+      - run: npx playwright install --with-deps chromium webkit
+        working-directory: product
+      - name: Actual v963 modal and native IndexedDB RED GREEN
+        run: NODE_PATH="$PWD/product/node_modules" PRODUCT_DIR="$PWD/product" node --test projects/belen-v963-incompatible-allocation-20261203/recovery.browser.test.cjs
+      - name: Apply candidate and build served assets (isolated checkout)
+        run: |
+          node projects/belen-v963-incompatible-allocation-20261203/injerto.cjs product
+          cd product
+          node scripts/build-min-scripts.cjs
+          node scripts/build-app-entry.cjs --check
+          node --check docs/plan-pagos-ui.js
+          node --check docs/plan-pagos-ui.min.js
+          cmp src/pago-intento-idb.mjs docs/pago-intento-idb.mjs
+          node -e 'const fs=require("fs"),c=require("crypto"),p="docs/version-manifest.json",m=JSON.parse(fs.readFileSync(p));for(const f of ["pago-intento-idb.mjs","plan-pagos-ui.min.js"]){m.files["./"+f]="sha256-"+c.createHash("sha256").update(fs.readFileSync("docs/"+f)).digest("hex");}fs.writeFileSync(p,JSON.stringify(m,null,2)+"\n")'
+          git diff --stat
+      - name: Existing financial and real app regression
+        working-directory: product
+        run: node --require ./test/helpers/sin-red-produccion.cjs --test --test-concurrency=2 --test-timeout=120000 test/p0-belen-idb-live-payment.test.cjs test/p0-belen-payment-intent-idb.test.cjs test/customer-payment-browser.test.js test/fiados-pagado-por-consumo-v557.test.js test/customer-debt-double-entry.test.js test/belen-unified-v947.test.js test/p0-belen-dashboard-hechos-readonly.test.cjs test/p0-belen-dashboard-hechos-browser.test.cjs
+      - name: Preserve canonical candidate build
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: v963-belen-candidate
+          path: |
+            product/docs/plan-pagos-ui.js
+            product/docs/plan-pagos-ui.min.js
+            product/docs/pago-intento-idb.mjs
+            product/src/pago-intento-idb.mjs
+            product/docs/version-manifest.json
