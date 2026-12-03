@@ -1,0 +1,94 @@
+name: Workshop Belen v951 direct payment modal
+on:
+  push:
+    branches: [qa/belen-v950-direct-resume-1201]
+  pull_request:
+    branches: [main]
+    paths:
+      - 'projects/belen-v950-direct-resume-20261201/**'
+      - '.github/workflows/qa-belen-v950-direct-resume.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.event_name == 'push' || github.head_ref == 'qa/belen-v950-direct-resume-1201'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: jfcarpiopuntocom/friendly-123
+          ref: 8b38c58830cac4b6bbf2a9c4f7a4d781444d3fd8
+          path: product
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Exact function RED GREEN
+        run: PRODUCT_DIR="$PWD/product" node --test projects/belen-v950-direct-resume-20261201/exact-payment.test.cjs projects/belen-v950-direct-resume-20261201/exact-payment-v2.test.cjs
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+        working-directory: product
+      - run: npx playwright install --with-deps chromium webkit
+        working-directory: product
+      - name: Native IDB and modal
+        run: NODE_PATH="$PWD/product/node_modules" PRODUCT_DIR="$PWD/product" node --test projects/belen-v950-direct-resume-20261201/belen-v950-direct-resume-v2.browser.test.cjs
+
+  integration:
+    if: github.event_name == 'push' || github.head_ref == 'qa/belen-v950-direct-resume-1201'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [base, candidate]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: jfcarpiopuntocom/friendly-123
+          ref: 8b38c58830cac4b6bbf2a9c4f7a4d781444d3fd8
+          path: product
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+        working-directory: product
+      - name: Verify original source/minified parity and prepare isolated runtime
+        working-directory: product
+        env:
+          MODE: ${{ matrix.mode }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = 8b38c58830cac4b6bbf2a9c4f7a4d781444d3fd8
+          node -e 'const fs=require("node:fs"),assert=require("node:assert/strict"),e=require("esbuild");const f="docs/plan-pagos-ui";const min=s=>e.transformSync(s.replace(/\r\n/g,"\n"),{loader:"js",target:"es2020",minifySyntax:true,minifyWhitespace:true,minifyIdentifiers:false,legalComments:"none"}).code;assert.equal(min(fs.readFileSync(f+".js","utf8")),fs.readFileSync(f+".min.js","utf8").replace(/\r\n/g,"\n"),"baseline served parity")'
+          if [ "$MODE" = candidate ]; then
+            node ../projects/belen-v950-direct-resume-20261201/belen-v950-direct-resume-v2.cjs docs/plan-pagos-ui.js
+            node -e 'const fs=require("node:fs"),e=require("esbuild");const f="docs/plan-pagos-ui";fs.writeFileSync(f+".min.js",e.transformSync(fs.readFileSync(f+".js","utf8").replace(/\r\n/g,"\n"),{loader:"js",target:"es2020",minifySyntax:true,minifyWhitespace:true,minifyIdentifiers:false,legalComments:"none"}).code)'
+            test "$(git diff --name-only | sort)" = "$(printf '%s\n' docs/plan-pagos-ui.js docs/plan-pagos-ui.min.js | sort)"
+          else
+            git diff --exit-code
+          fi
+          node --check docs/plan-pagos-ui.js
+          node --check docs/plan-pagos-ui.min.js
+          cp ../projects/belen-v950-direct-resume-20261201/full-app-stale-payment.test.cjs test/workshop-full-app-stale-payment.test.cjs
+      - run: npx playwright install --with-deps chromium webkit
+        working-directory: product
+      - name: Actual app RED GREEN witness and existing customer payment
+        working-directory: product
+        env:
+          F123_BELEN_MODE: ${{ matrix.mode }}
+        run: node --require ./test/helpers/sin-red-produccion.cjs --test --test-concurrency=2 --test-timeout=120000 test/workshop-full-app-stale-payment.test.cjs test/customer-payment-browser.test.js
+      - name: Existing allocation, roles, commission and source contracts
+        if: always()
+        working-directory: product
+        run: node --require ./test/helpers/sin-red-produccion.cjs --test --test-concurrency=2 --test-timeout=120000 test/belen-unified-v947.test.js test/p0-belen-idb-live-payment.test.cjs test/p0-belen-payment-intent-idb.test.cjs test/fiados-pagado-por-consumo-v557.test.js test/customer-debt-double-entry.test.js test/p0-belen-20261123-three-flows.test.cjs
+      - name: Dashboard financial facts read-only native and parity
+        if: always()
+        working-directory: product
+        run: node --require ./test/helpers/sin-red-produccion.cjs --test --test-concurrency=2 --test-timeout=120000 test/p0-belen-hechos-chain-parity.test.cjs test/p0-belen-dashboard-hechos-readonly.test.cjs test/p0-belen-dashboard-hechos-chain.test.cjs test/p0-belen-dashboard-hechos-browser.test.cjs test/p0-v939-expenses-indexed-abonos.test.cjs
