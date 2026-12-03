@@ -50,7 +50,7 @@ if(process.argv.includes('--apply')){
     receipts.set(JSON.stringify([id,payment.opId]),{...payment,movimientoId:'receipt:'+id}); // simulate lost ACK after commit
     const p=await ctx.newPage();await p.goto(origin+'/'+mode);
     await p.evaluate(async({id,payment,lang})=>{
-     const license='SYNTHETIC-'+id,instance='fixture-device';
+     const license=('SYNTHETIC-'+id).toUpperCase(),instance='fixture-device';
      localStorage.setItem('f123_owned',JSON.stringify({licenseCode:license,instanceId:instance}));
      window.OCAuth={rolActual:()=> 'dueno'};window.OCTienda={licenciaActual:()=>license};window.OCI18n={locale:()=>lang};
      window.AMG={PlanPagos:{estadoDelPlan:async()=>({hayPlan:false})}};
@@ -61,7 +61,9 @@ if(process.argv.includes('--apply')){
      await store.putIfAbsent({clientId:id,kind:'payment',value:payment});
      window.openModal=()=>abonarCliente(id,'Synthetic');openModal();
     },{id,payment,lang});
-    await p.waitForFunction(()=>!document.getElementById('pp-ab-ok')?.disabled&&document.querySelectorAll('.pp-chip').length===2);
+    await p.waitForFunction(()=>document.getElementById('pp-ab-ok')&&!document.getElementById('pp-ab-ok').disabled&&document.querySelectorAll('.pp-chip').length===2);
+     assert.match(await p.locator('#pp-ab-msg').textContent(),lang==='en'?/earlier payment will use its original reference/i:/Pago anterior por confirmar/);
+     assert.deepEqual(await p.evaluate(id=>store.get({clientId:id,kind:'payment'}),id),payment);
     await p.locator('.pp-chip[data-k="synthetic:2"]').click();assert.equal(await p.locator('#pp-ab-monto').inputValue(),'2.00');
     await p.locator('#pp-ab-ok').click();
     if(mode==='base'&&motive===''){
