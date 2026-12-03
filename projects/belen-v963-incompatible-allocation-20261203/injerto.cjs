@@ -70,6 +70,12 @@ function amendUI(s){
     });
 
     // Orden en que quien cobra`);
+ once("    _pagoMismaSesion(alcance);\n    // A different allocation","    _pagoMismaSesion(alcance);\n    if (opciones && opciones.directResume && (!previo || previo.opId !== opciones.directResume))\n      throw new Error(es ? \"La referencia anterior cambió; revisa el historial antes de cobrar.\" : \"The previous reference changed; review history before recording another payment.\");\n    // A different allocation");
+ once("    var observacionAsignacion = {};","    var observacionAsignacion = {}, recuperacionOriginal = null;");
+ once("          pendienteAsignacion = null;\n          q(\"pp-ab-monto\").disabled = false;","          pendienteAsignacion = null;\n          recuperacionOriginal = anterior.opId;\n          q(\"pp-ab-monto\").disabled = false;");
+ once("          pintarConsumos(consumosCargados);\n          recargaNecesaria = false;","          recargaNecesaria = false;");
+ once("      if (pendienteAsignacion) return; // Se reintenta solo la intencion ya confirmada.","      if (pendienteAsignacion || recuperacionOriginal) return; // Recover the original intent without a new allocation.");
+ once("        tarea = global.ocEnviarAbono(clienteId, monto, motivo); // Legitimate unassigned payment.","        tarea = global.ocEnviarAbono(clienteId, monto, motivo, { contextoPago: observacionAsignacion.ctx, directResume: (anterior && anterior.opId) || recuperacionOriginal });");
  return s;
 }
 function amendStore(s){
@@ -124,4 +130,4 @@ function amendStore(s){
 `+anchor);
 }
 module.exports={amendUI,amendStore};
-if(require.main===module){const fs=require('node:fs'),path=require('node:path'),root=process.argv[2];if(!root)throw Error('product dir required');for(const [file,amend] of [['docs/plan-pagos-ui.js',amendUI],['docs/pago-intento-idb.mjs',amendStore]]){const target=path.join(root,file);fs.writeFileSync(target,amend(fs.readFileSync(target,'utf8')));}}
+if(require.main===module){const fs=require('node:fs'),path=require('node:path'),root=process.argv[2];if(!root)throw Error('product dir required');for(const [file,amend] of [['docs/plan-pagos-ui.js',amendUI],['docs/pago-intento-idb.mjs',amendStore],['src/pago-intento-idb.mjs',amendStore]]){const target=path.join(root,file);fs.writeFileSync(target,amend(fs.readFileSync(target,'utf8')));}}
