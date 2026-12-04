@@ -45,7 +45,7 @@ jobs:
           node --check docs/plan-pagos-ui.min.js
           node --check docs/pago-intento-idb.mjs
           git diff --check
-          node -e 'const cp=require("node:child_process"),assert=require("node:assert/strict");assert.deepEqual(cp.execSync("git diff --name-only",{encoding:"utf8"}).trim().split("\\n").sort(),["docs/pago-intento-idb.mjs","docs/plan-pagos-ui.js","docs/plan-pagos-ui.min.js","docs/version-manifest.json","src/pago-intento-idb.mjs"].sort())'
+          node -e 'const cp=require("node:child_process"),assert=require("node:assert/strict");assert.deepEqual(cp.execSync("git diff --name-only",{encoding:"utf8"}).trim().split(String.fromCharCode(10)).sort(),["docs/pago-intento-idb.mjs","docs/plan-pagos-ui.js","docs/plan-pagos-ui.min.js","docs/version-manifest.json","src/pago-intento-idb.mjs"].sort())'
       - run: npx playwright install --with-deps chromium webkit
         working-directory: product
       - name: Real app and financial regression
