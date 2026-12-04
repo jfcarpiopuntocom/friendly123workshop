@@ -11,7 +11,7 @@ assert.equal(raw,fs.readFileSync(path.join(product,'docs/pago-intento-idb.mjs'),
 const experiment=fs.readFileSync(path.join(lab,'projects/fiado-id-order-v964-20261204/order.test.cjs'),'utf8');
 const i=experiment.indexOf('function replaceOnce('),j=experiment.indexOf('async function make(',i);
 assert(i>=0&&j>i);
-const candidate=new Function('raw',experiment.slice(i,j)+'\nreturn candidate;')(raw);
+const candidate=new Function('raw','assert',experiment.slice(i,j)+'\nreturn candidate;')(raw,assert);
 function abortAfter(src,stage){
  const i=src.indexOf('    async archiveIncompatibleAllocation('),j=src.indexOf('    async removeIfOp(',i);
  assert(i>=0&&j>i);
