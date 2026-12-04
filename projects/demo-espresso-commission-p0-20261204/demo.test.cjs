@@ -2,7 +2,7 @@
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict'),{test}=require('node:test'),{execFileSync}=require('node:child_process'),{createRequire}=require('node:module');
 const root=path.resolve(process.env.PRODUCT_DIR);
 assert.equal(execFileSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).trim(),'bb11ca8f84d0064fa8ecea957c9430f37bc45d98');
-const file=path.join(root,'docs/mock-backend.js'),raw=fs.readFileSync(file,'utf8');
+const file=path.join(root,'docs/mock-backend.js'),raw=execFileSync('git',['show','HEAD:docs/mock-backend.js'],{cwd:root,encoding:'utf8',maxBuffer:8*1024*1024});
 function once(s,a,b){assert.equal(s.split(a).length,2,a);return s.replace(a,b);}
 let candidate=once(raw,'if (!u || !u.tipo || u.tipo === "propio" || v.modoComision === "counter") return;',
 'if (!u || !u.tipo) return;\n        if (u.tipo === "propio" || v.modoComision === "counter") { v.noCommission = true; return; }');
@@ -39,8 +39,8 @@ for(const [engineName,engine] of Object.entries({chromium,webkit}))test(engineNa
     return {espresso:espressos.map(x=>({id:x.id,zero:x.noCommission,commission:x.comisionAsociado})),totals:H.project({sales:rows,group:'total'}).totals,espressoReviews:H.project({sales:rows}).reviews.filter(x=>x.product==='Espresso')};
    });
    assert.ok(data.espresso.length>0);
-   assert.equal(data.espressoReviews.length,0);
-   assert.ok(data.espresso.every(x=>x.zero&&x.commission===0));
+   if(process.env.EXPECT_BASE==='1'){assert.ok(data.espressoReviews.length>0);assert.ok(data.espresso.every(x=>!x.zero&&x.commission===null));}
+   else {assert.equal(data.espressoReviews.length,0);assert.ok(data.espresso.every(x=>x.zero&&x.commission===0));}
    states.push(data);await page.close();
   }
   assert.deepEqual(states[0],states[1]);
