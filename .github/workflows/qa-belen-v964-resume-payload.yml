@@ -1,0 +1,46 @@
+name: P0 Belén v964 immutable resume payload
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'projects/belen-v964-resume-payload-20261203/**'
+      - '.github/workflows/qa-belen-v964-resume-payload.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.head_ref == 'qa/belen-v964-resume-payload-1203'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: jfcarpiopuntocom/friendly-123
+          ref: bb11ca8f84d0064fa8ecea957c9430f37bc45d98
+          path: product
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+        working-directory: product
+      - name: 80 exact-source UI and Cartera cases
+        run: PRODUCT_DIR="$PWD/product" node --test projects/belen-v964-resume-payload-20261203/resume.cartera.test.cjs
+      - run: npx playwright install --with-deps chromium webkit
+        working-directory: product
+      - name: Exact v964 modal RED GREEN with native IndexedDB
+        run: NODE_PATH="$PWD/product/node_modules" PRODUCT_DIR="$PWD/product" node --test projects/belen-v964-resume-payload-20261203/resume.browser.test.cjs
+      - name: Apply single-line candidate and build
+        run: |
+          NODE_PATH="$PWD/product/node_modules" PRODUCT_DIR="$PWD/product" node projects/belen-v964-resume-payload-20261203/resume.browser.test.cjs --apply
+          cd product
+          node scripts/build-min-scripts.cjs
+          node scripts/build-app-entry.cjs --check
+          node --check docs/plan-pagos-ui.js
+          node --check docs/plan-pagos-ui.min.js
+      - name: Existing financial and real app regression
+        working-directory: product
+        run: node --require ./test/helpers/sin-red-produccion.cjs --test --test-concurrency=2 --test-timeout=120000 test/p0-belen-idb-live-payment.test.cjs test/p0-belen-payment-intent-idb.test.cjs test/customer-payment-browser.test.js test/fiados-pagado-por-consumo-v557.test.js test/customer-debt-double-entry.test.js test/belen-unified-v947.test.js test/p0-belen-dashboard-hechos-readonly.test.cjs test/p0-belen-dashboard-hechos-browser.test.cjs
