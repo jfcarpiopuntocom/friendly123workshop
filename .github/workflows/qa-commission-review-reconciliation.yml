@@ -1,0 +1,34 @@
+name: Commission receipt reconciliation
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'projects/commission-review-reconciliation/**'
+      - '.github/workflows/qa-commission-review-reconciliation.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: jfcarpiopuntocom/friendly-123
+          ref: bb11ca8f84d0064fa8ecea957c9430f37bc45d98
+          path: product
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+        working-directory: product
+      - run: npx playwright install --with-deps chromium webkit
+        working-directory: product
+      - run: node --test projects/commission-review-reconciliation/reconcile.test.cjs
+        env:
+          PRODUCT_DIR: ${{ github.workspace }}/product
+          WORKSHOP_BROWSER: '1'
