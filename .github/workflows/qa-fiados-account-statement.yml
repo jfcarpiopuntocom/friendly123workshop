@@ -1,0 +1,33 @@
+name: Printable customer account statement
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'projects/fiados-account-statement/**'
+      - '.github/workflows/qa-fiados-account-statement.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: jfcarpiopuntocom/friendly-123
+          ref: bb11ca8f84d0064fa8ecea957c9430f37bc45d98
+          path: product
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+        working-directory: product
+      - run: npx playwright install --with-deps chromium webkit
+        working-directory: product
+      - run: node --test projects/fiados-account-statement/*.test.cjs
+        env:
+          PRODUCT_DIR: ${{ github.workspace }}/product
