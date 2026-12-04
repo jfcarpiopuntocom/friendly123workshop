@@ -1,0 +1,55 @@
+name: P0 demo Espresso commission classification
+on:
+  push:
+    branches: [qa/demo-espresso-commission-p0-1204]
+    paths:
+      - 'projects/demo-espresso-commission-p0-20261204/**'
+      - '.github/workflows/qa-demo-espresso-commission-p0.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: jfcarpiopuntocom/friendly-123
+          ref: bb11ca8f84d0064fa8ecea957c9430f37bc45d98
+          path: product
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+        working-directory: product
+      - run: npx playwright install --with-deps chromium webkit
+        working-directory: product
+      - name: Reproduce demo false review on shipped baseline
+        run: EXPECT_BASE=1 PRODUCT_DIR="$PWD/product" node --test projects/demo-espresso-commission-p0-20261204/demo.test.cjs
+      - name: Apply minimal demo-only fix
+        run: PRODUCT_DIR="$PWD/product" node projects/demo-espresso-commission-p0-20261204/demo.test.cjs --apply
+      - name: Rebuild exact served bundle and manifest
+        working-directory: product
+        run: |
+          node scripts/build-min-scripts.cjs
+          node scripts/build-min-scripts.cjs --check
+          node scripts/gen-manifest.js
+          git diff --check
+          node -e 'const cp=require("node:child_process"),a=require("node:assert/strict");a.deepEqual(cp.execSync("git diff --name-only",{encoding:"utf8"}).trim().split(String.fromCharCode(10)).sort(),["docs/mock-backend.js","docs/mock-backend.min.js","docs/version-manifest.json"].sort())'
+      - name: Verify demo false reviews removed
+        run: PRODUCT_DIR="$PWD/product" node --test projects/demo-espresso-commission-p0-20261204/demo.test.cjs
+      - name: Financial regression
+        working-directory: product
+        run: node --require ./test/helpers/sin-red-produccion.cjs --test test/p0-commission-retro-zero-split.test.cjs test/belen-unified-v947.test.js test/p0-v778-comisiones-sin-recorrer.test.cjs
+      - name: Generate candidate patch
+        working-directory: product
+        run: git diff --binary > ../demo-espresso-review.patch
+      - uses: actions/upload-artifact@v4
+        with:
+          name: demo-espresso-review-only
+          path: demo-espresso-review.patch
+          if-no-files-found: error
