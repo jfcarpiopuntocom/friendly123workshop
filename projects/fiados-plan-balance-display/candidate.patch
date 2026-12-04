@@ -1,0 +1,156 @@
+diff --git a/docs/plan-pagos-ui.js b/docs/plan-pagos-ui.js
+index 161885e..fde8852 100644
+--- a/docs/plan-pagos-ui.js
++++ b/docs/plan-pagos-ui.js
+@@ -126,10 +126,20 @@
+         s.textContent = c.txt + extra;
+         el.appendChild(s);
+       }
++      if (avisar && (e.pendienteVencido > 0 || e.pendienteHoy > 0)) {
++        var enEspanol = String(global.OCI18n?.locale?.() || "").startsWith("es");
++        var detalle = document.createElement("span");
++        detalle.className = "pp-prox";
++        detalle.textContent = [
++          e.pendienteVencido > 0 ? (enEspanol ? "Vencido: " : "Overdue: ") + fmt(e.pendienteVencido) : "",
++          e.pendienteHoy > 0 ? (enEspanol ? "Vence hoy: " : "Due today: ") + fmt(e.pendienteHoy) : ""
++        ].filter(Boolean).join(" · ");
++        el.appendChild(detalle);
++      }
+       if (e.proximoVencimiento) {
+         var p = document.createElement("span");
+         p.className = "pp-prox";
+-        p.textContent = "Next payment: " + fmt(e.montoCuota) + " on " +
++        p.textContent = "Next payment: " + fmt(e.montoProximoVencimiento ?? e.montoCuota) + " on " +
+           global.AMG.PlanPagos.fechaEnPalabras(e.proximoVencimiento);
+         el.appendChild(p);
+       }
+diff --git a/docs/plan-pagos.js b/docs/plan-pagos.js
+index 00f2dbf..ed30959 100644
+--- a/docs/plan-pagos.js
++++ b/docs/plan-pagos.js
+@@ -313,9 +313,17 @@
+         }).reduce(function (a, h) { return a + (Number(_d(h).monto) || 0); }, 0);
+ 
+         var vencidas = cuotasVencidasA(plan, hoy);
+-        var esperado = vencidas === plan.numCuotas ? plan.montoTotal :
+-          Math.min(plan.montoTotal, +(vencidas * plan.montoCuota).toFixed(2));
++        function programado(cuotas) {
++          return cuotas === plan.numCuotas ? plan.montoTotal :
++            Math.min(plan.montoTotal, +(cuotas * plan.montoCuota).toFixed(2));
++        }
++        var esperado = programado(vencidas);
+         var diferencia = +(abonado - esperado).toFixed(2);
++        var venceHoy = vencidas > 0 &&
++          sumarPeriodos(plan.primerVencimiento, plan.frecuencia, vencidas - 1, plan.diaAncla).getTime() === hoy.getTime();
++        var esperadoAntes = venceHoy ? programado(vencidas - 1) : esperado;
++        var pendienteVencido = Math.max(0, +(esperadoAntes - abonado).toFixed(2));
++        var pendienteHoy = Math.max(0, +(-diferencia - pendienteVencido).toFixed(2));
+ 
+         // avisarDesdeDias corre desde el vencimiento de la cuota mas vieja
+         // impaga. Con 0 (el default) el atraso empieza el mismo dia.
+@@ -340,6 +348,9 @@
+           esperadoAHoy: esperado,
+           abonadoDesdeElPlan: +abonado.toFixed(2),
+           diferencia: diferencia,
++          pendienteVencido: pendienteVencido,
++          pendienteHoy: pendienteHoy,
++          montoProximoVencimiento: vencidas < plan.numCuotas ? +(programado(vencidas + 1) - esperado).toFixed(2) : null,
+           estado: estado,
+           proximoVencimiento: proximoVencimiento(plan, hoy),
+           avisarDesdeDias: plan.avisarDesdeDias
+diff --git a/test/customer-plan-balance-browser.test.cjs b/test/customer-plan-balance-browser.test.cjs
+new file mode 100644
+index 0000000..a407be9
+--- /dev/null
++++ b/test/customer-plan-balance-browser.test.cjs
+@@ -0,0 +1,55 @@
++'use strict';
++const { test } = require('node:test');
++const assert = require('node:assert/strict');
++const { readFileSync } = require('node:fs');
++const { chromium, webkit } = require('playwright');
++
++const ui = readFileSync('docs/plan-pagos-ui.js', 'utf8');
++const start = ui.indexOf('  function adornar(');
++const end = ui.indexOf('  var original = global.pintarSaldoCartera;', start);
++assert.ok(start >= 0 && end > start);
++const render = '(function(global){\n' + ui.slice(start, end) + '\nwindow.adornar=adornar;\n})(window);';
++
++for (const [engine, locale] of [[chromium, 'es-EC'], [webkit, 'en-US']]) {
++  test(engine.name() + ' shows overdue and due today separately on the customer card', async () => {
++    const browser = await engine.launch();
++    try {
++      const page = await browser.newPage();
++      await page.setContent('<div id="cartera-synthetic"></div>');
++      await page.addScriptTag({ path: 'docs/plan-pagos.min.js' });
++      await page.addScriptTag({ content: render });
++      await page.evaluate(async locale => {
++        let alerts = true;
++        window.OCI18n = { locale: () => locale };
++        window.AMG.Cartera = { alertaActiva: () => alerts };
++        window.COLORES = { atrasado: { bg: '#000', txt: 'behind' }, al_dia: { bg: '#000', txt: 'current' } };
++        window.esDueno = () => false;
++        window.fmt = amount => '$' + amount.toFixed(2);
++        const todos = [
++          { id: 'plan', tipo: 'plan_pago_creado', ts: 1, datos: {
++            clienteId: 'synthetic', montoTotal: 100, montoCuota: 33.33, numCuotas: 3,
++            primerVencimiento: new Date(2027, 0, 31).toISOString(), frecuencia: 'mensual', diaAncla: 31,
++          } },
++          { id: 'pay', tipo: 'cartera_abono', ts: 2, datos: { clienteId: 'synthetic', monto: 40 } },
++        ];
++        window.paintPlan = async (month, day, enabled) => {
++          alerts = enabled;
++          document.getElementById('cartera-synthetic').replaceChildren();
++          const state = await window.AMG.PlanPagos.estadoDelPlan('synthetic', new Date(2027, month, day), { todos });
++          window.adornar('synthetic', state);
++        };
++        await window.paintPlan(2, 31, true);
++      }, locale);
++      const detail = page.locator('#cartera-synthetic .pp-prox');
++      await detail.waitFor();
++      assert.equal(await detail.innerText(), locale.startsWith('es')
++        ? 'Vencido: $26.66 · Vence hoy: $33.34' : 'Overdue: $26.66 · Due today: $33.34');
++      await page.evaluate(() => window.paintPlan(2, 31, false));
++      assert.equal(await detail.count(), 0);
++      await page.evaluate(() => window.paintPlan(1, 28, true));
++      await page.getByText('Next payment: $33.34', { exact: false }).waitFor();
++    } finally {
++      await browser.close();
++    }
++  });
++}
+diff --git a/test/customer-plan-balances.test.cjs b/test/customer-plan-balances.test.cjs
+new file mode 100644
+index 0000000..e67a01c
+--- /dev/null
++++ b/test/customer-plan-balances.test.cjs
+@@ -0,0 +1,29 @@
++'use strict';
++const assert = require('node:assert/strict');
++const { readFileSync } = require('node:fs');
++const { test } = require('node:test');
++const { runInNewContext } = require('node:vm');
++
++for (const file of ['docs/plan-pagos.js', 'docs/plan-pagos.min.js']) {
++  test(file + ' separates overdue balances, due today, and the exact final installment', async () => {
++    const window = {};
++    runInNewContext(readFileSync(file, 'utf8'), { window });
++    const todos = [
++      { id: 'plan', tipo: 'plan_pago_creado', ts: 1, datos: {
++        clienteId: 'synthetic', montoTotal: 100, montoCuota: 33.33, numCuotas: 3,
++        primerVencimiento: new Date(2027, 0, 31).toISOString(), frecuencia: 'mensual', diaAncla: 31,
++      } },
++      { id: 'payment', tipo: 'cartera_abono', ts: 2, datos: { clienteId: 'synthetic', monto: 40 } },
++    ];
++    const status = date => window.AMG.PlanPagos.estadoDelPlan('synthetic', date, { todos });
++    const feb = await status(new Date(2027, 1, 28));
++    assert.equal(feb.pendienteVencido, 0);
++    assert.equal(feb.pendienteHoy, 26.66);
++    assert.equal(feb.montoProximoVencimiento, 33.34);
++    const march = await status(new Date(2027, 2, 31));
++    assert.equal(march.pendienteVencido, 26.66);
++    assert.equal(march.pendienteHoy, 33.34);
++    assert.equal(march.diferencia, -60);
++    assert.equal(march.montoProximoVencimiento, null);
++  });
++}
