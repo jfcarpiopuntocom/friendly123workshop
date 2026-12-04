@@ -36,11 +36,27 @@ for(const [engineName,engine] of Object.entries({chromium,webkit}))test(engineNa
     const rows=await (await fetch('/api/ventas/todas')).json();
     const espressos=rows.filter(x=>x.sku==='BAR-ESP-022');
     const H=OCCommissionHistory;
-    return {espresso:espressos.map(x=>({id:x.id,zero:x.noCommission,commission:x.comisionAsociado})),totals:H.project({sales:rows,group:'total'}).totals,espressoReviews:H.project({sales:rows}).reviews.filter(x=>x.product==='Espresso')};
+    const ui=[];
+    window._ocComOmitirFiltros=true;
+    window._ocComFiltros={};window._ocComDesde="";window._ocComHasta="";
+    for(const lang of ['en','es']){
+     document.documentElement.lang=lang;window._ocComHistoryGroup='total';
+     const mount=document.createElement('div');mount.innerHTML=resumenComisionesGlobalHtml(rows);
+     const summary=mount.querySelector('details[data-comm-history-group] > summary');
+     ui.push({lang,summary:summary?.textContent||'',espressoRaw:[...mount.querySelectorAll('[data-comm-raw-row]')].filter(n=>n.textContent.includes('BAR-ESP-022')).length,review:!!mount.querySelector('[data-comm-history-review]')});
+    }
+    return {espresso:espressos.map(x=>({id:x.id,zero:x.noCommission,commission:x.comisionAsociado})),totals:H.project({sales:rows,group:'total'}).totals,espressoReviews:H.project({sales:rows}).reviews.filter(x=>x.product==='Espresso'),ui};
    });
    assert.ok(data.espresso.length>0);
    if(process.env.EXPECT_BASE==='1'){assert.ok(data.espressoReviews.length>0);assert.ok(data.espresso.every(x=>!x.zero&&x.commission===null));}
    else {assert.equal(data.espressoReviews.length,0);assert.ok(data.espresso.every(x=>x.zero&&x.commission===0));}
+   for(const result of data.ui){
+    assert.ok(result.summary.length>0);
+    if(process.env.EXPECT_BASE==='1'){assert.match(result.summary,/Needs review|Por verificar/);assert.ok(result.espressoRaw>0);assert.equal(result.review,true);}
+    else {assert.doesNotMatch(result.summary,/Needs review|Por verificar/);assert.equal(result.espressoRaw,0);assert.equal(result.review,false);}
+   }
+   if(process.env.EXPECT_BASE!=='1')assert.equal(data.totals.unknownCommission,0);
+   console.log(engineName,viewport.width,JSON.stringify({totals:data.totals,espresso:data.espresso.length,ui:data.ui}));
    states.push(data);await page.close();
   }
   assert.deepEqual(states[0],states[1]);
