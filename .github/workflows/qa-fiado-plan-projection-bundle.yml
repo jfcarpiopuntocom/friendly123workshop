@@ -1,0 +1,59 @@
+name: P0 fiado plan projection integrated bundle
+on:
+  push:
+    branches: [qa/fiado-plan-projection-native-v964]
+    paths:
+      - 'projects/fiado-plan-projection-native-20261205/apply.cjs'
+      - '.github/workflows/qa-fiado-plan-projection-bundle.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: jfcarpiopuntocom/friendly-123
+          ref: 988e444bfad1b6875b79d930fee63653bea36c8b
+          path: product
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: jfcarpiopuntocom/friendly123lab
+          ref: 9ed34c75d6f5ad7ee174f30b4ec15e369bc4069f
+          path: lab
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+        working-directory: product
+      - name: Apply candidate
+        run: PRODUCT_DIR="$PWD/product" LAB_DIR="$PWD/lab" node projects/fiado-plan-projection-native-20261205/apply.cjs
+      - name: Build and verify generated assets
+        working-directory: product
+        run: |
+          node scripts/build-min-scripts.cjs
+          node scripts/build-min-scripts.cjs --check
+          node scripts/gen-manifest.js
+          node --check docs/plan-pagos.js
+          node --check docs/plan-pagos.min.js
+          git diff --check
+          node -e 'const fs=require("node:fs"),cp=require("node:child_process"),assert=require("node:assert/strict"),crypto=require("node:crypto");assert.deepEqual(cp.execSync("git diff --name-only",{encoding:"utf8"}).trim().split(String.fromCharCode(10)).sort(),["docs/plan-pagos.js","docs/plan-pagos.min.js","docs/version-manifest.json"].sort());assert.equal(JSON.parse(fs.readFileSync("docs/version-manifest.json")).files["./plan-pagos.min.js"],"sha256-"+crypto.createHash("sha256").update(fs.readFileSync("docs/plan-pagos.min.js")).digest("hex"));'
+      - run: npx playwright install --with-deps chromium webkit
+        working-directory: product
+      - name: Existing real-app commercial and plan regressions
+        working-directory: product
+        run: node --require ./test/helpers/sin-red-produccion.cjs --test --test-concurrency=2 --test-timeout=120000 test/cartera-plan-dashboard-fijacion-2026-10-08.test.js test/p0-commerce-integrity.test.cjs test/customer-payment-browser.test.js test/interaction-cost-plans-session.test.cjs test/customer-debt-double-entry.test.js
+      - name: Preserve review-only patch
+        working-directory: product
+        run: git diff --binary > ../fiado-plan-projection-review.patch
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fiado-plan-projection-review-only
+          path: fiado-plan-projection-review.patch
+          if-no-files-found: error

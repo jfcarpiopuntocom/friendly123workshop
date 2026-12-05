@@ -1,0 +1,17 @@
+'use strict';
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict'),{execFileSync}=require('node:child_process');
+const product=path.resolve(process.env.PRODUCT_DIR),lab=path.resolve(process.env.LAB_DIR);
+const git=(root,...args)=>execFileSync('git',args,{cwd:root,encoding:'utf8'}).trim();
+assert.equal(git(product,'rev-parse','HEAD'),'988e444bfad1b6875b79d930fee63653bea36c8b');
+assert.equal(git(lab,'rev-parse','HEAD'),'9ed34c75d6f5ad7ee174f30b4ec15e369bc4069f');
+assert.equal(git(product,'status','--porcelain'),'');
+assert.equal(git(product,'rev-parse','HEAD:docs/plan-pagos.js'),'00f2dbf435c51f3c20f65cd2077d5e633fb47aa6');
+const experiment=fs.readFileSync(path.join(lab,'projects/fiado-plan-projection-parity-20261205/projection.test.cjs'),'utf8');
+const i=experiment.indexOf('function candidateFor('),j=experiment.indexOf('const candidate=candidateFor(plan);',i);
+assert(i>=0&&j>i);
+const transform=new Function('assert',experiment.slice(i,j)+'\nreturn candidateFor;')(assert);
+const file=path.join(product,'docs/plan-pagos.js'),base=fs.readFileSync(file,'utf8'),candidate=transform(base);
+assert.notEqual(base,candidate);
+assert(candidate.includes('var esperado = vencidas === plan.numCuotas ? plan.montoTotal :'));
+fs.writeFileSync(file,candidate);
+console.log('Applied verified Lab transform in isolated checkout; installment-rounding fix retained.');
