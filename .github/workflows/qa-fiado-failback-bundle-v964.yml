@@ -1,0 +1,50 @@
+name: P0 fiado failback bundled transport v964
+on:
+  push:
+    branches: [qa/fiado-failback-http-native-v964]
+    paths:
+      - '.github/workflows/qa-fiado-failback-bundle-v964.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: jfcarpiopuntocom/friendly-123
+          ref: bb11ca8f84d0064fa8ecea957c9430f37bc45d98
+          path: product
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+        working-directory: product
+      - run: npm ci --prefix cloudflare-yparty-worker --ignore-scripts --no-audit --no-fund
+        working-directory: product
+      - name: Apply exact candidate
+        run: PRODUCT_DIR="$PWD/product" node projects/fiado-failback-http-native-v964-20261205/apply-post-send-auth.cjs
+      - name: Rebuild real browser vendor and integrity manifest
+        working-directory: product
+        run: |
+          NODE_PATH="$PWD/cloudflare-yparty-worker/node_modules" node scripts/build-yparty-piloto.cjs
+          node scripts/gen-manifest.js
+          git diff --check
+          node --check docs/vendor/yparty-piloto.min.js
+          node -e 'const cp=require("node:child_process"),assert=require("node:assert/strict"),fs=require("node:fs"),crypto=require("node:crypto");assert.deepEqual(cp.execSync("git diff --name-only",{encoding:"utf8"}).trim().split(String.fromCharCode(10)).sort(),["src/port2-typed-ops-client.mjs","src/port2-typed-ops-reconciler.mjs","test/p0-c15-typed-ops-client.test.cjs","docs/vendor/yparty-piloto.min.js","docs/version-manifest.json"].sort());const bundle=fs.readFileSync("docs/vendor/yparty-piloto.min.js");assert(bundle.includes("auth-denied-post-send"));assert.equal(JSON.parse(fs.readFileSync("docs/version-manifest.json")).files["./vendor/yparty-piloto.min.js"],"sha256-"+crypto.createHash("sha256").update(bundle).digest("hex"));'
+      - name: Existing runtime and shipped bundle regression
+        working-directory: product
+        run: node --test test/p0-c15-typed-ops-client.test.cjs test/p0-c16a-typed-ops-reconciler.test.cjs test/p0-c21a-cross-device-failback.test.cjs test/p0-c25-browser-coordinator-factory.test.cjs test/p0-c27-sync-yjs-runtime-cutover.test.cjs test/p0-c29-preinit-durable-opid-fence.test.cjs test/p0-c31-runtime-commercial-photo-role-cutover.test.cjs test/p0-c44-ajuste-abono-envelope-and-opid.test.cjs test/p0-yparty-client-built-bundle.test.cjs
+      - name: Preserve review-only patch
+        working-directory: product
+        run: git diff --binary > ../fiado-post-send-auth-v964.patch
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fiado-post-send-auth-v964-review-only
+          path: fiado-post-send-auth-v964.patch
+          if-no-files-found: error

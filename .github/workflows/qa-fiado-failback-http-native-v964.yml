@@ -1,0 +1,45 @@
+name: P0 fiado failback HTTP native v964
+on:
+  push:
+    branches: [qa/fiado-failback-http-native-v964]
+    paths:
+      - 'projects/fiado-failback-http-native-v964-20261205/**'
+      - '.github/workflows/qa-fiado-failback-http-native-v964.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: jfcarpiopuntocom/friendly-123
+          ref: bb11ca8f84d0064fa8ecea957c9430f37bc45d98
+          path: product
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: jfcarpiopuntocom/friendly123lab
+          ref: 53420b8376389b61fedda1c8a41c6ee47e353e1d
+          path: lab
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+        working-directory: product
+      - name: Reuse Lab payment custody
+        run: PRODUCT_DIR="$PWD/product" node --test lab/projects/fiado-failback-v964-20261205/failback.test.cjs
+      - name: Apply post-send authorization custody candidate
+        run: PRODUCT_DIR="$PWD/product" node projects/fiado-failback-http-native-v964-20261205/apply-post-send-auth.cjs
+      - run: npx playwright install --with-deps chromium webkit
+        working-directory: product
+      - name: Exact HTTP client and native IDB with controlled faults
+        run: PRODUCT_DIR="$PWD/product" node --test projects/fiado-failback-http-native-v964-20261205/native.test.cjs
+      - name: Existing client and coordinator regressions
+        working-directory: product
+        run: node --test test/p0-c15-typed-ops-client.test.cjs test/p0-c21a-cross-device-failback.test.cjs test/p0-c44-ajuste-abono-envelope-and-opid.test.cjs
