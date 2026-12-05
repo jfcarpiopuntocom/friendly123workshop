@@ -34,6 +34,8 @@ jobs:
         working-directory: product
       - name: Reuse Lab payment custody
         run: PRODUCT_DIR="$PWD/product" node --test lab/projects/fiado-failback-v964-20261205/failback.test.cjs
+      - name: Apply post-send authorization custody candidate
+        run: PRODUCT_DIR="$PWD/product" node projects/fiado-failback-http-native-v964-20261205/apply-post-send-auth.cjs
       - run: npx playwright install --with-deps chromium webkit
         working-directory: product
       - name: Exact HTTP client and native IDB with controlled faults
