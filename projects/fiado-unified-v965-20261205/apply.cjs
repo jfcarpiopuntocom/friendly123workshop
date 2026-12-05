@@ -1,0 +1,17 @@
+'use strict';
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict'),{execFileSync}=require('node:child_process');
+const product=path.resolve(process.env.PRODUCT_DIR),planProduct=path.resolve(process.env.PLAN_PRODUCT_DIR),combined=path.resolve(process.env.COMBINED_DIR),planWorkshop=path.resolve(process.env.PLAN_WORKSHOP_DIR);
+const git=(root,...args)=>execFileSync('git',args,{cwd:root,encoding:'utf8'}).trim();
+assert.equal(git(product,'rev-parse','HEAD'),'29ada2ab755befea16191ae529b339860eb6803c');
+assert.equal(git(planProduct,'rev-parse','HEAD'),'988e444bfad1b6875b79d930fee63653bea36c8b');
+assert.equal(git(combined,'rev-parse','HEAD'),'f702476330aa8b9ee4678e355e8fe7613950adcf');
+assert.equal(git(planWorkshop,'rev-parse','HEAD'),'9bf0ea8b289518ab010d85ffcedd3fdaf54d26bf');
+assert.equal(git(product,'status','--porcelain'),'');
+assert.equal(git(planProduct,'status','--porcelain'),'');
+assert.deepEqual(git(planProduct,'diff','--name-only','bb11ca8f84d0064fa8ecea957c9430f37bc45d98','HEAD').split('\n').sort(),['docs/plan-pagos.js','docs/plan-pagos.min.js'].sort());
+assert.equal(git(product,'rev-parse','HEAD:docs/plan-pagos.js'),git(planProduct,'rev-parse','bb11ca8f84d0064fa8ecea957c9430f37bc45d98:docs/plan-pagos.js'));
+execFileSync(process.execPath,[path.join(combined,'projects/fiado-combined-custody-v965-20261205/apply.cjs')],{stdio:'inherit',env:process.env});
+execFileSync(process.execPath,[path.join(planWorkshop,'projects/fiado-plan-projection-native-20261205/apply.cjs')],{stdio:'inherit',env:{...process.env,PRODUCT_DIR:planProduct,LAB_DIR:process.env.PLAN_LAB_DIR}});
+assert.equal(git(planProduct,'diff','--name-only'),'docs/plan-pagos.js');
+fs.copyFileSync(path.join(planProduct,'docs/plan-pagos.js'),path.join(product,'docs/plan-pagos.js'));
+console.log('Exact independent grafts composed; single manifest will be regenerated.');
