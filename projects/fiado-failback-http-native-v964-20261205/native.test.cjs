@@ -10,6 +10,7 @@ const LICENSE='F123-SYNT-C21FAILBK',INSTANCE='synthetic-device',ROOM='a'.repeat(
 for(const [name,engine] of Object.entries({chromium,webkit}))test(name+' actual HTTP client/native IDB: uncertain customer payment custody',{timeout:120000},async()=>{
  let server,browser;
  const rows=new Map(),attempts=new Map(),faults=new Map(),tickets=new Set();
+ const trace=[];
  let issued=0;
  const json=(res,status,data)=>{res.writeHead(status,{'content-type':'application/json','cache-control':'no-store'});res.end(JSON.stringify(data));};
  try{
@@ -19,6 +20,7 @@ for(const [name,engine] of Object.entries({chromium,webkit}))test(name+' actual 
    if(req.method==='POST'&&(url.pathname==='/ticket'||url.pathname==='/ops')){
     let raw='';req.on('data',s=>raw+=s);req.on('end',()=>{
      const d=JSON.parse(raw);
+     trace.push({route:url.pathname,opId:d.opId||null,scope:d.scopes||null,tokenPresent:!!req.headers.authorization});
      if(url.pathname==='/ticket'){
       if(d.room!==ROOM||JSON.stringify(d.scopes)!=='["ops:payment"]'||d.credentials.licenseCode!==LICENSE)return json(res,403,{ok:false});
       const token='synthetic'+(++issued)+'.sig';tickets.add(token);return json(res,200,{ok:true,token,expiresAt:Date.now()+30000});
@@ -79,7 +81,8 @@ for(const [name,engine] of Object.entries({chromium,webkit}))test(name+' actual 
     const fresh=await coordinator.canDispatchOnLegacy('customer-payment:fresh-123456');
     coordinator.destroy();return {active,result,legacy,fresh};
    });
-   assert.equal(first.active.ok,true);assert.equal(first.result.committed,false);assert.equal(first.result.fallbackLegacy,false);
+   const diagnostic=JSON.stringify({name,scenario,first,issued,attempts:attempts.get(id)||0,rows:rows.has(id),trace:trace.slice(-8)});
+   assert.equal(first.active.ok,true,diagnostic);assert.equal(first.result.committed,false,diagnostic);assert.equal(first.result.fallbackLegacy,false,diagnostic);
    assert.equal(first.legacy,false);assert.equal(first.fresh,true);
    if(scenario==='queued'||scenario==='auth-after')assert.equal(first.result.stage,'queued-not-committed');
    if(scenario==='conflict')assert.equal(first.result.quarantine,true);
