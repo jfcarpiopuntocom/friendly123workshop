@@ -44,7 +44,7 @@ jobs:
           repository: jfcarpiopuntocom/friendly-123
           ref: 988e444bfad1b6875b79d930fee63653bea36c8b
           path: plan-product
-          fetch-depth: 2
+          fetch-depth: 0
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
