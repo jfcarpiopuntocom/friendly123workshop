@@ -1,0 +1,28 @@
+name: P0 fiado failback SQLite server v964
+on:
+  push:
+    branches: [qa/fiado-failback-http-native-v964]
+    paths:
+      - '.github/workflows/qa-fiado-failback-sql-v964.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: jfcarpiopuntocom/friendly-123
+          ref: bb11ca8f84d0064fa8ecea957c9430f37bc45d98
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Existing exact-source client and coordinator
+        run: node --test test/p0-c15-typed-ops-client.test.cjs test/p0-c21a-cross-device-failback.test.cjs test/p0-c44-ajuste-abono-envelope-and-opid.test.cjs
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+        working-directory: cloudflare-yparty-worker
+      - name: Real Workerd SQLite durable inbox and payment conflicts
+        run: node --test cloudflare-yparty-worker/qa/p0-typed-commercial-ledger-workerd.test.mjs
