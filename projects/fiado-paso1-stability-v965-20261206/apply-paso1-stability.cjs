@@ -59,8 +59,8 @@ function transformCarteraUndoReplay(src) {
           porAbono[ab] -= previo;
           delete vigente[undoKey];
           delete aplicacionesActivas[undoKey];
+          if (opIdUndo) opIds[opIdUndo] = sigUndo;
         }
-        if (opIdUndo) opIds[opIdUndo] = sigUndo;
         aceptadas.push(String(h.id));
         return;
       }
