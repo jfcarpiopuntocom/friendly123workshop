@@ -1,0 +1,18 @@
+'use strict';
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict'),{execFileSync}=require('node:child_process');
+const product=path.resolve(process.env.PRODUCT_DIR),lab=path.resolve(process.env.ALLOCATION_LAB_DIR);
+const git=(dir,...args)=>execFileSync('git',args,{cwd:dir,encoding:'utf8'}).trim();
+assert.equal(git(product,'rev-parse','HEAD'),'29ada2ab755befea16191ae529b339860eb6803c');
+assert.equal(git(product,'rev-parse','HEAD:docs/cartera.js'),'1edf3ac00d07a471977c2f27a83a3bd8727b10c1');
+assert.equal(git(lab,'rev-parse','HEAD'),'38cb59d78a8132d38d9e983a9ea89df7ee39c1d1');
+const experiment=fs.readFileSync(path.join(lab,'projects/fiado-allocation-line-identity-20261205/identity.test.cjs'),'utf8');
+const i=experiment.indexOf('function signature('),j=experiment.indexOf('const fixed=candidateFor(source);',i);
+assert(i>=0&&j>i);
+const transform=new Function('assert',experiment.slice(i,j)+'\nreturn candidateFor;')(assert);
+const file=path.join(product,'docs/cartera.js'),src=fs.readFileSync(file,'utf8');
+assert(src.includes('aliasFechaRango'),'missing provisional #157 graft');
+const candidate=transform(src);
+assert.notEqual(src,candidate);
+assert(candidate.includes('aliasFechaRango'));
+fs.writeFileSync(file,candidate);
+console.log('Applied exact Lab identity transform on #157-derived source; date policy and previous grafts retained.');
