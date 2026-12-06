@@ -235,6 +235,15 @@ function transformPlanPagosPaso1(src) {
     'docs/plan-pagos.js estadoDelPlan explicit error_lectura'
   );
 
+  if (out.includes(".catch(function(e) { console.error('plan-pagos: no se pudieron leer los hechos',e); return {hayPlan:false,estado:'sin_plan'}; });")) {
+    out = replaceOnce(
+      out,
+      ".catch(function(e) { console.error('plan-pagos: no se pudieron leer los hechos',e); return {hayPlan:false,estado:'sin_plan'}; });",
+      ".catch(function(e) { try { console.error('plan-pagos: no se pudieron leer los hechos',e); } catch (_) {} return {hayPlan:null,estado:'error_lectura',error:(e&&e.message)||'No se pudo leer el historial de pagos'}; });",
+      'docs/plan-pagos.js #155 snapshot catch explicit error_lectura'
+    );
+  }
+
   return out;
 }
 
