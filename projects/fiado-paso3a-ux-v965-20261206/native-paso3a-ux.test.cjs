@@ -48,18 +48,20 @@ for (const [engineName, engine] of Object.entries({ chromium, webkit })) {
         window.OCI18n = { locale: () => 'es-EC' };
         window.OCAuth = { rolActual: () => 'dueno', usuarioActual: () => ({ id: 'u-belen', nombre: 'Belén' }) };
         window.OCTienda = { cuadernoId: () => 'inst-p3-A', licenciaActual: () => 'F123-SYNT-P3001' };
-        window.__ENVIADOS = [];
-        window.ocEnviarAbono = async (cid, monto, motivo, opts) => {
-          window.__ENVIADOS.push({ cid, monto, motivo, opts });
-          return { ok: true };
-        };
-        window.fetch = async (url) => {
-          if (String(url).endsWith('/api/clientes/c1/cartera')) {
+        window.__ABONAR_POSTS = [];
+        window.fetch = async (url, opts = {}) => {
+          const u = String(url);
+          if (u.endsWith('/api/clientes/c1/cartera')) {
             return new Response(JSON.stringify({
               saldo: -35,
               telefono: '0991234567',
               consumosPendientes: [{ cargoKey: 'cargo:c-15', monto: 15, pendiente: 15, estado: 'pendiente', motivo: 'Collar' }]
             }), { status: 200, headers: { 'content-type': 'application/json' } });
+          }
+          if (u.endsWith('/api/clientes/c1/abonar')) {
+            const body = JSON.parse(opts.body || '{}');
+            window.__ABONAR_POSTS.push(body);
+            return new Response(JSON.stringify({ ok: true, opId: body.opId, movimientoId: 'mov-ok-1' }), { status: 200, headers: { 'content-type': 'application/json' } });
           }
           return new Response(JSON.stringify({}), { status: 200, headers: { 'content-type': 'application/json' } });
         };
@@ -77,24 +79,22 @@ for (const [engineName, engine] of Object.entries({ chromium, webkit })) {
         const telUs = AMG.PlanPagosUI.normalizarTelefonoWA('+1 (305) 555-0199');
         const waLink = AMG.PlanPagosUI.enlaceWhatsAppRecibo('0991234567', 'Abono $10');
 
-        // 2. Open modalAbonar in Spanish, verify labels, excess 2-button helper, metodoPago + nota + receipt toast
+        // 2. Open modalAbonar in Spanish, verify labels, excess 2-button helper, real ocEnviarAbono metodoPago + nota + receipt toast
         window.abonarCliente('c1', 'María');
-        await new Promise((r) => setTimeout(r, 200));
+        await new Promise((r) => setTimeout(r, 250));
         const modalText = document.getElementById('pp-modal-abono').textContent;
-        // Tap purchase ($15) and type $20 -> 2 helpful buttons appear (zero auto-FIFO)
         document.querySelector('#pp-ab-consumos .pp-chip').click();
         document.getElementById('pp-ab-monto').value = '20';
         document.getElementById('pp-ab-monto').dispatchEvent(new Event('input', { bubbles: true }));
         document.getElementById('pp-ab-ok').click();
         const excessButtons = Array.from(document.querySelectorAll('#pp-ab-exceso-acciones button')).map((b) => b.textContent);
 
-        // Deselect purchase, choose Transferencia + note, submit via Enter -> receipt toast with WhatsApp link
         document.querySelector('#pp-ab-consumos .pp-chip').click();
         document.querySelector('#pp-ab-metodos button[data-mp="transferencia"]').click();
         document.getElementById('pp-ab-nota').value = 'Transferencia Pichincha';
         document.getElementById('pp-ab-monto').value = '10';
         document.getElementById('pp-ab-monto').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
-        await new Promise((r) => setTimeout(r, 200));
+        await new Promise((r) => setTimeout(r, 250));
         const toast = document.getElementById('pp-recibo-toast');
         const toastText = toast ? toast.textContent : '';
         const toastWaHref = toast && toast.querySelector('a') ? toast.querySelector('a').getAttribute('href') : '';
@@ -111,7 +111,7 @@ for (const [engineName, engine] of Object.entries({ chromium, webkit })) {
           fechaEs, telEc, telUs, waLink,
           modalHasEs: modalText.includes('Monto del abono') && modalText.includes('Medio de pago') && modalText.includes('Transferencia') && modalText.includes('Registrar abono'),
           excessButtons,
-          enviado: window.__ENVIADOS[0],
+          abonarPost: window.__ABONAR_POSTS[0],
           toastText,
           toastWaHref,
           saldoAfterRev: afterRev.saldo,
@@ -128,8 +128,9 @@ for (const [engineName, engine] of Object.entries({ chromium, webkit })) {
       assert.equal(out.excessButtons.length, 2, `${engineName}: 2 helpful excess buttons shown`);
       assert.match(out.excessButtons[0], /Ajustar abono a \$15\.00/);
       assert.match(out.excessButtons[1], /Aplicar \$15\.00 y dejar \$5\.00 sin asignar/);
-      assert.equal(out.enviado.motivo, 'Transferencia Pichincha');
-      assert.equal(out.enviado.opts.metodoPago, 'transferencia');
+      assert.ok(out.abonarPost, `${engineName}: real POST /abonar sent via Enter key`);
+      assert.equal(out.abonarPost.motivo, 'Transferencia Pichincha');
+      assert.equal(out.abonarPost.metodoPago, 'transferencia');
       assert.match(out.toastText, /Abono de \$10\.00 registrado/);
       assert.match(out.toastText, /Saldo restante: \$25\.00/);
       assert.ok(out.toastWaHref.startsWith('https://wa.me/593991234567?text='));

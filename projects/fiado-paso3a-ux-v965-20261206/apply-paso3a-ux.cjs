@@ -361,6 +361,19 @@ function transformPlanPagosUIPaso3A(src) {
     'docs/plan-pagos-ui.js add normalizarTelefonoWA & mostrarReciboAbono'
   );
 
+  // Forward optional metodoPago inside ocEnviarAbono into POST /api/clientes/:id/abonar
+  out = replaceOnce(
+    out,
+    `    if (!previo) {
+      payload.opId = intencionId || ('customer-payment:' + (global.crypto && global.crypto.randomUUID ? global.crypto.randomUUID() : Date.now().toString(36) + '-' + Math.random().toString(36).slice(2)));
+    } else payload = previo;`,
+    `    if (!previo) {
+      payload.opId = intencionId || ('customer-payment:' + (global.crypto && global.crypto.randomUUID ? global.crypto.randomUUID() : Date.now().toString(36) + '-' + Math.random().toString(36).slice(2)));
+      if (opciones && opciones.metodoPago) payload.metodoPago = String(opciones.metodoPago);
+    } else payload = previo;`,
+    'docs/plan-pagos-ui.js ocEnviarAbono forward metodoPago'
+  );
+
   out = replaceOnce(
     out,
     `    m.innerHTML =
