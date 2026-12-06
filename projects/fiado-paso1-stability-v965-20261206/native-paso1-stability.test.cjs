@@ -78,14 +78,20 @@ for (const [engineName, engine] of Object.entries({ chromium, webkit })) {
 
       // 1. Device A: cargo $10, abono $5, apply $5 (ap1), desaplicar (u1, opId p1-undo-1), re-apply $5 (ap2)
       const setupA = await pageA.evaluate(async () => {
+        const tick = () => new Promise((r) => setTimeout(r, 15));
         const cargo = await AMG.Cartera.registrarMovimiento('c1', 'cargo', 10, 'Fiado 1', { opId: 'p1-cargo-1' });
+        await tick();
         const abono = await AMG.Cartera.registrarMovimiento('c1', 'abono', 5, 'Abono 1', { opId: 'p1-abono-1' });
+        await tick();
         const ck = 'cargo:' + cargo.id;
-        const ap1 = await AMG.Cartera.aplicarAbono('c1', abono.id, [{ cargoKey: ck, monto: 5 }], { opId: 'p1-apply-1' });
+        const ap1 = await AMG.Cartera.aplicarAbono('c1', abono.id, [{ cargoKey: ck, monto: 5 }], null, 'p1-apply-1');
+        await tick();
         const emitted = [];
         window.AMG.EventBus = { emit: (ev, d) => emitted.push({ ev, d }) };
         const u1 = await AMG.Cartera.desaplicarAbono('c1', abono.id, ck, { opId: 'p1-undo-1', targetAplicacionId: ap1.id });
-        await AMG.Cartera.aplicarAbono('c1', abono.id, [{ cargoKey: ck, monto: 5 }], { opId: 'p1-apply-2' });
+        await tick();
+        await AMG.Cartera.aplicarAbono('c1', abono.id, [{ cargoKey: ck, monto: 5 }], null, 'p1-apply-2');
+        await tick();
         return {
           cargoId: cargo.id,
           abonoId: abono.id,
