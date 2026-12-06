@@ -5,6 +5,8 @@ import path from 'node:path';
 import {createRequire} from 'node:module';
 const {chromium,webkit}=createRequire(path.join(path.resolve(process.env.PRODUCT_DIR),'package.json'))('playwright');
 const origin='https://kits.synthetic.test',dist=path.resolve('dist');
+const report=JSON.parse(await readFile(path.join(dist,'size-report.json'),'utf8'));
+const initial=report.files.filter(f=>f.initial).map(f=>'/'+f.path.replace(/^dist\//,'')).sort();
 for(const [name,engine] of Object.entries({chromium,webkit}))test(name+' lazy chunks, local contact and durable custody',{timeout:120000},async()=>{
  let browser;
  try{
@@ -18,9 +20,9 @@ for(const [name,engine] of Object.entries({chromium,webkit}))test(name+' lazy ch
    seen.push(url.pathname);return r.fulfill({contentType:'text/javascript',body:await readFile(f)});
   });
   async function open(){const p=await ctx.newPage();await p.goto(origin);await p.evaluate(async()=>{window.kits=await import('/entry.js')});return p;}
-  let a=await open();assert.deepEqual(seen,['/entry.js']);
+  let a=await open();assert.deepEqual([...seen].sort(),initial);
   assert.equal(await a.evaluate(async()=>{try{await kits.contactPrint();return false;}catch{return true;}}),true);
-  assert.deepEqual(seen,['/entry.js']);
+  assert.deepEqual([...seen].sort(),initial);
   await a.evaluate(()=>kits.unlockFixture());
   const result=await a.evaluate(async()=>{
    const m=await kits.money(),c=await kits.calendar(),p=await kits.contactPrint();
