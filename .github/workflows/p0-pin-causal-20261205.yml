@@ -15,3 +15,6 @@ jobs:
         with:
           node-version: '22'
       - run: node --test experiments/2026-12-05-pin-registry/p0-exact-source.test.mjs
+      - run: npm install --no-save --package-lock=false playwright@1.56.1
+      - run: npx playwright install --with-deps chromium webkit
+      - run: node experiments/2026-12-05-pin-registry/p0-native-idb.mjs
