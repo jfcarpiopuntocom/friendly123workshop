@@ -92,19 +92,23 @@ for (const [engineName, engine] of Object.entries({ chromium, webkit })) {
         await tick();
         await AMG.Cartera.aplicarAbono('c1', abono.id, [{ cargoKey: ck, monto: 5 }], null, 'p1-apply-2');
         await tick();
+        const allFactsA = await AMG.Hechos.todos();
         return {
           cargoId: cargo.id,
           abonoId: abono.id,
           ck,
           ap1Id: ap1.id,
+          allFactsA,
           undoAuthor: u1.datos.quien,
           undoEventCount: emitted.length,
           undoEventName: emitted[0] && emitted[0].ev
         };
       });
 
-      // Device B seals a genuine hash-signed duplicate undo fact with DIFFERENT fact ID and same opId p1-undo-1
-      const remoteUndo = await pageB.evaluate(async ({ abonoId, ck, ap1Id }) => {
+      // Device B syncs Device A's ledger (advancing its vector clock realistically) and seals a duplicate undo fact
+      // with a DIFFERENT fact ID and same opId p1-undo-1 arriving causally AFTER ap2!
+      const remoteUndo = await pageB.evaluate(async ({ allFactsA, abonoId, ck, ap1Id }) => {
+        for (const h of allFactsA) await AMG.Hechos.importarRemoto(h);
         return AMG.Hechos.registrar('cartera_aplicacion', {
           clienteId: 'c1',
           abonoId,
