@@ -625,8 +625,8 @@ function transformPlanPagosUIPaso3A(src) {
 
   out = replaceOnce(
     out,
-    '  global.abonarCliente = modalAbonar;',
-    '  global.abonarCliente = modalAbonar;\n  global.AMG = global.AMG || {};\n  global.AMG.PlanPagosUI = Object.assign(global.AMG.PlanPagosUI || {}, { normalizarTelefonoWA: normalizarTelefonoWA, enlaceWhatsAppRecibo: enlaceWhatsAppRecibo });',
+    'global.AMG.PlanPagosUI = { VERSION: "1.0.0", refrescarHoy: refrescarHoy, aplicarFiltro: aplicarFiltro, montar: montar };',
+    'global.AMG.PlanPagosUI = { VERSION: "1.0.0", refrescarHoy: refrescarHoy, aplicarFiltro: aplicarFiltro, montar: montar, normalizarTelefonoWA: normalizarTelefonoWA, enlaceWhatsAppRecibo: enlaceWhatsAppRecibo };',
     'docs/plan-pagos-ui.js export PlanPagosUI helpers'
   );
 
