@@ -124,6 +124,8 @@ async function openDevicePage(context, { deviceLabel, instanceId, deviceId }) {
   await page.evaluate(async ({ ROOM, LICENSE, HEAD, deviceId, instanceId, publicarOpLocalBody, abonarRouteBody }) => {
     const pilot = window.F123YPartyPilot(ROOM, LICENSE);
     const doc = new window.Y.Doc();
+    doc.getMap('productos').set('prod-1', { id: 'prod-1', nombre: 'Collar Plata', precio: 50, stockActual: 9 });
+    doc.getMap('ubicaciones').set('s-1', { id: 's-1', nombre: 'Percha Principal', activa: true });
     const opsDoc = new window.Y.Doc();
     const hechosMap = doc.getMap('hechos_financieros');
     const opsMap = opsDoc.getMap('eventos');
@@ -165,7 +167,10 @@ async function openDevicePage(context, { deviceLabel, instanceId, deviceId }) {
       coordinadorCorte20: null,
       __port2DurableFenceAvailable: true
     };
-    const coord = await pilot.crearCoordinadorCorte20(doc, HEAD, { createProvider });
+    const coord = await pilot.crearCoordinadorCorte20(doc, HEAD, {
+      createProvider,
+      fetch: (u, o) => window.fetch(u, o)
+    });
     API.coordinadorCorte20 = coord;
     API.despacharOpComercialCertificada = (cmd) => API.coordinadorCorte20.submitCommercial(cmd);
     API.puedeDespacharOpEnLegado = (opId) => API.coordinadorCorte20.canDispatchOnLegacy(opId);
@@ -307,13 +312,14 @@ for (const [engineName, engine] of Object.entries({ chromium, webkit })) {
         const canLegacyA = await H.coord.canDispatchOnLegacy('customer-payment:aba-yjs-0001');
         return {
           activated: act.ok,
+          actDetail: act,
           status: res.status,
           movimientoId: res.payload.movimientoId,
           canLegacyA,
           opsMapA: Array.from(H.API.opsMap.keys())
         };
       });
-      assert.equal(stepA.activated, true);
+      assert.equal(stepA.activated, true, JSON.stringify(stepA.actDetail));
       assert.equal(stepA.status, 200);
       assert.equal(stepA.canLegacyA, false, 'Device A durable 2.0 store latched opId');
       assert.deepEqual(stepA.opsMapA, [], 'Device A never published latched opId onto legacy opsMap');
