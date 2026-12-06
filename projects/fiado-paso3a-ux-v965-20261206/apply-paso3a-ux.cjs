@@ -407,9 +407,9 @@ function transformPlanPagosUIPaso3A(src) {
           '<button type="button" id="pp-ab-change" class="pp-anular" style="display:none;">' + (es ? "Cambiar monto antes de cobrar" : "Change amount before payment") + '</button></div>' +
         '<div class="pp-fg" id="pp-ab-metodo-wrap"><label>' + (es ? "Medio de pago" : "Payment method") + '</label>' +
           '<div id="pp-ab-metodos" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px;">' +
-            '<button type="button" class="pp-chip pp-chip-on" data-mp="efectivo" style="min-height:40px;padding:6px 12px;border:2px solid #19354B;border-radius:18px;background:#19354B;color:#fff;font-size:14px;">' + (es ? "Efectivo" : "Cash") + '</button>' +
-            '<button type="button" class="pp-chip" data-mp="transferencia" style="min-height:40px;padding:6px 12px;border:2px solid #19354B;border-radius:18px;background:#fff;color:#19354B;font-size:14px;">' + (es ? "Transferencia" : "Transfer") + '</button>' +
-            '<button type="button" class="pp-chip" data-mp="tarjeta" style="min-height:40px;padding:6px 12px;border:2px solid #19354B;border-radius:18px;background:#fff;color:#19354B;font-size:14px;">' + (es ? "Tarjeta" : "Card") + '</button>' +
+            '<button type="button" class="pp-mp-chip pp-mp-on" data-mp="efectivo" style="min-height:40px;padding:6px 12px;border:2px solid #19354B;border-radius:18px;background:#19354B;color:#fff;font-size:14px;font-weight:700;cursor:pointer;">' + (es ? "Efectivo" : "Cash") + '</button>' +
+            '<button type="button" class="pp-mp-chip" data-mp="transferencia" style="min-height:40px;padding:6px 12px;border:2px solid #19354B;border-radius:18px;background:#fff;color:#19354B;font-size:14px;font-weight:700;cursor:pointer;">' + (es ? "Transferencia" : "Transfer") + '</button>' +
+            '<button type="button" class="pp-mp-chip" data-mp="tarjeta" style="min-height:40px;padding:6px 12px;border:2px solid #19354B;border-radius:18px;background:#fff;color:#19354B;font-size:14px;font-weight:700;cursor:pointer;">' + (es ? "Tarjeta" : "Card") + '</button>' +
           '</div></div>' +
         '<div class="pp-fg"><label for="pp-ab-nota">' + (es ? "Nota (opcional)" : "Note (optional)") + '</label>' +
           '<input id="pp-ab-nota" type="text" autocomplete="off" maxlength="160" placeholder="' + (es ? "Ej. Transferencia Pichincha" : "e.g. Bank transfer") + '"></div>' +
@@ -436,7 +436,7 @@ function transformPlanPagosUIPaso3A(src) {
         metodoPagoElegido = b.getAttribute("data-mp") || "efectivo";
         Array.prototype.forEach.call(m.querySelectorAll("#pp-ab-metodos button"), function (x) {
           var on = x === b;
-          x.classList.toggle("pp-chip-on", on);
+          x.classList.toggle("pp-mp-on", on);
           x.style.background = on ? "#19354B" : "#fff";
           x.style.color = on ? "#fff" : "#19354B";
         });
