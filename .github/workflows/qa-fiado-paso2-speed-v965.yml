@@ -1,0 +1,141 @@
+name: P0 fiado PASO 2 speed index & UI optimizations v965 (Lab -> Workshop)
+on:
+  push:
+    branches: [qa/fiado-paso2-speed-v965-1206]
+    paths:
+      - 'projects/fiado-paso2-speed-v965-20261206/**'
+      - '.github/workflows/qa-fiado-paso2-speed-v965.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: jfcarpiopuntocom/friendly-123
+          ref: 29ada2ab755befea16191ae529b339860eb6803c
+          path: product
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: jfcarpiopuntocom/friendly123lab
+          ref: 25caed5d374d222778eee923e9f867f20b568730
+          path: lab
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: jfcarpiopuntocom/friendly123lab
+          ref: 2fb4eae993f8f5d8419760fd171229dd36515352
+          path: lab-speed
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: jfcarpiopuntocom/friendly123workshop
+          ref: d1d3e33a1a9e55d700f5c2f6df52e2bd61e24c12
+          path: order
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: jfcarpiopuntocom/friendly123workshop
+          ref: 2ec3cb99f08f0c2ca8576a03a8bd00aa975cce5c
+          path: custody
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: jfcarpiopuntocom/friendly-123
+          ref: 988e444bfad1b6875b79d930fee63653bea36c8b
+          path: plan-product
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: jfcarpiopuntocom/friendly123lab
+          ref: 9ed34c75d6f5ad7ee174f30b4ec15e369bc4069f
+          path: plan-lab
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: jfcarpiopuntocom/friendly123workshop
+          ref: 9bf0ea8b289518ab010d85ffcedd3fdaf54d26bf
+          path: plan-workshop
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: jfcarpiopuntocom/friendly123workshop
+          ref: f702476330aa8b9ee4678e355e8fe7613950adcf
+          path: combined
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: jfcarpiopuntocom/friendly123workshop
+          ref: 6087c0056a4c03db52df6eaf07ce42a3f648188c
+          path: unified
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: jfcarpiopuntocom/friendly123workshop
+          ref: 2300453d3e59ae91b6a1122d93f2d6dc4bce0074
+          path: provisional
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+        working-directory: product
+      - run: npm ci --prefix cloudflare-yparty-worker --ignore-scripts --no-audit --no-fund
+        working-directory: product
+      - name: Compose verified #156 + #157 + #159 + #161 (PASO 1) stack
+        run: |
+          PRODUCT_DIR="$PWD/product" LAB_DIR="$PWD/lab" ORDER_DIR="$PWD/order" CUSTODY_DIR="$PWD/custody" PLAN_PRODUCT_DIR="$PWD/plan-product" PLAN_LAB_DIR="$PWD/plan-lab" PLAN_WORKSHOP_DIR="$PWD/plan-workshop" COMBINED_DIR="$PWD/combined" node unified/projects/fiado-unified-v965-20261205/apply.cjs
+          PRODUCT_DIR="$PWD/product" node provisional/projects/fiado-plan-provisional-v965-20261205/apply-provisional-plan.cjs
+          PRODUCT_DIR="$PWD/product" node projects/fiado-cross-store-custody-v965-20261205/apply-cross-store-custody.cjs
+          PRODUCT_DIR="$PWD/product" node projects/fiado-paso1-stability-v965-20261206/apply-paso1-stability.cjs
+      - name: Apply Lab-verified PASO 2 speed transforms
+        run: PRODUCT_DIR="$PWD/product" LAB_SPEED_DIR="$PWD/lab-speed" node projects/fiado-paso2-speed-v965-20261206/apply-paso2-speed.cjs
+      - name: Rebuild all served bundles and verify exact 19-file allowlist & 141-file manifest
+        working-directory: product
+        run: |
+          node --check docs/cartera.js
+          node --check docs/plan-pagos.js
+          node --check docs/plan-pagos-ui.js
+          node --check docs/sync-yjs.js
+          node --check docs/mock-backend.js
+          node scripts/build-app-entry.cjs
+          NODE_PATH="$PWD/cloudflare-yparty-worker/node_modules" node scripts/build-yparty-piloto.cjs
+          node scripts/gen-manifest.js
+          node scripts/build-app-entry.cjs --check
+          node scripts/build-min-scripts.cjs --check
+          git diff --check
+          node -e 'const cp=require("node:child_process"),assert=require("node:assert/strict"),fs=require("node:fs"),crypto=require("node:crypto");assert.deepEqual(cp.execSync("git diff --name-only",{encoding:"utf8"}).trim().split(String.fromCharCode(10)).sort(),["src/pago-intento-idb.mjs","docs/pago-intento-idb.mjs","docs/plan-pagos-ui.js","docs/plan-pagos-ui.min.js","src/port2-typed-ops-client.mjs","src/port2-typed-ops-reconciler.mjs","test/p0-c15-typed-ops-client.test.cjs","docs/vendor/yparty-piloto.min.js","docs/version-manifest.json","docs/plan-pagos.js","docs/plan-pagos.min.js","docs/cartera.js","docs/cartera.min.js","src/app/app-inline-01.js","docs/app-inline-01.min.js","docs/sync-yjs.js","docs/sync-yjs.min.js","docs/mock-backend.js","docs/mock-backend.min.js"].sort());const m=JSON.parse(fs.readFileSync("docs/version-manifest.json"));for(const name of ["vendor/yparty-piloto.min.js","plan-pagos-ui.min.js","pago-intento-idb.mjs","plan-pagos.min.js","cartera.min.js","app-inline-01.min.js","sync-yjs.min.js","mock-backend.min.js"]){assert.equal(m.files["./"+name],"sha256-"+crypto.createHash("sha256").update(fs.readFileSync("docs/"+name)).digest("hex"));}'
+      - run: npx playwright install --with-deps chromium webkit
+        working-directory: product
+      - name: Real Chromium and WebKit PASO 2 speed benchmark & _pagoIDB memoization gate
+        run: PRODUCT_DIR="$PWD/product" node --test projects/fiado-paso2-speed-v965-20261206/native-paso2-speed.test.cjs
+      - name: Re-verify PASO 1 real Chromium and WebKit compiled-bundle gate
+        run: PRODUCT_DIR="$PWD/product" node --test projects/fiado-paso1-stability-v965-20261206/native-paso1-stability.test.cjs
+      - name: Re-verify #159 real Chromium and WebKit A -> B -> A Y.Doc & 6-module parity gate
+        run: PRODUCT_DIR="$PWD/product" node --test projects/fiado-cross-store-custody-v965-20261205/native-cross-store-yjs.test.cjs
+      - name: Re-verify #157 real Chromium and WebKit provisional & graceful degradation gate
+        run: PRODUCT_DIR="$PWD/product" node --test provisional/projects/fiado-plan-provisional-v965-20261205/native-browser.test.cjs
+      - name: Integrated commercial and browser regressions (#156 parity)
+        working-directory: product
+        run: node --require ./test/helpers/sin-red-produccion.cjs --test --test-concurrency=2 --test-timeout=120000 test/p0-belen-idb-live-payment.test.cjs test/p0-belen-payment-intent-idb.test.cjs test/customer-payment-browser.test.js test/fiados-pagado-por-consumo-v557.test.js test/customer-debt-double-entry.test.js test/belen-unified-v947.test.js test/p0-belen-dashboard-hechos-readonly.test.cjs test/p0-belen-dashboard-hechos-browser.test.cjs test/p0-belen-v964-incompatible-allocation.test.cjs
+      - name: Transport, Yjs journal and shipped bundle regressions (#156 parity + v766)
+        working-directory: product
+        run: node --test test/p0-c15-typed-ops-client.test.cjs test/p0-c16a-typed-ops-reconciler.test.cjs test/p0-c21a-cross-device-failback.test.cjs test/p0-c25-browser-coordinator-factory.test.cjs test/p0-c27-sync-yjs-runtime-cutover.test.cjs test/p0-c29-preinit-durable-opid-fence.test.cjs test/p0-c31-runtime-commercial-photo-role-cutover.test.cjs test/p0-c44-ajuste-abono-envelope-and-opid.test.cjs test/p0-yparty-client-built-bundle.test.cjs test/p0-v766-diario-yjs-poda.test.cjs
+      - name: Plan projection, commercial and filter regressions (#157 parity)
+        working-directory: product
+        run: node --require ./test/helpers/sin-red-produccion.cjs --test --test-concurrency=2 --test-timeout=120000 test/cartera-plan-dashboard-fijacion-2026-10-08.test.js test/p0-commerce-integrity.test.cjs test/interaction-cost-plans-session.test.cjs test/ux-port31-customer-plan-filter.test.cjs
+      - name: Preserve consolidated PASO 1 + PASO 2 review-only patch
+        working-directory: product
+        run: git diff --binary > ../fiado-paso2-speed-v965.patch
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fiado-paso2-speed-v965-review-only
+          path: fiado-paso2-speed-v965.patch
+          if-no-files-found: error
