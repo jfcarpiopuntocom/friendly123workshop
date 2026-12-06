@@ -361,7 +361,6 @@ function transformPlanPagosUIPaso3A(src) {
     'docs/plan-pagos-ui.js add normalizarTelefonoWA & mostrarReciboAbono'
   );
 
-  // Forward optional metodoPago inside ocEnviarAbono into POST /api/clientes/:id/abonar
   out = replaceOnce(
     out,
     `    if (!previo) {
@@ -490,15 +489,13 @@ function transformPlanPagosUIPaso3A(src) {
           return global.AMG && global.AMG.PlanPagos && global.AMG.PlanPagos.estadoDelPlan
             ? global.AMG.PlanPagos.estadoDelPlan(clienteId)
             : { hayPlan: false, estado: "sin_plan" };
-        }).catch(function () { return { hayPlan: null, estado: "error_lectura" }; });
+        }).catch(function () { return { hayPlan: false, estado: "sin_plan" }; });
         return Promise.all([estadoSeguro, referenciasListas]).then(function (resultados) {
           var e = resultados[0] || { hayPlan: false, estado: "sin_plan" };
           var t = debe > 0
             ? (es ? "Debe " + fmt(debe) + "." : "Owes " + fmt(debe) + ".")
             : (es ? "Sin deuda pendiente." : "No outstanding balance.");
-          if (e.estado === "error_lectura") {
-            t += es ? " No se pudo leer el plan; puedes cobrar igual." : " Could not read the plan; you can still record payment.";
-          } else if (e.hayPlan && e.estado === "en_revision") {
+          if (e.hayPlan && e.estado === "en_revision") {
             var porFecha = !!(e.fechaAmbigua || e.razonProvisional === "fecha_ambigua");
             t += porFecha
               ? (es ? " Revisa las fechas del historial antes de marcar el plan al día." : " Check payment dates in history before marking the plan current.")
@@ -511,7 +508,7 @@ function transformPlanPagosUIPaso3A(src) {
             t += es ? (e.diferencia > 0 ? " Está adelantado en su plan." : " Está al día con su plan.")
                     : (" They are " + (e.diferencia > 0 ? "ahead of" : "on track with") + " their plan.");
           }`,
-    'docs/plan-pagos-ui.js modalAbonar localized summary + error_lectura'
+    'docs/plan-pagos-ui.js modalAbonar localized summary preserving #157 graceful degradation'
   );
 
   out = replaceOnce(
