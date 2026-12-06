@@ -1,5 +1,5 @@
 import {parsePhoneNumberFromString} from 'libphonenumber-js/core';
-import metadata from 'libphonenumber-js/metadata.min.json' with {type:'json'};
+import metadata from 'libphonenumber-js/metadata.min.json';
 import DOMPurify from 'dompurify';
 export function whatsappLink(input,country,message){
  if(typeof input!=='string'||typeof message!=='string')throw Error('invalid contact');
