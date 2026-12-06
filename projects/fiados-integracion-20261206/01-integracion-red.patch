@@ -1,0 +1,1015 @@
+diff --git a/docs/cartera.js b/docs/cartera.js
+index 1edf3ac0..e2c46f5e 100644
+--- a/docs/cartera.js
++++ b/docs/cartera.js
+@@ -34,11 +34,33 @@
+      --------------------------------------------------------------------------- */
+   function _d(h) { return (h && h.datos && h.datos.payload) ? h.datos.payload : ((h && h.datos) || {}); }
+   function _anidado(h) { return !!(h && h.datos && h.datos.payload); }
++  function _rangoFechaHecho(h) {
++    var raw = h && (h.ts != null && h.ts !== "" ? h.ts : h.fecha);
++    if (raw == null || raw === "") return [0, 0];
++    if (typeof raw === "number") return Number.isFinite(raw) && raw > 0 ? [raw, raw] : [0, 0];
++    if (typeof raw === "string") {
++      var trimmed = raw.trim();
++      if (!trimmed) return [0, 0];
++      if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
++        var p = trimmed.split("-").map(Number);
++        var ini = new Date(p[0], p[1] - 1, p[2], 0, 0, 0, 0).getTime();
++        var fin = new Date(p[0], p[1] - 1, p[2], 23, 59, 59, 999).getTime();
++        return Number.isFinite(ini) && Number.isFinite(fin) ? [ini, fin] : [0, 0];
++      }
++      var num = Number(trimmed);
++      if (Number.isFinite(num) && num > 0) return [num, num];
++      var parsed = Date.parse(trimmed);
++      return Number.isFinite(parsed) && parsed > 0 ? [parsed, parsed] : [0, 0];
++    }
++    var n = Number(raw);
++    return Number.isFinite(n) && n > 0 ? [n, n] : [0, 0];
++  }
++  function _fechaHecho(h) { return _rangoFechaHecho(h)[0]; }
+   function _sinDuplicados(hs, campoDueno) {
+     var grupos = {};
+     hs.forEach(function (h) {
+       var d = _d(h);
+-      var k = [h.tipo, d[campoDueno], d.monto, d.motivo || "", Math.floor((Number(h.ts) || 0) / 2000)].join("|");
++      var k = [h.tipo, d[campoDueno], d.monto, d.motivo || "", Math.floor(_fechaHecho(h) / 2000)].join("|");
+       if (h.tipo === "cartera_abono" && d.opId) k = JSON.stringify(["identified-payment", String(d.opId), String(h.id)]);
+       (grupos[k] = grupos[k] || []).push(h);
+     });
+@@ -301,7 +323,7 @@
+       if (d.accion !== "aplicar") { conflictos++; return; }
+       var opId = String(d.opId || "");
+       if (opId && opIds[opId]) {
+-        if (opIds[opId] !== JSON.stringify([ab, _partesAplicacion(d)])) conflictos++;
++        if (opIds[opId] !== JSON.stringify([ab, signature(_partesAplicacion(d))])) conflictos++;
+         else aceptadas.push(String(h.id)); // mismo comando remoto: un efecto, ambos ACK válidos
+         return;
+       }
+@@ -327,7 +349,7 @@
+         porCargo[ck] = (porCargo[ck] || 0) + cent;
+         porAbono[ab] = (porAbono[ab] || 0) + cent;
+       });
+-      if (opId) opIds[opId] = JSON.stringify([ab, partes]);
++      if (opId) opIds[opId] = JSON.stringify([ab, signature(partes)]);
+       aceptadas.push(String(h.id));
+     });
+     return { vigente: vigente, conflictos: conflictos, aceptadas: aceptadas };
+@@ -392,12 +414,24 @@
+     }
+     return normal;
+   }
++function signature(parts){
++ if(!Array.isArray(parts)||!parts.length)return JSON.stringify(["raw",parts]);
++ const seen=new Set(),rows=[];
++ for(const p of parts){
++  if(!p||Object.keys(p).length!==2||!Object.prototype.hasOwnProperty.call(p,"cargoKey")||!Object.prototype.hasOwnProperty.call(p,"monto")||typeof p.cargoKey!=="string"||!p.cargoKey||typeof p.monto!=="number"||seen.has(p.cargoKey))return JSON.stringify(["raw",parts]);
++  const cents=Math.round(p.monto*100);
++  if(!Number.isSafeInteger(cents)||cents<=0||p.monto!==cents/100)return JSON.stringify(["raw",parts]);
++  seen.add(p.cargoKey);rows.push([p.cargoKey,cents]);
++ }
++ rows.sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0);
++ return JSON.stringify(["canonical",rows]);
++}
+   function _mismaAplicacion(h, clienteId, abonoId, partes) {
+     var d = _d(h);
+     var prev = _partesAplicacion(d);
+     return h.tipo === APLICACION && d.accion === "aplicar" &&
+       String(d.clienteId) === String(clienteId) && String(d.abonoId) === String(abonoId) &&
+-      JSON.stringify(prev) === JSON.stringify(partes);
++      signature(prev) === signature(partes);
+   }
+   function aplicarAbono(clienteId, abonoId, partes, ventas, opId) {
+     if (!global.AMG || !global.AMG.Hechos || !global.AMG.Hechos.todos ||
+@@ -457,7 +491,7 @@
+   /* Funcion PURA (sin storage): todos = hechos; ventas = ventas actuales o null (=> montos guardados). */
+   function calcularSaldo(todos, clienteId, ventas) {
+     // EXPERIMENT: exact payment identities only. Never modify original facts.
+-    var aliases = new Map(), groups = new Map(), ambiguous = 0;
++    var aliases = new Map(), aliasFechaRango = new Map(), groups = new Map(), ambiguous = 0;
+     var sorted = todos.slice().sort(function(a,b){return String(a.id).localeCompare(String(b.id));});
+     sorted.forEach(function(h){
+       var d=_d(h);
+@@ -469,7 +503,14 @@
+       if(!g.some(function(h){return String(_d(h).clienteId)===String(clienteId);}))return;
+       function fingerprint(h){var d=_d(h);return JSON.stringify([h.tipo,String(d.clienteId),Number(d.monto),d.motivo||'',String(d.ventaId||'')]);}
+       if(g.some(function(h){return fingerprint(h)!==fingerprint(g[0]);})){ambiguous++;return;}
+-      if(g[0].tipo===TIPOS.abono)g.slice(1).forEach(function(h){aliases.set(String(h.id),String(g[0].id));});
++      if(g[0].tipo===TIPOS.abono){
++        g.slice(1).forEach(function(h){aliases.set(String(h.id),String(g[0].id));});
++        if(g.length>1){
++          var minT=Infinity,maxT=-Infinity;
++          g.forEach(function(h){var rg=_rangoFechaHecho(h);if(rg[0]<minT)minT=rg[0];if(rg[1]>maxT)maxT=rg[1];});
++          if(minT!==maxT)aliasFechaRango.set(String(g[0].id),[minT,maxT]);
++        }
++      }
+     });
+     todos=todos.filter(function(h){return !aliases.has(String(h.id));}).map(function(h){
+       if(h.tipo!==APLICACION)return h;
+@@ -600,8 +641,12 @@
+         }
+       }
+       centavos += (esCargo ? -1 : 1) * aporta;
++      var rgFecha = _rangoFechaHecho(h);
++      var fechaMov = (h.ts != null && h.ts !== "") ? h.ts : (rgFecha[0] > 0 ? rgFecha[0] : h.ts);
+       var mov = { id: h.id, tipo: esCargo ? "cargo" : "abono", monto: aporta / 100,
+-        motivo: d.motivo || "", quien: d.quien || "", fecha: h.ts };
++        motivo: d.motivo || "", quien: d.quien || "", fecha: fechaMov };
++      var rango = aliasFechaRango.get(String(h.id)) || (rgFecha[0] !== rgFecha[1] ? rgFecha : null);
++      if (!esCargo && rango) mov.fechaRango = rango;
+       if (esCargo) { mov.montoOriginal = guardado / 100; mov.ventaId = ventaId; mov.vinculoManual = manual; }
+       return mov;
+     });
+@@ -649,7 +694,7 @@
+         });
+       });
+     }
+-    movimientos.sort(function (a, b) { return a.fecha - b.fecha; });
++    movimientos.sort(function (a, b) { return (Number(a.fecha) || 0) - (Number(b.fecha) || 0); });
+     // Map historical keys to the sole known effective obligation, including synthetic receipts.
+     // One pass over projected debts and one pass over sales; never merge ambiguous claims.
+     var effectiveClaims=new Map();
+diff --git a/docs/dashboard.html b/docs/dashboard.html
+index 1a6b66e7..133faf94 100644
+--- a/docs/dashboard.html
++++ b/docs/dashboard.html
+@@ -2,8 +2,8 @@
+ <html lang="en">
+ <head>
+ <meta charset="utf-8">
+-<meta name="dashboard-shell" content="f123-shell-v964">
+-<meta name="dashboard-release" content="v0.9.64">
++<meta name="dashboard-shell" content="f123-shell-v965">
++<meta name="dashboard-release" content="v0.9.65">
+ <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+ <title data-i18n="meta.title.dashboard">Dashboard · friendly-123</title>
+ 
+@@ -116,7 +116,7 @@
+   <div class="wrap">
+     <img id="logo-top" alt="friendly-123">
+     <span class="neg" id="neg-nombre">Tu negocio</span>
+-    <span id="dashboard-version" style="font-size:14px;font-weight:700;color:#0F1923;">Dashboard v0.9.64</span>
++    <span id="dashboard-version" style="font-size:14px;font-weight:700;color:#0F1923;">Dashboard v0.9.65</span>
+     <div class="tools" aria-label="Report tools">
+       <a id="dashboard-pos-link" href="./index.html" hidden>← POS</a>
+       <button type="button" id="refrescar-tablero" title="Ask the connected app for a fresh report / Actualizar">↻ Refresh</button>
+diff --git a/docs/mock-backend.js b/docs/mock-backend.js
+index a4b026a3..48f7fb40 100644
+--- a/docs/mock-backend.js
++++ b/docs/mock-backend.js
+@@ -4385,6 +4385,19 @@
+     });
+     if (enRevision) vista.consumosEnRevision = enRevision;
+     if ((rol === "dueno" || rol === "admin") && Array.isArray(vista.historial)) {
++      const titulares = new Map();
++      for (const sale of ventasVista) {
++        if (!sale || !sale.id || !sale.clienteId) continue;
++        const key = String(sale.id);
++        const owners = titulares.get(key) || new Set();
++        owners.add(String(sale.clienteId));
++        titulares.set(key, owners);
++      }
++      const historialCruzado = vista.historial.some(m => {
++        const owners = m.tipo === "cargo" && m.ventaId && titulares.get(String(m.ventaId));
++        return owners && (owners.size !== 1 || !owners.has(String(clienteId)));
++      });
++      if (historialCruzado) vista.historialEnConflicto = true;
+       const pendientes = vista.historial.filter(m => m.tipo === "cargo" && !m.ventaId);
+       if (pendientes.length) {
+         if (typeof window.AMG.Cartera.contarVinculos === "function") {
+@@ -9790,13 +9803,22 @@
+           }
+           relacion = Object.assign(relacion || {}, { ventaId: origen.id });
+         }
++        const _yaExistiaOpEnHechos = !!(relacion && relacion.opId && window.AMG.Hechos && typeof window.AMG.Hechos.todos === "function" &&
++          (await window.AMG.Hechos.todos().catch(() => [])).some((h) => {
++            const d = (h && h.datos && h.datos.payload) ? h.datos.payload : ((h && h.datos) || {});
++            return String(d.opId || "") === String(relacion.opId);
++          }));
+         let recibo;
+         try {
+           recibo = await window.AMG.Cartera.registrarMovimiento(c.id, tipo, monto, body.motivo || "", relacion);
+         } catch (e) {
+           return J({ error: (e && e.message) || "No se pudo registrar el movimiento." }, e && e.status === 409 ? 409 : 400);
+         }
+-        if (!movimientos.some(m=>m.detalle && m.detalle.movimientoId===recibo.id)) {
++        const _autorLocalHecho = (window.AMG.Hechos && typeof window.AMG.Hechos.instanceId === "function")
++          ? String(window.AMG.Hechos.instanceId() || "") : "";
++        const _reciboEsNuevoLocal = !_yaExistiaOpEnHechos &&
++          (!_autorLocalHecho || !recibo || !recibo.instanceId || String(recibo.instanceId) === _autorLocalHecho);
++        if (_reciboEsNuevoLocal && !movimientos.some(m=>m.detalle && m.detalle.movimientoId===recibo.id)) {
+           mov(tipo === "cargo" ? "cartera-fiado" : "cartera-abono", { cliente: c.nombre, monto, movimientoId:recibo.id });
+           if (tipo === "abono" && typeof window.OCSyncEmit === "function") {
+             const _rawCustPayOpId = (typeof body.opId === "string" && /^customer-payment:[A-Za-z0-9_-]{8,79}$/.test(body.opId.trim()))
+diff --git a/docs/pago-intento-idb.mjs b/docs/pago-intento-idb.mjs
+index 4aacef19..1249cffb 100644
+--- a/docs/pago-intento-idb.mjs
++++ b/docs/pago-intento-idb.mjs
+@@ -1,3 +1,11 @@
++function equalJSON(a,b){
++ if(a===b)return true;
++ if(a===null||b===null||typeof a!=='object'||typeof b!=='object')return false;
++ if(Array.isArray(a)!==Array.isArray(b))return false;
++ if(Array.isArray(a))return a.length===b.length&&a.every((v,i)=>equalJSON(v,b[i]));
++ const ak=Object.keys(a),bk=Object.keys(b);
++ return ak.length===bk.length&&ak.every(k=>Object.hasOwn(b,k)&&equalJSON(a[k],b[k]));
++}
+ // P0 idiomARTE · Belén Safari credit payment intent journal (QA-only source).
+ // Atomic IndexedDB receipt references, NOT a payment executor or ACK authority.
+ // Caller supplies SHA-256 namespace for the active business; never a raw PIN.
+@@ -116,7 +124,7 @@ export function createPaymentIntentStore({indexedDB,namespace}={}){
+           const existing=req.result;
+           if(existing){
+             if(existing.value.opId!==value.opId||
+-                JSON.stringify(existing.value)!==JSON.stringify(value)){
++                !equalJSON(existing.value,value)){
+               fail(new Error('Payment intent conflict: original opId must be resumed'));return;
+             }
+             result({created:false,value:existing.value});return;
+@@ -152,9 +160,8 @@ export function createPaymentIntentStore({indexedDB,namespace}={}){
+           // A receipt is monotonic: a stale tab must not erase or change a
+           // business-confirmed abonoId, nor silently mutate its allocation.
+           const previous=req.result.value;
+-          const invariant=(x)=>JSON.stringify(Object.fromEntries(
+-            Object.entries(x).filter(([k])=>k!=='abonoId')));
+-          if(invariant(previous)!==invariant(value) ||
++          const invariant=(x)=>Object.fromEntries(Object.entries(x).filter(([k])=>k!=='abonoId'));
++          if(!equalJSON(invariant(previous),invariant(value)) ||
+              (previous.abonoId && previous.abonoId!==value.abonoId)){
+             fail(new Error('Payment intent conflict: receipt or allocation changed'));return;
+           }
+@@ -183,8 +190,8 @@ export function createPaymentIntentStore({indexedDB,namespace}={}){
+           ar.onerror=()=>fail(ar.error);
+           ar.onsuccess=()=>{
+             if(!pr.result || !ar.result ||
+-               JSON.stringify(pr.result.value)!==JSON.stringify(p) ||
+-               JSON.stringify(ar.result.value)!==JSON.stringify(a)){
++               !equalJSON(pr.result.value,p) ||
++               !equalJSON(ar.result.value,a)){
+               fail(new Error('Original payment or allocation changed'));return;
+             }
+             const gen=store.get(generationKey(ak));
+diff --git a/docs/plan-pagos-ui.js b/docs/plan-pagos-ui.js
+index cf24c05f..ef3a4d96 100644
+--- a/docs/plan-pagos-ui.js
++++ b/docs/plan-pagos-ui.js
+@@ -35,7 +35,8 @@
+     adelantado: { bg: "#00C87A", txt: "ahead" },
+     atrasado:   { bg: "#E86040", txt: "behind" },
+     /* The plan is done: nothing is owed. No more payments get announced. */
+-    cumplido:   { bg: "#00C87A", txt: "paid off" }
++    cumplido:    { bg: "#00C87A", txt: "paid off" },
++    en_revision: { bg: "#19354B", txt: "Verify balance", txtEs: "Verificar saldo", txtFecha: "Verify plan dates", txtFechaEs: "Verificar fechas" }
+   };
+ 
+   var css = document.createElement("style");
+@@ -115,15 +116,18 @@
+     (estadoPrometido ? Promise.resolve(estadoPrometido) : global.AMG.PlanPagos.estadoDelPlan(clienteId)).then(function (e) {
+       if ((vigente && !vigente()) || document.getElementById("cartera-" + clienteId) !== el || !e || !e.hayPlan) return;
+       if (document.getElementById("pp-chip-" + clienteId)) return;
+-      var c = COLORES[e.estado] || COLORES.al_dia;
+-      var extra = e.diferencia < 0 ? " " + fmt(-e.diferencia) : (e.diferencia > 0 ? " " + fmt(e.diferencia) : "");
++      var c = COLORES[e.estado] || COLORES.en_revision;
++      var esChip = global.OCI18n && global.OCI18n.locale && String(global.OCI18n.locale()).startsWith("es");
++      var esAmbigua = e.estado === "en_revision" && (e.fechaAmbigua || e.razonProvisional === "fecha_ambigua");
++      var etiqueta = esAmbigua ? (esChip ? c.txtFechaEs : c.txtFecha) : ((esChip && c.txtEs) ? c.txtEs : c.txt);
++      var extra = e.estado === "en_revision" ? "" : (e.diferencia < 0 ? " " + fmt(-e.diferencia) : (e.diferencia > 0 ? " " + fmt(e.diferencia) : ""));
+       var s = document.createElement("span");
+       if (avisar || e.estado !== "atrasado") {
+         s.id = "pp-chip-" + clienteId;
+         s.className = "pp-chip";
+         s.style.background = c.bg;
+         s.style.marginLeft = "8px";
+-        s.textContent = c.txt + extra;
++        s.textContent = etiqueta + extra;
+         el.appendChild(s);
+       }
+       if (e.proximoVencimiento) {
+@@ -394,10 +398,13 @@
+     if (!ahora || ahora.identidad !== ctx.tienda || ahora.rol !== ctx.rol || generacionSesionPlanes !== ctx.generacion)
+       throw new Error("La sesión de esta tienda cambió; no reintentes el cobro con otra identidad.");
+   }
++function canonicalPaymentJSON(dato){
++ return JSON.stringify(dato,(_,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])):v);
++}
+   function _pagoSinRecibo(dato) {
+     var copia = Object.assign({}, dato);
+     delete copia.abonoId;
+-    return JSON.stringify(copia);
++    return canonicalPaymentJSON(copia);
+   }
+   function _pagoCompatibles(a, b) {
+     return a && b && a.opId === b.opId && _pagoSinRecibo(a) === _pagoSinRecibo(b) &&
+@@ -453,7 +460,7 @@
+         expectedGeneration: observacion && observacion.generation});
+       else if (existente.opId !== dato.opId || !_pagoCompatibles(existente, dato))
+         throw new Error("Payment intent conflict: original opId o recibo no coincide.");
+-      else if (JSON.stringify(existente) !== JSON.stringify(dato)) {
++      else if (canonicalPaymentJSON(existente) !== canonicalPaymentJSON(dato)) {
+         if (existente.abonoId && !dato.abonoId) {
+           // Another tab already confirmed a receipt; never reverse that proof.
+           throw new Error("Payment intent conflict: recibo confirmado en otra pestaña.");
+@@ -462,7 +469,7 @@
+           expectedOpId: dato.opId, value: dato});
+       }
+       var comprobado = await ctx.store.get({clientId: clienteId, kind: tipo});
+-      if (!comprobado || JSON.stringify(comprobado) !== JSON.stringify(dato))
++      if (!comprobado || canonicalPaymentJSON(comprobado) !== canonicalPaymentJSON(dato))
+         throw new Error("Payment intent conflict: no durable readback.");
+       _pagoMismaSesion(ctx);
+       return ctx;
+@@ -578,7 +585,7 @@
+     _pagoMismaSesion(contextoPago);
+     if (!dato.abonoId) {
+       if (!dato.paymentOpId) throw new Error("Missing original payment reference. Review history; do not pay again.");
+-      var r = await global.ocEnviarAbono(clienteId, dato.monto, dato.motivo || "Abono",
++      var r = await global.ocEnviarAbono(clienteId, dato.monto, dato.motivo == null ? "Abono" : dato.motivo,
+         { opId: dato.paymentOpId, conservarIntencion: true, contextoPago: contextoPago });
+       if (!r || !r.movimientoId) throw new Error("Payment receipt not confirmed. Retry with the same reference.");
+       dato.abonoId = String(r.movimientoId);
+@@ -720,7 +727,7 @@
+           var refs = await Promise.all([leerReferenciaDurable(clienteId, "payment"),
+             leerReferenciaDurable(clienteId, "allocation", nuevaObservacion)]);
+           _pagoMismaSesion(contexto);
+-          if (refs[1] || JSON.stringify(refs[0]) !== JSON.stringify(anterior))
++          if (refs[1] || canonicalPaymentJSON(refs[0]) !== canonicalPaymentJSON(anterior))
+             throw new Error("References changed; reopen and review the original payment.");
+           observacionAsignacion = nuevaObservacion;
+           pendienteAsignacion = null;
+@@ -847,10 +854,20 @@
+           return;
+         }
+         var debe = info && info.saldo < 0 ? -info.saldo : 0;
+-        return Promise.all([global.AMG.PlanPagos.estadoDelPlan(clienteId), referenciasListas]).then(function (resultados) {
+-          var e = resultados[0];
++        var estadoSeguro = Promise.resolve().then(function () {
++          return global.AMG && global.AMG.PlanPagos && global.AMG.PlanPagos.estadoDelPlan
++            ? global.AMG.PlanPagos.estadoDelPlan(clienteId)
++            : { hayPlan: false, estado: "sin_plan" };
++        }).catch(function () { return { hayPlan: false, estado: "sin_plan" }; });
++        return Promise.all([estadoSeguro, referenciasListas]).then(function (resultados) {
++          var e = resultados[0] || { hayPlan: false, estado: "sin_plan" };
+           var t = debe > 0 ? "Owes " + fmt(debe) + "." : "No outstanding balance.";
+-          if (e.hayPlan && e.diferencia < 0) {
++          if (e.hayPlan && e.estado === "en_revision") {
++            var porFecha = !!(e.fechaAmbigua || e.razonProvisional === "fecha_ambigua");
++            t += porFecha
++              ? (es ? " Revisa las fechas del historial antes de marcar el plan al día." : " Check payment dates in history before marking the plan current.")
++              : (es ? " Verifica el saldo en el historial antes de marcar el plan al día." : " Verify balance in history before marking the plan current.");
++          } else if (e.hayPlan && e.diferencia < 0) {
+             var falta = -e.diferencia;
+             t += " " + fmt(falta) + " would bring them current.";
+             if (!anterior && !pendienteAsignacion && !elegidos.length && !q("pp-ab-monto").value) q("pp-ab-monto").value = falta.toFixed(2);
+diff --git a/docs/plan-pagos.js b/docs/plan-pagos.js
+index b74fa0a6..b79ff752 100644
+--- a/docs/plan-pagos.js
++++ b/docs/plan-pagos.js
+@@ -64,7 +64,7 @@
+     var grupos = {};
+     hs.forEach(function (h) {
+       var d = _d(h);
+-      var k = [h.tipo, d[campoDueno], d.monto, d.motivo || "", Math.floor((Number(h.ts) || 0) / 2000)].join("|");
++      var k = [h.tipo, d[campoDueno], d.monto, d.motivo || "", Math.floor(fechaDe(h) / 2000)].join("|");
+       (grupos[k] = grupos[k] || []).push(h);
+     });
+     var out = [];
+@@ -153,8 +153,29 @@
+   /* hechos.js sella con ts, no con fecha. Leer h.fecha daba 0 para TODOS los
+      hechos, y el orden y el corte "abonos desde que existe el plan" quedaban
+      al azar. Se deja h.fecha como respaldo por si algun hecho viejo lo trae. */
++  function rangoFechaDe(h) {
++    var raw = h && (h.ts != null && h.ts !== "" ? h.ts : h.fecha);
++    if (raw == null || raw === "") return [0, 0];
++    if (typeof raw === "number") return Number.isFinite(raw) && raw > 0 ? [raw, raw] : [0, 0];
++    if (typeof raw === "string") {
++      var trimmed = raw.trim();
++      if (!trimmed) return [0, 0];
++      if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
++        var p = trimmed.split("-").map(Number);
++        var ini = new Date(p[0], p[1] - 1, p[2], 0, 0, 0, 0).getTime();
++        var fin = new Date(p[0], p[1] - 1, p[2], 23, 59, 59, 999).getTime();
++        return Number.isFinite(ini) && Number.isFinite(fin) ? [ini, fin] : [0, 0];
++      }
++      var num = Number(trimmed);
++      if (Number.isFinite(num) && num > 0) return [num, num];
++      var parsed = Date.parse(trimmed);
++      return Number.isFinite(parsed) && parsed > 0 ? [parsed, parsed] : [0, 0];
++    }
++    var n = Number(raw);
++    return Number.isFinite(n) && n > 0 ? [n, n] : [0, 0];
++  }
+   function fechaDe(h) {
+-    return Number(h && (h.ts || h.fecha)) || 0;
++    return rangoFechaDe(h)[0];
+   }
+ 
+   /* Devuelve el plan vigente, o null. Un plan_pago_anulado posterior lo mata.
+@@ -284,7 +305,7 @@
+     try {
+       if (global.AMG && global.AMG.Cartera && global.AMG.Cartera.saldoDeCliente) {
+         var C = global.AMG.Cartera;
+-        return (contexto && C.saldoDesdeHechos ? C.saldoDesdeHechos(contexto.todos, duenoId, undefined, contexto.verificar) : C.saldoDeCliente(duenoId)).then(function (s) { return s.saldo; });
++        return Promise.resolve(contexto && C.saldoDesdeHechos ? C.saldoDesdeHechos(contexto.todos, duenoId, undefined, contexto.verificar) : C.saldoDeCliente(duenoId)).catch(function () { return { saldo: null, saldoProvisional: false, integridad: { ok: false, razon: "balance unavailable" } }; });
+       }
+       /* SOLO Cartera. Ver el comentario gemelo en consultorio-123: cada app
+          consulta su propio modulo de saldo, nunca el primero que exista. */
+@@ -294,11 +315,44 @@
+ 
+   function estadoDelPlan(clienteId, ahora, contexto) {
+     var hoy = aDia(ahora || Date.now());
++    var H = global.AMG && global.AMG.Hechos, C = global.AMG && global.AMG.Cartera;
++    if (!contexto && H && H.todos && C && C.saldoDesdeHechos) {
++      return H.todos().then(function(todos) {
++        return estadoDelPlan(clienteId, hoy, {todos:todos});
++      }).catch(function(e) { console.error('plan-pagos: no se pudieron leer los hechos',e); return {hayPlan:false,estado:'sin_plan'}; });
++    }
+     return planActivo(clienteId, contexto).then(function (plan) {
+       if (!plan) return { hayPlan: false, estado: "sin_plan" };
+-      return saldoActual(clienteId, contexto).then(function (saldo) {
+-        /* saldo >= 0 significa que no debe nada: el plan esta cumplido.
+-           null = no se pudo consultar, y entonces se sigue de largo. */
++      return saldoActual(clienteId, contexto).then(function (cartera) {
++        var saldo = cartera ? cartera.saldo : null;
++        var saldoProvisional = !!(cartera && cartera.saldoProvisional);
++        var integridadPendiente = !!(cartera && cartera.integridad && cartera.integridad.ok === false);
++        var vencidas = cuotasVencidasA(plan, hoy);
++        var esperado = vencidas === plan.numCuotas ? plan.montoTotal :
++          Math.min(plan.montoTotal, +(vencidas * plan.montoCuota).toFixed(2));
++        if (saldoProvisional || integridadPendiente) {
++          return {
++            hayPlan: true,
++            montoCuota: plan.montoCuota,
++            numCuotas: plan.numCuotas,
++            montoTotal: plan.montoTotal,
++            frecuencia: plan.frecuencia,
++            cuotasVencidas: vencidas,
++            esperadoAHoy: esperado,
++            abonadoDesdeElPlan: null,
++            diferencia: null,
++            estado: "en_revision",
++            provisional: true,
++            saldoProvisional: saldoProvisional,
++            integridadPendiente: integridadPendiente,
++            fechaAmbigua: false,
++            razonProvisional: saldoProvisional ? "saldo_provisional" : "integridad_pendiente",
++            proximoVencimiento: proximoVencimiento(plan, hoy),
++            avisarDesdeDias: plan.avisarDesdeDias
++          };
++        }
++        /* saldo >= 0 (verified, non-provisional) means nothing is owed: plan is fulfilled.
++           null = Cartera unavailable; continue with local facts. */
+         if (saldo !== null && saldo >= 0) {
+           return { hayPlan: true, estado: "cumplido", montoCuota: plan.montoCuota,
+                    numCuotas: plan.numCuotas, montoTotal: plan.montoTotal,
+@@ -307,13 +361,53 @@
+                    diferencia: 0, proximoVencimiento: null,
+                    avisarDesdeDias: plan.avisarDesdeDias };
+         }
+-        return hechosDe(clienteId, contexto).then(function (hs) {
+-        var abonado = hs.filter(function (h) {
+-          return h.tipo === "cartera_abono" && fechaDe(h) >= plan.creadoEn;
+-        }).reduce(function (a, h) { return a + (Number(_d(h).monto) || 0); }, 0);
++        var fechaAmbigua = false;
++        var lecturaAbonos = cartera && Array.isArray(cartera.movimientos)
++          ? Promise.resolve(cartera.movimientos.filter(function (m) {
++              if (m.tipo !== "abono") return false;
++              if (Array.isArray(m.fechaRango)) {
++                if (m.fechaRango[0] < plan.creadoEn && m.fechaRango[1] >= plan.creadoEn) {
++                  fechaAmbigua = true;
++                  return false;
++                }
++                return m.fechaRango[0] >= plan.creadoEn;
++              }
++              return Number(m.fecha) >= plan.creadoEn;
++            }).reduce(function (a, m) { return a + Math.round(m.monto * 100); }, 0) / 100)
++          : hechosDe(clienteId, contexto).then(function (hs) {
++              return hs.filter(function (h) {
++                if (h.tipo !== "cartera_abono") return false;
++                var rg = rangoFechaDe(h);
++                if (rg[0] !== rg[1] && rg[0] < plan.creadoEn && rg[1] >= plan.creadoEn) {
++                  fechaAmbigua = true;
++                  return false;
++                }
++                return rg[0] >= plan.creadoEn;
++              }).reduce(function (a, h) { return a + (Number(_d(h).monto) || 0); }, 0);
++            });
++        return lecturaAbonos.then(function (abonado) {
++        if (fechaAmbigua) {
++          return {
++            hayPlan: true,
++            montoCuota: plan.montoCuota,
++            numCuotas: plan.numCuotas,
++            montoTotal: plan.montoTotal,
++            frecuencia: plan.frecuencia,
++            cuotasVencidas: vencidas,
++            esperadoAHoy: esperado,
++            abonadoDesdeElPlan: null,
++            diferencia: null,
++            estado: "en_revision",
++            provisional: true,
++            saldoProvisional: false,
++            integridadPendiente: false,
++            fechaAmbigua: true,
++            razonProvisional: "fecha_ambigua",
++            proximoVencimiento: proximoVencimiento(plan, hoy),
++            avisarDesdeDias: plan.avisarDesdeDias
++          };
++        }
+ 
+-        var vencidas = cuotasVencidasA(plan, hoy);
+-        var esperado = +(vencidas * plan.montoCuota).toFixed(2);
+         var diferencia = +(abonado - esperado).toFixed(2);
+ 
+         // avisarDesdeDias corre desde el vencimiento de la cuota mas vieja
+diff --git a/docs/sync-yjs.js b/docs/sync-yjs.js
+index 97c26732..8bdae668 100644
+--- a/docs/sync-yjs.js
++++ b/docs/sync-yjs.js
+@@ -3878,6 +3878,29 @@
+   }
+   function publicarOpLocal(op) {
+     if (!op || !op.opId || !API.opsMap) return;
++    // FIADO-FAILBACK-03: Self-contained cross-store provenance & CRDT custody fence.
++    // Never publish another device's or another shop's op onto legacy opsMap, and
++    // never re-emit an abono already authored by another instance in API.hechosMap.
++    // Brand-new local offline operations pass immediately without remote queries.
++    var _win = typeof window !== "undefined" ? window : null;
++    var _mioOp = String((API && API.deviceId) || (_win && _win.OCSyncControl && typeof _win.OCSyncControl.deviceIdActual === "function" && _win.OCSyncControl.deviceIdActual()) || "");
++    if (_mioOp && op.deviceId && String(op.deviceId) !== _mioOp) return;
++    var _salaActiva = String((API && API.codigoCuaderno) || "").trim().toUpperCase();
++    if (_salaActiva && op._salaOrigen && String(op._salaOrigen).trim().toUpperCase() !== _salaActiva) return;
++    if (op.tipo === "abono" && API.hechosMap && typeof API.hechosMap.forEach === "function") {
++      var _autorLocal = String((API && API.instanceId) || (_win && _win.AMG && _win.AMG.Hechos && typeof _win.AMG.Hechos.instanceId === "function" && _win.AMG.Hechos.instanceId()) || "");
++      var _custodiaAjena = false;
++      var _movId = op.payload && op.payload.movimientoId ? String(op.payload.movimientoId) : "";
++      API.hechosMap.forEach(function (h) {
++        if (_custodiaAjena || !h || h.tipo !== "cartera_abono") return;
++        var d = (h.datos && h.datos.payload) ? h.datos.payload : ((h.datos) || {});
++        var mismoOp = String(d.opId || "") === String(op.opId) || (_movId && String(h.id || "") === _movId);
++        if (mismoOp && _autorLocal && h.instanceId && String(h.instanceId) !== _autorLocal) {
++          _custodiaAjena = true;
++        }
++      });
++      if (_custodiaAjena) return;
++    }
+     // C196: no 1.0 opsMap publication while the old transport is paused by
+     // an active 2.0 writer. Close the certified writer first; its existing
+     // onModeChange resumes the encrypted legacy transport. The durable opId
+diff --git a/src/app/app-inline-01.js b/src/app/app-inline-01.js
+index 9399c5da..ffb8b29c 100644
+--- a/src/app/app-inline-01.js
++++ b/src/app/app-inline-01.js
+@@ -1457,7 +1457,7 @@ function tarjetaCliente(c, esDueno){
+       Alert me if this client owes money
+     </label>` : "";
+   const carteraHtml = `
+-    <div id="cartera-${c.id}" style="margin-top:8px;"></div>
++    <div id="cartera-${c.id}" data-cliente-nombre="${escHtml(c.nombre)}" style="margin-top:8px;"></div>
+     <div style="display:flex;gap:8px;margin-top:6px;">
+       <button style="font-size:13px;padding:4px 12px;background:#FDECEA;border:1.5px solid #E8365D;border-radius:6px;color:#B8123C !important;-webkit-text-fill-color:#B8123C !important;cursor:pointer;"
+         onclick="fiarCliente(${argHtml(c.id)},${argHtml(c.nombre)})">Record debt (fiado)</button>
+@@ -1598,6 +1598,121 @@ function pintarCarterasVisibles(visibles) {
+     lote.forEach((id,j)=>pintarSaldoCartera(id,datos.then(m=>m.get(id)),estados && estados.then(r=>r && r[j])));
+   }
+ }
++const consultarEstadoCuentaFiado = (() => {
++'use strict';
++
++// Read-only projection from the existing role-filtered Cartera response.
++function statement(view) {
++  if (view.puedeExportar !== true) return { status: 'restricted' };
++  if (view.historialEnConflicto || view.consumosEnRevision) return { status: 'ownership-conflict' };
++  if (view.saldoProvisional || view.conflictosAplicacion ||
++      view.integridad?.ok !== true || !Array.isArray(view.historial)) return { status: 'pending' };
++
++  function cents(value) {
++    if (!Number.isFinite(value)) return null;
++    const rounded = Math.round(value * 100);
++    return Number.isSafeInteger(rounded) && Math.abs(rounded / 100 - value) < 1e-8
++      ? rounded : null;
++  }
++
++  const totals = { charges: 0, payments: 0, chargesOpen: 0, unapplied: 0 };
++  const rows = [];
++  for (const movement of view.historial) {
++    const { id, tipo, fecha, motivo } = movement;
++    const charge = tipo === 'cargo';
++    if (!charge && tipo !== 'abono') return { status: 'pending' };
++    const amount = cents(movement.monto);
++    const remainder = cents(charge ? movement.pendiente : movement.sinAsignar);
++    if (amount === null || remainder === null || remainder < 0 || remainder > amount)
++      return { status: 'pending' };
++
++    totals[charge ? 'charges' : 'payments'] += amount;
++    totals[charge ? 'chargesOpen' : 'unapplied'] += remainder;
++    rows.push({ id, tipo, fecha, motivo, amount, applied: amount - remainder, remainder });
++  }
++
++  const balance = cents(view.saldo);
++  if (!Object.values(totals).every(Number.isSafeInteger) ||
++      balance === null || balance !== totals.payments - totals.charges ||
++      balance !== totals.unapplied - totals.chargesOpen) return { status: 'pending' };
++  return { status: 'ready', rows, ...totals, due: Math.max(0, -balance), credit: Math.max(0, balance) };
++}
++
++
++'use strict';
++
++
++
++function renderStatement(view, { customer, locale = 'es-EC', currency = 'USD' } = {}) {
++  const model = statement(view);
++  if (model.status !== 'ready') return model;
++
++  const es = locale.startsWith('es');
++  const t = es ? {
++    title: 'Estado de cuenta', cut: 'Al corte de este dispositivo', due: 'Saldo por cobrar', credit: 'Crédito a favor',
++    open: 'Consumos por aplicar', unapplied: 'Abonos sin asignar', date: 'Fecha',
++    movement: 'Movimiento', amount: 'Importe vigente', applied: 'Aplicado',
++    remainder: 'Sin aplicar', charge: 'Consumo', payment: 'Abono', empty: 'Sin movimientos',
++  } : {
++    title: 'Account statement', cut: 'As of this device’s latest available records', due: 'Balance due', credit: 'Customer credit',
++    open: 'Unpaid purchases', unapplied: 'Unallocated payments', date: 'Date',
++    movement: 'Transaction', amount: 'Current amount', applied: 'Applied',
++    remainder: 'Unallocated', charge: 'Purchase', payment: 'Payment', empty: 'No transactions',
++  };
++  const money = new Intl.NumberFormat(locale, { style: 'currency', currency });
++  const date = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'America/Guayaquil' });
++  const html = value => String(value ?? '').replace(/[&<>"']/g, ch => ({
++    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
++  })[ch]);
++  const formatMoney = cents => html(money.format(cents / 100));
++  const totals = [[t.due, model.due], [t.credit, model.credit], [t.open, model.chargesOpen],
++    [t.unapplied, model.unapplied]].map(([label, cents]) =>
++    '<div><dt>' + label + '</dt><dd>' + formatMoney(cents) + '</dd></div>').join('');
++  const rows = model.rows.map(row => {
++    const when = new Date(row.fecha);
++    const description = row.tipo === 'cargo' ? t.charge : t.payment;
++    return '<tr><td>' + (row.fecha > 0 && Number.isFinite(when.getTime()) ? html(date.format(when)) : '—') +
++      '</td><th scope="row">' + description + (row.motivo ? ' · ' + html(row.motivo) : '') +
++      '</th><td>' + formatMoney(row.amount) + '</td><td>' + formatMoney(row.applied) +
++      '</td><td>' + formatMoney(row.remainder) + '</td></tr>';
++  }).join('');
++  return { status: 'ready', html: '<!doctype html><html lang="' + html(locale) +
++    '"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">' +
++    '<title>' + t.title + '</title><style>' +
++    'body{font:1rem system-ui,sans-serif;color:#172634;background:white;margin:1rem auto;padding:0 1rem;max-width:52rem}' +
++    'dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(9rem,1fr));gap:.75rem}dd{margin:.25rem 0;font-weight:700}' +
++    '.scroll{overflow:auto}table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:.45rem;border-bottom:1px solid #bcc4cc}' +
++    'td:nth-child(n+3){white-space:nowrap;font-variant-numeric:tabular-nums;text-align:right}' +
++    '@media print{body{margin:0;padding:0;max-width:none}.scroll{overflow:visible}thead{display:table-header-group}tr{break-inside:avoid}}' +
++    '</style><main><h1>' + t.title + '</h1><p>' + html(customer) + '</p><p>' + t.cut + '</p><dl>' + totals +
++    '</dl><div class="scroll"><table><thead><tr>' + [t.date,t.movement,t.amount,t.applied,t.remainder]
++      .map(label => '<th scope="col">' + label + '</th>').join('') + '</tr></thead><tbody>' +
++    (rows || '<tr><td colspan="5">' + t.empty + '</td></tr>') + '</tbody></table></div></main></html>' };
++}
++async function fetchStatement({ customerId, customer, locale, currentScope, fetch }) {
++  const scope = currentScope();
++  if (!scope?.key || !['dueno', 'admin'].includes(scope.role)) return { status: 'restricted' };
++  const stillAuthorized = () => {
++    const current = currentScope();
++    return current?.key === scope.key && current.role === scope.role;
++  };
++  const id = String(customerId);
++  try {
++    const response = await fetch('/api/clientes/carteras?' + new URLSearchParams({ id }));
++    if (!stillAuthorized()) return { status: 'restricted' };
++    if (!response.ok) return { status: response.status === 403 ? 'restricted' : 'pending' };
++    const { resultados } = await response.json();
++    if (!stillAuthorized()) return { status: 'restricted' };
++    const info = resultados?.find(row => row.id === id)?.info;
++    return info ? renderStatement(info, { customer, locale }) : { status: 'pending' };
++  } catch {
++    return { status: stillAuthorized() ? 'pending' : 'restricted' };
++  }
++}
++
++
++return fetchStatement;
++})();
+ async function pintarSaldoCartera(clienteId, datoPrometido) {
+   const el = document.getElementById(`cartera-${clienteId}`);
+   if (!el) return;
+@@ -1633,13 +1748,14 @@ async function pintarSaldoCartera(clienteId, datoPrometido) {
+     // JFC 2026-09-02: credit/abono (saldo a favor) = VERDE; debt/fiado (debe) = ROJO.
+     // Paleta semáforo exacta: verde #00C87A, rojo #E8365D.
+     const debe = info.saldo < 0;
+-    const color = debe ? "#E8365D" : "#00704A";
++    const color = debe ? "#E8365D" : (integridadPendiente ? "#19354B" : "#00704A");
+     // BUG FIX (JFC 2026-09-02): esta línea se borró por accidente en v1.7.79, así
+     // que `texto` quedaba indefinido → ReferenceError → el saldo NO se pintaba
+     // (ni crédito a favor ni deuda). Restaurada.
+     const texto = info.saldo === 0
+       ? (integridadPendiente ? `${es ? 'Saldo registrado' : 'Recorded balance'} ${fmtMoney(0)}` : `${es ? 'Cuenta saldada · Pagado' : 'Account settled · Paid'} · ${fmtMoney(0)}`)
+-      : debe ? `${es ? "Deuda" : "Debt"} ${fmtMoney(-info.saldo)}` : `${es ? "Pagado · Saldo a favor" : "Paid · Credit balance"} ${fmtMoney(info.saldo)}`;
++      : debe ? `${es ? "Deuda" : "Debt"} ${fmtMoney(-info.saldo)}`
++      : (integridadPendiente ? `${es ? 'Saldo registrado' : 'Recorded balance'} ${fmtMoney(info.saldo)}` : `${es ? "Pagado · Saldo a favor" : "Paid · Credit balance"} ${fmtMoney(info.saldo)}`);
+     // #3 (JFC 2026-09-02): fecha coherente con el idioma activo en toda la app.
+     const fmtFechaLoc = (ymd) => { try { const p = ymd.split("-").map(Number); return new Date(p[0], p[1] - 1, p[2]).toLocaleDateString((window.OCI18n && window.OCI18n.locale()) || "en-US"); } catch (_) { return ymd; } };
+     // Ítems y expiración del crédito (abono): "el credit solo se puede gastar en
+@@ -1715,6 +1831,55 @@ async function pintarSaldoCartera(clienteId, datoPrometido) {
+       ? ` <span role="alert" style="display:block;color:#B0183E;font-size:12px;font-weight:700;">${es ? "Hay asignaciones de pagos que requieren revisión entre aparatos; los pagos originales se conservan." : "Some purchase allocations need cross-device review; original payments are preserved."}</span>`
+       : "";
+     el.innerHTML = `<span style="font-size:14px;font-weight:700;color:${color} !important;-webkit-text-fill-color:${color} !important;${deco}">${texto}</span>${restringido}${badge}${btnPagar}${avisoIntegridad}${avisoAsignacion}${detalle}`;
++    if (["dueno", "admin"].includes(window.OCAuth?.rolActual?.()) && movimientos.length) {
++      const button = document.createElement("button");
++      button.type = "button";
++      button.className = "oc-edit-btn";
++      button.textContent = es ? "Estado de cuenta" : "Account statement";
++      const status = document.createElement("span");
++      status.setAttribute("role", "status");
++      button.onclick = async () => {
++        if (!vigente()) return;
++        status.textContent = "";
++        const popup = window.open("", "_blank");
++        if (!popup) {
++          status.textContent = es ? "Permite la ventana de impresión y vuelve a intentar." : "Allow the print window and try again.";
++          return;
++        }
++        popup.opener = null;
++        let printed = false;
++        button.disabled = true;
++        try {
++          const result = await consultarEstadoCuentaFiado({
++            customerId: clienteId,
++            customer: el.dataset.clienteNombre || clienteId,
++            locale: es ? "es-EC" : "en-US",
++            currentScope: () => vigente() ? { key: scope(), role: window.OCAuth?.rolActual?.() } : null,
++            fetch: url => window.fetch(url),
++          });
++          if (!vigente() || popup.closed) return;
++          if (result.status !== "ready") {
++            status.textContent = result.status === "ownership-conflict"
++              ? (es ? "Un consumo figura a nombre de otro cliente. Comprueba el cliente de la venta en Vendido antes de emitir el estado de cuenta."
++                    : "A purchase is linked to another customer. Check the customer on the sale in Sold before issuing the statement.")
++              : (es ? "No se pudo confirmar el saldo. Vuelve a intentar."
++                    : "The balance could not be verified. Try again.");
++            return;
++          }
++          popup.document.open();
++          popup.document.write(result.html);
++          popup.document.close();
++          popup.focus();
++          popup.print();
++          printed = true;
++          return;
++        } finally {
++          button.disabled = false;
++          if (!printed && !popup.closed) popup.close();
++        }
++      };
++      el.append(button, status);
++    }
+   } catch (e) {
+     if (!vigente()) return false;
+     console.error("[pintarSaldoCartera]", e);
+diff --git a/src/pago-intento-idb.mjs b/src/pago-intento-idb.mjs
+index 4aacef19..1249cffb 100644
+--- a/src/pago-intento-idb.mjs
++++ b/src/pago-intento-idb.mjs
+@@ -1,3 +1,11 @@
++function equalJSON(a,b){
++ if(a===b)return true;
++ if(a===null||b===null||typeof a!=='object'||typeof b!=='object')return false;
++ if(Array.isArray(a)!==Array.isArray(b))return false;
++ if(Array.isArray(a))return a.length===b.length&&a.every((v,i)=>equalJSON(v,b[i]));
++ const ak=Object.keys(a),bk=Object.keys(b);
++ return ak.length===bk.length&&ak.every(k=>Object.hasOwn(b,k)&&equalJSON(a[k],b[k]));
++}
+ // P0 idiomARTE · Belén Safari credit payment intent journal (QA-only source).
+ // Atomic IndexedDB receipt references, NOT a payment executor or ACK authority.
+ // Caller supplies SHA-256 namespace for the active business; never a raw PIN.
+@@ -116,7 +124,7 @@ export function createPaymentIntentStore({indexedDB,namespace}={}){
+           const existing=req.result;
+           if(existing){
+             if(existing.value.opId!==value.opId||
+-                JSON.stringify(existing.value)!==JSON.stringify(value)){
++                !equalJSON(existing.value,value)){
+               fail(new Error('Payment intent conflict: original opId must be resumed'));return;
+             }
+             result({created:false,value:existing.value});return;
+@@ -152,9 +160,8 @@ export function createPaymentIntentStore({indexedDB,namespace}={}){
+           // A receipt is monotonic: a stale tab must not erase or change a
+           // business-confirmed abonoId, nor silently mutate its allocation.
+           const previous=req.result.value;
+-          const invariant=(x)=>JSON.stringify(Object.fromEntries(
+-            Object.entries(x).filter(([k])=>k!=='abonoId')));
+-          if(invariant(previous)!==invariant(value) ||
++          const invariant=(x)=>Object.fromEntries(Object.entries(x).filter(([k])=>k!=='abonoId'));
++          if(!equalJSON(invariant(previous),invariant(value)) ||
+              (previous.abonoId && previous.abonoId!==value.abonoId)){
+             fail(new Error('Payment intent conflict: receipt or allocation changed'));return;
+           }
+@@ -183,8 +190,8 @@ export function createPaymentIntentStore({indexedDB,namespace}={}){
+           ar.onerror=()=>fail(ar.error);
+           ar.onsuccess=()=>{
+             if(!pr.result || !ar.result ||
+-               JSON.stringify(pr.result.value)!==JSON.stringify(p) ||
+-               JSON.stringify(ar.result.value)!==JSON.stringify(a)){
++               !equalJSON(pr.result.value,p) ||
++               !equalJSON(ar.result.value,a)){
+               fail(new Error('Original payment or allocation changed'));return;
+             }
+             const gen=store.get(generationKey(ak));
+diff --git a/src/port2-typed-ops-client.mjs b/src/port2-typed-ops-client.mjs
+index f122190e..56875ef4 100644
+--- a/src/port2-typed-ops-client.mjs
++++ b/src/port2-typed-ops-client.mjs
+@@ -293,10 +293,14 @@ export async function dispatchTypedCommercialCommand({
+     });
+   }
+   if (status === 401 || status === 403) {
++    // A browser/network retry can consume the one-use ticket after a committed
++    // first POST whose response was lost. A rejection cannot disprove that commit.
+     return outcome({
+       committed: false,
+-      stage: 'auth-denied',
+-      fallbackLegacy: true,
++      stage: 'auth-denied-post-send',
++      fallbackLegacy: false,
++      reconcileRequired: true,
++      retryTarget: 'same-do-only',
+       retryable: false,
+       status
+     });
+diff --git a/src/port2-typed-ops-reconciler.mjs b/src/port2-typed-ops-reconciler.mjs
+index 4fff91f7..3fbe5b56 100644
+--- a/src/port2-typed-ops-reconciler.mjs
++++ b/src/port2-typed-ops-reconciler.mjs
+@@ -408,12 +408,13 @@ export function createTypedOpsReconciler({
+     }
+ 
+     // 4. Already latched same-do-only, and a retry hit auth/precondition failure -> pause, NEVER legacy fallback.
+-    if (lockedBefore && !needsSameDo && res.fallbackLegacy === true) {
++    if ((lockedBefore && !needsSameDo && res.fallbackLegacy === true) ||
++        res.stage === 'auth-denied-post-send') {
+       clearTimer(opId);
+-      existingEntry.sameDoLocked = true;
+-      existingEntry.state = 'paused-auth-required';
+-      existingEntry.updatedAt = now();
+-      try { await persist(existingEntry); }
++      prepared.sameDoLocked = true;
++      prepared.state = 'paused-auth-required';
++      prepared.updatedAt = now();
++      try { await persist(prepared); }
+       catch (_) { return makeOutcome({stage:'durable-store-unavailable',
+         fallbackLegacy:false,reconcileRequired:true,retryTarget:'same-do-only'}); }
+       return makeOutcome({
+diff --git a/test/customer-statement-browser.test.cjs b/test/customer-statement-browser.test.cjs
+new file mode 100644
+index 00000000..537c2fbd
+--- /dev/null
++++ b/test/customer-statement-browser.test.cjs
+@@ -0,0 +1,94 @@
++'use strict';
++const { test } = require('node:test');
++const assert = require('node:assert/strict');
++const fs = require('node:fs');
++const { chromium, webkit } = require('playwright');
++const source = fs.readFileSync('src/app/app-inline-01.js', 'utf8');
++const start = source.indexOf('const consultarEstadoCuentaFiado =');
++const end = source.indexOf('\nfunction _accionesVinculoCartera(', start);
++assert.ok(start >= 0 && end > start);
++
++const backend = fs.readFileSync('docs/mock-backend.js', 'utf8');
++const viewStart = backend.indexOf('async function _vistaCarteraConVinculos');
++const viewEnd = backend.indexOf('function _rolLocal()', viewStart);
++const routeStart = backend.indexOf('if (path === "/api/clientes/carteras"');
++const routeEnd = backend.indexOf('const mCliCartera', routeStart);
++assert.ok(viewStart >= 0 && viewEnd > viewStart && routeStart >= 0 && routeEnd > routeStart);
++const routeSource = backend.slice(viewStart, viewEnd) +
++  '\nwindow.carteraRoute = async function(path, opts, q) { let _localRev=0, selloUltimo=0;\n' +
++  backend.slice(routeStart, routeEnd) + '\n};';
++const cartera = fs.readFileSync('docs/cartera.js', 'utf8');
++
++for (const engine of [chromium, webkit]) test(engine.name() + ' prints from the customer card', async () => {
++  const browser = await engine.launch();
++  try {
++    const page = await browser.newPage();
++    await page.setContent('<div id="cartera-client" data-cliente-nombre="Cliente de prueba"></div>');
++    await page.addScriptTag({content: source.slice(start, end) + '\nwindow.paint = pintarSaldoCartera;'});
++    await page.addScriptTag({ content: cartera });
++    await page.addScriptTag({ content: routeSource });
++    await page.evaluate(async () => {
++      window.OCAuth = { rolActual: () => 'dueno' };
++      window.OCI18n = { locale: () => 'es-EC' };
++      window.escHtml = String;
++      window.fmtMoney = n => '$' + Number(n).toFixed(2);
++      window.argHtml = JSON.stringify;
++      window.t = String;
++      window._accionesVinculoCartera = () => '';
++      window.clientes = [{ id: 'client' }];
++      window.ventas = [];
++      window._rolLocal = () => window.OCAuth.rolActual();
++      window.clonar = structuredClone;
++      window.J = (data, status = 200) => ({ ok: status === 200, status, json: async () => data });
++      window.AMG.Hechos = {
++        todos: async () => [
++          { id: 'charge', tipo: 'cartera_cargo', datos: { clienteId: 'client', monto: 35 } },
++          { id: 'payment', tipo: 'cartera_abono', datos: { clienteId: 'client', monto: 10 } },
++        ],
++        verificarCadenas: async () => ({ ok: true }),
++      };
++      window.fetch = async url => {
++        window.requested = url;
++        const query = new URL(url, 'https://fixture.invalid');
++        return window.carteraRoute(query.pathname, {}, query.searchParams);
++      };
++      const response = await fetch('/api/clientes/carteras?id=client');
++      const info = (await response.json()).resultados[0].info;
++      const originalOpen = window.open.bind(window);
++      window.open = (...args) => {
++        const printWindow = originalOpen(...args);
++        printWindow.print = () => { printWindow.document.body.dataset.printed = 'yes'; };
++        return printWindow;
++      };
++      await window.paint('client', info);
++    });
++    const opened = page.waitForEvent('popup');
++    await page.getByRole('button', { name: 'Estado de cuenta' }).click();
++    const popup = await opened;
++    await popup.locator('body[data-printed="yes"]').waitFor();
++    assert.equal(await popup.locator('h1').innerText(), 'Estado de cuenta');
++    assert.match(await popup.locator('body').innerText(), /Cliente de prueba/);
++    assert.match(await popup.locator('dl').innerText(), /25[.,]00/);
++    assert.equal(await page.evaluate(() => window.requested), '/api/clientes/carteras?id=client');
++    if (engine.name() === 'chromium') {
++      const pdf = await popup.pdf({ format: 'A4' });
++      assert.equal(pdf.subarray(0, 5).toString(), '%PDF-');
++      if (process.env.STATEMENT_TEST_PDF) fs.writeFileSync(process.env.STATEMENT_TEST_PDF, pdf);
++    }
++    await popup.close();
++    await page.evaluate(() => {
++      const previousFetch = window.fetch;
++      window.fetch = async url => {
++        const response = await previousFetch(url);
++        const data = await response.json();
++        data.resultados[0].info.historialEnConflicto = true;
++        return { ok: true, json: async () => data };
++      };
++    });
++    await page.getByRole('button', { name: 'Estado de cuenta' }).click();
++    await page.getByRole('status').filter({ hasText: 'Comprueba el cliente de la venta en Vendido' }).waitFor();
++    assert.equal(page.context().pages().length, 1);
++  } finally {
++    await browser.close();
++  }
++});
+diff --git a/test/fiado-undo-replay-01.test.cjs b/test/fiado-undo-replay-01.test.cjs
+new file mode 100644
+index 00000000..7fb3c506
+--- /dev/null
++++ b/test/fiado-undo-replay-01.test.cjs
+@@ -0,0 +1,25 @@
++const { test } = require('node:test');
++const assert = require('node:assert/strict');
++const fs = require('node:fs');
++const path = require('node:path');
++const vm = require('node:vm');
++
++test('FIADO-UNDO-REPLAY-01 preserves a later allocation after replaying an undo', () => {
++  const browser = { AMG: {} };
++  const context = { window: browser, localStorage: { getItem: () => null }, console };
++  vm.createContext(context);
++  const source = fs.readFileSync(path.join(__dirname, '../docs/cartera.js'), 'utf8');
++  vm.runInContext(source, context);
++  const clienteId = 'synthetic-client';
++  const cargoKey = 'venta:synthetic-sale';
++  const facts = [
++    { id: 'payment', tipo: 'cartera_abono', ts: 1, datos: { clienteId, monto: 5 } },
++    { id: 'apply-1', tipo: 'cartera_aplicacion', ts: 2, datos: { clienteId, abonoId: 'payment', accion: 'aplicar', opId: 'apply-1', partes: [{ cargoKey, monto: 5 }] } },
++    { id: 'undo-1', tipo: 'cartera_aplicacion', ts: 3, datos: { clienteId, abonoId: 'payment', accion: 'desaplicar', opId: 'undo-1', cargoKey } },
++    { id: 'apply-2', tipo: 'cartera_aplicacion', ts: 4, datos: { clienteId, abonoId: 'payment', accion: 'aplicar', opId: 'apply-2', partes: [{ cargoKey, monto: 5 }] } },
++    { id: 'undo-replay', tipo: 'cartera_aplicacion', ts: 5, datos: { clienteId, abonoId: 'payment', accion: 'desaplicar', opId: 'undo-1', cargoKey } }
++  ];
++  const sales = [{ id: 'synthetic-sale', fecha: '2026-12-01T12:00:00Z', clienteId, cantidad: 1, precioUnit: 5, info: { formaPago: 'fiado', fiadoAtomico: true } }];
++  const result = browser.AMG.Cartera.calcularSaldo(facts, clienteId, sales);
++  assert.equal(result.movimientos.find(m => m.ventaId === 'synthetic-sale').aplicado, 5);
++});
+diff --git a/test/p0-c15-typed-ops-client.test.cjs b/test/p0-c15-typed-ops-client.test.cjs
+index 9a1f8f1f..4405a2c9 100644
+--- a/test/p0-c15-typed-ops-client.test.cjs
++++ b/test/p0-c15-typed-ops-client.test.cjs
+@@ -155,7 +155,7 @@ test('C15 HTTP 409 conflict enters hard quarantine (no retry, no silent fallback
+   assert.equal(res.fallbackLegacy, false);
+ });
+ 
+-test('C15 HTTP 401/403 stops retrying ticket issuer while preserving legacy fallback', async () => {
++test('C15 post-send HTTP 401/403 preserves same-authority custody without automatic retry', async () => {
+   const {dispatchTypedCommercialCommand} = await import(clientUrl);
+   const cmd = {license: LICENSE, opId: 'c15-sale-403', kind: 'sale.record', productId: 'sku_1', quantity: 1, amountCents: 1500};
+   for (const status of [401, 403]) {
+@@ -165,9 +165,11 @@ test('C15 HTTP 401/403 stops retrying ticket issuer while preserving legacy fall
+       getCredentials: creds, fetch: send, isVisible: () => true
+     });
+     assert.equal(res.committed, false);
+-    assert.equal(res.stage, 'auth-denied');
++    assert.equal(res.stage, 'auth-denied-post-send');
+     assert.equal(res.retryable, false);
+-    assert.equal(res.fallbackLegacy, true);
++    assert.equal(res.fallbackLegacy, false);
++    assert.equal(res.reconcileRequired, true);
++    assert.equal(res.retryTarget, 'same-do-only');
+   }
+ });
+ 
