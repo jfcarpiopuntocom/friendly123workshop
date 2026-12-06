@@ -128,11 +128,13 @@ for (const [engineName, engine] of Object.entries({ chromium, webkit })) {
         const afterReplay = await AMG.Cartera.saldoDeCliente('c1');
         const cargoState = afterReplay.movimientos.find((m) => m.id === cargoId);
 
-        // 2. error_lectura in plan-pagos.min.js
-        const origTodos = AMG.Hechos.todos;
-        AMG.Hechos.todos = async () => { throw new Error('Simulated IDB read failure'); };
+        // 2. error_lectura in plan-pagos.min.js (swap frozen AMG.Hechos cleanly for read-error injection)
+        const origHechos = AMG.Hechos;
+        AMG.Hechos = Object.assign({}, origHechos, {
+          todos: async () => { throw new Error('Simulated IDB read failure'); }
+        });
         const errState = await AMG.PlanPagos.estadoDelPlan('c1', Date.now());
-        AMG.Hechos.todos = origTodos;
+        AMG.Hechos = origHechos;
 
         // 3. modalFiar opId IDB custody + safe retry on 503 -> 200
         window.fiarCliente('c1', 'Cliente Prueba');
