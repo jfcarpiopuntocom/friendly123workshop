@@ -89,6 +89,7 @@ for (const [engineName, engine] of Object.entries({ chromium, webkit })) {
         const emitted = [];
         window.AMG.EventBus = { emit: (ev, d) => emitted.push({ ev, d }) };
         const u1 = await AMG.Cartera.desaplicarAbono('c1', abono.id, ck, { opId: 'p1-undo-1', targetAplicacionId: ap1.id });
+        const undoEventsAfterDesaplicar = emitted.slice();
         await tick();
         await AMG.Cartera.aplicarAbono('c1', abono.id, [{ cargoKey: ck, monto: 5 }], null, 'p1-apply-2');
         await tick();
@@ -100,13 +101,13 @@ for (const [engineName, engine] of Object.entries({ chromium, webkit })) {
           ap1Id: ap1.id,
           allFactsA,
           undoAuthor: u1.datos.quien,
-          undoEventCount: emitted.length,
-          undoEventName: emitted[0] && emitted[0].ev
+          undoEventCount: undoEventsAfterDesaplicar.length,
+          undoEventName: undoEventsAfterDesaplicar[0] && undoEventsAfterDesaplicar[0].ev,
+          undoEventAccion: undoEventsAfterDesaplicar[0] && undoEventsAfterDesaplicar[0].d && undoEventsAfterDesaplicar[0].d.payload && undoEventsAfterDesaplicar[0].d.payload.accion
         };
       });
 
-      // Device B syncs Device A's ledger (advancing its vector clock realistically) and seals a duplicate undo fact
-      // with a DIFFERENT fact ID and same opId p1-undo-1 arriving causally AFTER ap2!
+      // Device B syncs Device A's ledger and seals a duplicate undo fact with a DIFFERENT fact ID and same opId p1-undo-1
       const remoteUndo = await pageB.evaluate(async ({ allFactsA, abonoId, ck, ap1Id }) => {
         for (const h of allFactsA) await AMG.Hechos.importarRemoto(h);
         return AMG.Hechos.registrar('cartera_aplicacion', {
@@ -163,6 +164,7 @@ for (const [engineName, engine] of Object.entries({ chromium, webkit })) {
       assert.equal(setupA.undoAuthor, 'Belén', `${engineName}: real author recorded`);
       assert.equal(setupA.undoEventCount, 1);
       assert.equal(setupA.undoEventName, 'cartera_aplicacion:registrado');
+      assert.equal(setupA.undoEventAccion, 'desaplicar');
       assert.equal(result.errStateEstado, 'error_lectura', `${engineName}: IDB read error returns error_lectura`);
       assert.equal(result.errStateHayPlan, null);
       assert.equal(result.btnAfterFail.disabled, false, `${engineName}: #pp-ok re-enabled for safe retry`);
