@@ -1,7 +1,7 @@
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict'),{test}=require('node:test'),{execFileSync}=require('node:child_process'),{createRequire}=require('node:module');
 const root=path.resolve(process.env.PRODUCT_DIR);
-assert.equal(execFileSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).trim(),'bb11ca8f84d0064fa8ecea957c9430f37bc45d98');
+assert.equal(execFileSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).trim(),'9d8851f5d4f283af03d5c6e6e5bf79331badeafb');
 const file=path.join(root,'docs/mock-backend.js'),raw=execFileSync('git',['show','HEAD:docs/mock-backend.js'],{cwd:root,encoding:'utf8',maxBuffer:8*1024*1024});
 function once(s,a,b){assert.equal(s.split(a).length,2,a);return s.replace(a,b);}
 let candidate=once(raw,'if (!u || !u.tipo || u.tipo === "propio" || v.modoComision === "counter") return;',
