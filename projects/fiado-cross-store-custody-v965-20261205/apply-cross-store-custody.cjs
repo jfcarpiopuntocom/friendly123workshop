@@ -73,16 +73,99 @@ function transformMockBackend(src) {
   );
 }
 
+function transformCarteraAllocationOrder(src) {
+  let out = src;
+
+  out = replaceOnce(
+    out,
+    `  function _partesAplicacion(d) {
+    return Array.isArray(d.partes) ? d.partes : [{ cargoKey: d.cargoKey, monto: d.monto }];
+  }`,
+    `  function _partesAplicacion(d) {
+    return Array.isArray(d.partes) ? d.partes : [{ cargoKey: d.cargoKey, monto: d.monto }];
+  }
+  function _firmaPartesAplicacion(partes) {
+    if (!Array.isArray(partes) || !partes.length) return null;
+    var vistos = Object.create(null), items = [];
+    for (var i = 0; i < partes.length; i++) {
+      var p = partes[i];
+      if (!p || typeof p !== "object" || Array.isArray(p)) return null;
+      var keys = Object.keys(p);
+      for (var j = 0; j < keys.length; j++) {
+        if (keys[j] !== "cargoKey" && keys[j] !== "monto") return null;
+      }
+      var ck = String(p.cargoKey || "");
+      var n = Number(p.monto), cent = Math.round(n * 100);
+      if (!ck || vistos[ck] || !Number.isFinite(n) || !Number.isSafeInteger(cent) || cent < 1 || Math.abs(cent / 100 - n) > 0.000001) return null;
+      vistos[ck] = true;
+      items.push(JSON.stringify([ck, cent]));
+    }
+    items.sort();
+    return "[" + items.join(",") + "]";
+  }`,
+    'docs/cartera.js _firmaPartesAplicacion'
+  );
+
+  out = replaceOnce(
+    out,
+    `      var opId = String(d.opId || "");
+      if (opId && opIds[opId]) {
+        if (opIds[opId] !== JSON.stringify([ab, _partesAplicacion(d)])) conflictos++;
+        else aceptadas.push(String(h.id)); // mismo comando remoto: un efecto, ambos ACK válidos
+        return;
+      }`,
+    `      var opId = String(d.opId || "");
+      if (opId && opIds[opId]) {
+        var firmaRep = _firmaPartesAplicacion(_partesAplicacion(d));
+        if (!firmaRep || opIds[opId] !== ab + "|" + firmaRep) conflictos++;
+        else aceptadas.push(String(h.id)); // mismo comando remoto: un efecto, ambos ACK válidos
+        return;
+      }`,
+    'docs/cartera.js _aplicaciones replay equivalence'
+  );
+
+  out = replaceOnce(
+    out,
+    '      if (opId) opIds[opId] = JSON.stringify([ab, partes]);',
+    '      if (opId) opIds[opId] = ab + "|" + _firmaPartesAplicacion(partes);',
+    'docs/cartera.js _aplicaciones store canonical opId signature'
+  );
+
+  out = replaceOnce(
+    out,
+    `  function _mismaAplicacion(h, clienteId, abonoId, partes) {
+    var d = _d(h);
+    var prev = _partesAplicacion(d);
+    return h.tipo === APLICACION && d.accion === "aplicar" &&
+      String(d.clienteId) === String(clienteId) && String(d.abonoId) === String(abonoId) &&
+      JSON.stringify(prev) === JSON.stringify(partes);
+  }`,
+    `  function _mismaAplicacion(h, clienteId, abonoId, partes) {
+    var d = _d(h);
+    var fPrev = _firmaPartesAplicacion(_partesAplicacion(d));
+    var fNue = _firmaPartesAplicacion(partes);
+    return h.tipo === APLICACION && d.accion === "aplicar" &&
+      String(d.clienteId) === String(clienteId) && String(d.abonoId) === String(abonoId) &&
+      !!(fPrev && fPrev === fNue);
+  }`,
+    'docs/cartera.js _mismaAplicacion canonical set equivalence'
+  );
+
+  return out;
+}
+
 module.exports = {
   transformSyncYjs,
-  transformMockBackend
+  transformMockBackend,
+  transformCarteraAllocationOrder
 };
 
 if (require.main === module) {
   const productDir = path.resolve(process.env.PRODUCT_DIR);
   const targets = [
     ['docs/sync-yjs.js', transformSyncYjs],
-    ['docs/mock-backend.js', transformMockBackend]
+    ['docs/mock-backend.js', transformMockBackend],
+    ['docs/cartera.js', transformCarteraAllocationOrder]
   ];
   for (const [rel, fn] of targets) {
     const full = path.join(productDir, rel);
@@ -91,5 +174,5 @@ if (require.main === module) {
     assert.notEqual(before, after, 'No-op transform on ' + rel);
     fs.writeFileSync(full, after);
   }
-  console.log('Applied FIADO-FAILBACK-03 cross-store custody transforms cleanly to docs/sync-yjs.js and docs/mock-backend.js.');
+  console.log('Applied FIADO-FAILBACK-03 + FIADO-ALLOCATION-ORDER-01 exact transforms cleanly.');
 }
