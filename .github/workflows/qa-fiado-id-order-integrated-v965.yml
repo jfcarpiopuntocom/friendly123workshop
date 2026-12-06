@@ -1,0 +1,61 @@
+name: P0 fiado identity integrated v965 candidate
+on:
+  push:
+    branches: [qa/fiado-id-order-native-v964-1204]
+    paths:
+      - 'projects/fiado-id-order-integrated-v965-20261204/**'
+      - '.github/workflows/qa-fiado-id-order-integrated-v965.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: jfcarpiopuntocom/friendly-123
+          ref: 29ada2ab755befea16191ae529b339860eb6803c
+          path: product
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: jfcarpiopuntocom/friendly123lab
+          ref: 25caed5d374d222778eee923e9f867f20b568730
+          path: lab
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+        working-directory: product
+      - name: Apply verified graft to isolated v965 tree
+        run: PRODUCT_DIR="$PWD/product" LAB_DIR="$PWD/lab" node projects/fiado-id-order-integrated-v965-20261204/apply.cjs
+      - name: Rebuild and verify assets
+        working-directory: product
+        run: |
+          node scripts/build-min-scripts.cjs
+          node scripts/build-min-scripts.cjs --check
+          node scripts/build-app-entry.cjs --check
+          node scripts/gen-manifest.js
+          node --check docs/plan-pagos-ui.js
+          node --check docs/plan-pagos-ui.min.js
+          node --check docs/pago-intento-idb.mjs
+          git diff --check
+          node -e 'const cp=require("node:child_process"),assert=require("node:assert/strict");assert.deepEqual(cp.execSync("git diff --name-only",{encoding:"utf8"}).trim().split(String.fromCharCode(10)).sort(),["docs/pago-intento-idb.mjs","docs/plan-pagos-ui.js","docs/plan-pagos-ui.min.js","docs/version-manifest.json","src/pago-intento-idb.mjs"].sort())'
+      - run: npx playwright install --with-deps chromium webkit
+        working-directory: product
+      - name: Real app and financial regression
+        working-directory: product
+        run: node --require ./test/helpers/sin-red-produccion.cjs --test --test-concurrency=2 --test-timeout=120000 test/p0-belen-idb-live-payment.test.cjs test/p0-belen-payment-intent-idb.test.cjs test/customer-payment-browser.test.js test/fiados-pagado-por-consumo-v557.test.js test/customer-debt-double-entry.test.js test/belen-unified-v947.test.js test/p0-belen-dashboard-hechos-readonly.test.cjs test/p0-belen-dashboard-hechos-browser.test.cjs test/p0-belen-v964-incompatible-allocation.test.cjs
+      - name: Preserve exact candidate diff for review
+        working-directory: product
+        run: git diff --binary > ../fiado-id-order-v965.patch
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fiado-id-order-v965-review-only
+          path: fiado-id-order-v965.patch
+          if-no-files-found: error
