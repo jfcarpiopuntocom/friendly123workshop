@@ -1,0 +1,23 @@
+name: P0 v968 reversal projection parity
+on:
+  push:
+    branches: [qa/v968-reversal-projection-parity-1207]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: jfcarpiopuntocom/friendly-123
+          ref: af89574ff9c12139bb8e3db4ede6276672cf4d49
+          path: product
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Exact Dashboard and Cartera PlanPagos witnesses
+        run: PRODUCT_DIR="$PWD/product" node --test projects/dashboard-reversal-v968-1207/reversal.test.cjs projects/v968-reversal-projection-parity-1207/parity.test.cjs
