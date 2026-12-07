@@ -1,0 +1,31 @@
+name: P0 dashboard reversal exact v968
+on:
+  push:
+    branches: [qa/dashboard-reversal-v968-1207]
+    paths:
+      - 'projects/dashboard-reversal-v968-1207/**'
+      - '.github/workflows/qa-dashboard-reversal-v968-1207.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: jfcarpiopuntocom/friendly-123
+          ref: af89574ff9c12139bb8e3db4ede6276672cf4d49
+          path: product
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: RED GREEN exact dashboard
+        run: PRODUCT_DIR="$PWD/product" node --test projects/dashboard-reversal-v968-1207/reversal.test.cjs
+      - name: Product untouched
+        working-directory: product
+        run: test -z "$(git status --porcelain)"
