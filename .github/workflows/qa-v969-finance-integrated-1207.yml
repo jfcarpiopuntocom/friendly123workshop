@@ -1,0 +1,79 @@
+name: P0 v969 dashboard and double entry integrated reversal
+on:
+  push:
+    branches: [qa/v968-reversal-projection-parity-1207]
+    paths: ['.github/workflows/qa-v969-finance-integrated-1207.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: jfcarpiopuntocom/friendly-123
+          ref: 59f470d52e2dbb80cb11c9d7b2396ab6851a1d19
+          path: product
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: jfcarpiopuntocom/friendly123lab
+          ref: 350fbe541ae696702c5c5f3336465b091606b897
+          path: finance-lab
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify unchanged source blobs and rerun witnesses on v969
+        run: |
+          test "$(git -C product rev-parse HEAD:docs/cartera.js)" = 0475354c35d352720d352179260fe791f3c3f823
+          test "$(git -C product rev-parse HEAD:docs/plan-pagos.js)" = 2c177da22d18de9292093ddcc3a067f4d67a08ad
+          test "$(git -C product rev-parse HEAD:src/dashboard/dashboard-main.js)" = 970beaee1e04f8294974513dd5326c903cdbe67b
+          for f in projects/dashboard-reversal-v968-1207/reversal.test.cjs projects/v968-reversal-projection-parity-1207/parity.test.cjs; do
+            sed -i 's/af89574ff9c12139bb8e3db4ede6276672cf4d49/59f470d52e2dbb80cb11c9d7b2396ab6851a1d19/g' "$f"
+          done
+          PRODUCT_DIR="$PWD/product" node --test projects/dashboard-reversal-v968-1207/reversal.test.cjs projects/v968-reversal-projection-parity-1207/parity.test.cjs
+      - name: Verify exact double entry Lab
+        run: PRODUCT_DIR="$PWD/product" node --test finance-lab/projects/fiado-double-entry-reversal-v969/parity.test.cjs
+      - name: Apply verified transforms in isolated checkout
+        run: |
+          node - <<'NODE'
+          const fs=require('node:fs'),assert=require('node:assert/strict');
+          const d=fs.readFileSync('projects/dashboard-reversal-v968-1207/reversal.test.cjs','utf8');
+          const p=fs.readFileSync('projects/v968-reversal-projection-parity-1207/parity.test.cjs','utf8');
+          const tx=new Function('assert',d.slice(d.indexOf('function validatedReversalNet'),d.indexOf('module.exports'))+'return transform;')(assert);
+          const f=new Function('assert',p.slice(p.indexOf('function replace('),p.indexOf('const t='))+'return {transformCartera,transformPlan};')(assert);
+          for(const [file,fn] of [['src/dashboard/dashboard-main.js',tx],['docs/cartera.js',f.transformCartera],['docs/plan-pagos.js',f.transformPlan]]){const path='product/'+file,old=fs.readFileSync(path,'utf8');const next=fn(old);assert.notEqual(old,next);fs.writeFileSync(path,next);}
+          NODE
+      - name: Apply exact Lab double entry transformation
+        run: node -e 'const fs=require("node:fs"),p="product/docs/core/ledger.js";fs.writeFileSync(p,require("./finance-lab/projects/fiado-double-entry-reversal-v969/transform.cjs").transform(fs.readFileSync(p,"utf8")));'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+        working-directory: product
+      - run: npm ci --prefix cloudflare-yparty-worker --ignore-scripts --no-audit --no-fund
+        working-directory: product
+      - name: Rebuild served dashboard and app bundles
+        working-directory: product
+        run: |
+          export NODE_PATH="$PWD/cloudflare-yparty-worker/node_modules"
+          node scripts/build-dashboard-entry.cjs
+          node scripts/build-min-scripts.cjs
+          node scripts/gen-manifest.js
+          node scripts/build-dashboard-entry.cjs --check
+          node scripts/build-min-scripts.cjs --check
+          git diff --check
+      - run: npx playwright install --with-deps chromium webkit
+        working-directory: product
+      - name: Existing dashboard and commercial regressions
+        working-directory: product
+        run: node --require ./test/helpers/sin-red-produccion.cjs --test --test-concurrency=2 --test-timeout=120000 test/p0-belen-dashboard-hechos-readonly.test.cjs test/p0-belen-dashboard-hechos-browser.test.cjs test/customer-payment-browser.test.js test/customer-debt-double-entry.test.js test/fiados-pagado-por-consumo-v557.test.js test/cartera-plan-dashboard-fijacion-2026-10-08.test.js test/demo-refresco.test.js
+      - name: Preserve review-only patch
+        working-directory: product
+        run: git diff --binary > ../v969-finance-review.patch
+      - uses: actions/upload-artifact@v4
+        with:
+          name: v969-finance-review-only
+          path: v969-finance-review.patch
