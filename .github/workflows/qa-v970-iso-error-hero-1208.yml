@@ -1,0 +1,72 @@
+name: QA v970 ISO and unavailable hero
+on:
+  push:
+    branches: [qa/v970-iso-error-hero-1208]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: jfcarpiopuntocom/friendly-123
+          ref: 4eb5178d7a6306d14426b9aeb1b29527b7503a13
+          path: product
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: jfcarpiopuntocom/friendly123lab
+          ref: b6e30a94b4198340b9ee312855180ea7c95aacae
+          path: lab
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Exact-source Lab RED GREEN
+        run: PRODUCT_DIR="$PWD/product" node --test lab/projects/v970-iso-error-hero-1208/review.test.cjs
+      - name: Apply exact reviewed transforms
+        run: |
+          node - <<'NODE'
+          const fs=require('node:fs'),t=require('./lab/projects/v970-iso-error-hero-1208/review.test.cjs');
+          for(const [file,fn] of [['docs/core/ledger.js',t.transformLedger],['src/app/app-inline-01.js',t.transformApp],['src/app/app-style-02.css',t.transformCss]]){
+            const p='product/'+file;fs.writeFileSync(p,fn(fs.readFileSync(p,'utf8')));
+          }
+          NODE
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+        working-directory: product
+      - run: npm ci --prefix cloudflare-yparty-worker --ignore-scripts --no-audit --no-fund
+        working-directory: product
+      - name: Rebuild and verify sealed assets
+        working-directory: product
+        run: |
+          export NODE_PATH="$PWD/cloudflare-yparty-worker/node_modules"
+          node scripts/build-app-entry.cjs
+          node scripts/build-dashboard-entry.cjs
+          node scripts/build-min-scripts.cjs
+          node scripts/gen-manifest.js
+          node scripts/build-app-entry.cjs --check
+          node scripts/build-dashboard-entry.cjs --check
+          node scripts/build-min-scripts.cjs --check
+          git diff --check
+          expected=$(printf '%s\n' docs/core/ledger.js docs/core/ledger.min.js src/app/app-inline-01.js docs/app-inline-01.min.js src/app/app-style-02.css docs/app-style-02.min.css docs/version-manifest.json | sort)
+          test "$(git diff --name-only | sort)" = "$expected"
+      - run: npx playwright install --with-deps chromium webkit
+        working-directory: product
+      - name: Native browser error contrast and transition
+        run: PRODUCT_DIR="$PWD/product" node --test projects/v970-iso-error-hero-1208/native.test.cjs
+      - name: Commercial and accounting regression gate
+        working-directory: product
+        run: node --require ./test/helpers/sin-red-produccion.cjs --test --test-concurrency=2 --test-timeout=120000 test/ledger-v1.test.js test/p0-belen-dashboard-hechos-readonly.test.cjs test/p0-belen-dashboard-hechos-browser.test.cjs test/customer-payment-browser.test.js test/customer-debt-double-entry.test.js test/fiados-pagado-por-consumo-v557.test.js test/cartera-plan-dashboard-fijacion-2026-10-08.test.js test/demo-refresco.test.js
+      - name: Preserve review-only patch
+        working-directory: product
+        run: git diff --binary > ../v970-review-fixes.patch
+      - uses: actions/upload-artifact@v4
+        with:
+          name: v970-review-fixes
+          path: v970-review-fixes.patch
+          if-no-files-found: error
