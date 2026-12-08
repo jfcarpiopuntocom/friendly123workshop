@@ -1,0 +1,39 @@
+name: P0 commission conflict evidence matcher
+on:
+  push:
+    branches: [qa/v970-commission-evidence-1208]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: jfcarpiopuntocom/friendly-123
+          ref: a8ab6da6dd604deaa3aa4efd66bff192e0e51a9d
+          path: product
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+        working-directory: product
+      - run: npx playwright install --with-deps chromium webkit
+        working-directory: product
+      - name: Preserve business assertions, update display contract
+        run: |
+          test "$(git -C product rev-parse HEAD:test/dashboard-money-conflicts.test.js)" = 543d74f51d6c1ca8a5c3492d7a254f9a468c463a
+          PRODUCT_DIR="$PWD/product" node projects/v970-commission-evidence-1208/apply.cjs
+      - name: Chromium and WebKit actual app and Dashboard views
+        working-directory: product
+        run: node --require ./test/helpers/sin-red-produccion.cjs --test test/dashboard-money-conflicts.test.js
+      - name: Only test matcher changed
+        working-directory: product
+        run: |
+          test "$(git diff --name-only)" = test/dashboard-money-conflicts.test.js
+          git diff --check
