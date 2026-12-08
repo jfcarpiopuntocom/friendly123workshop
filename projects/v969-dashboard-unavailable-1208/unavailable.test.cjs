@@ -42,7 +42,7 @@ if(require.main===module){
  async function render(src){
   const a=src.indexOf('async function cargarHoy(){'),z=src.indexOf('  const hero = document.getElementById("heroSemaforo");',src.indexOf('  } catch (err) {',a)+1);
   // Execute full function; 503 must return before the successful branch.
-  const end=src.indexOf('\nasync function ',a+1);
+  const end=src.indexOf('\n}',a)+2; assert.ok(end>a);
   const nodes=new Map();
   const doc={getElementById(id){if(!nodes.has(id))nodes.set(id,{textContent:'$99.00',className:'hero-semaforo tag-card verde',style:{borderLeftColor:'green'},setAttribute(){}});return nodes.get(id);}};
   const fn=new Function('document','fetch','API','ubicacionActual','t',src.slice(a,end)+'\nreturn cargarHoy;')(doc,async()=>({ok:false,status:503}),'/api','todas',x=>x);
