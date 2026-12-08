@@ -38,6 +38,7 @@ jobs:
           PRODUCT_DIR="$PWD/product" node lab/projects/v970-unassigned-modal-generation-1208/apply.cjs --apply
           PRODUCT_DIR="$PWD/product" node lab/projects/v970-unassigned-modal-generation-1208/apply.cjs --witness
           PRODUCT_DIR="$PWD/product" node projects/v970-commission-evidence-1208/apply.cjs
+          PRODUCT_DIR="$PWD/product" node projects/v970-commission-evidence-1208/direct-concurrency-witness.cjs
       - name: Build and verify sealed review assets
         working-directory: product
         run: |
