@@ -1,0 +1,93 @@
+name: P0 financial conflict parity compiled browser gate
+on:
+  push:
+    branches: [qa/fiado-reversal-conflict-parity-1208]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: jfcarpiopuntocom/friendly-123
+          ref: 9eee227b6058af08e2c82a69a12df7fa24d6968a
+          path: product
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: jfcarpiopuntocom/friendly123lab
+          ref: c5b0c8dde0d537e20e4eccfd7d27786082c2df0a
+          path: lab
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Exact candidate RED and GREEN
+        run: PRODUCT_DIR="$PWD/product" node --test lab/projects/fiado-reversal-conflict-parity-1208/parity.test.cjs
+      - name: Apply exact Lab transform
+        run: |
+          node - <<'NODE'
+          const fs=require('node:fs'),assert=require('node:assert/strict');
+          const t=fs.readFileSync('lab/projects/fiado-reversal-conflict-parity-1208/parity.test.cjs','utf8');
+          const transform=new Function(t.slice(t.indexOf('function transform('),t.indexOf('async function project('))+'return transform;')();
+          const f='product/docs/cartera.js',src=fs.readFileSync(f,'utf8'),next=transform(src);
+          assert.notEqual(next,src);fs.writeFileSync(f,next);
+          NODE
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+        working-directory: product
+      - run: npm ci --prefix cloudflare-yparty-worker --ignore-scripts --no-audit --no-fund
+        working-directory: product
+      - name: Build and verify served assets
+        working-directory: product
+        run: |
+          export NODE_PATH="$PWD/cloudflare-yparty-worker/node_modules"
+          node scripts/build-app-entry.cjs
+          node scripts/build-dashboard-entry.cjs
+          node scripts/build-min-scripts.cjs
+          node scripts/gen-manifest.js
+          node scripts/build-app-entry.cjs --check
+          node scripts/build-dashboard-entry.cjs --check
+          node scripts/build-min-scripts.cjs --check
+          git diff --check
+      - run: npx playwright install --with-deps chromium webkit
+        working-directory: product
+      - name: Exact conflict scenarios with served bundles in both engines
+        working-directory: product
+        run: |
+          node - <<'NODE'
+          const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium,webkit}=require('playwright');
+          const t=fs.readFileSync('../lab/projects/fiado-reversal-conflict-parity-1208/parity.test.cjs','utf8');
+          const x=new Function(t.slice(t.indexOf('const base='),t.indexOf("test('RED"))+'return {base,cases};')();
+          (async()=>{for(const [name,engine] of [['Chromium',chromium],['WebKit',webkit]]){
+            const browser=await engine.launch();
+            try{
+              const page=await browser.newPage();await page.route('**/*',r=>r.abort());
+              await page.setContent('<html><body>synthetic</body></html>');
+              await page.evaluate(()=>{window.AMG={Hechos:{todos:async()=>window.facts,verificarCadenas:async()=>({ok:true}),verificarCadena:async()=>({ok:true})}}});
+              await page.addScriptTag({path:'docs/cartera.min.js'});await page.addScriptTag({path:'docs/plan-pagos.min.js'});
+              for(const [label,tail,provisional,saldo,paid] of x.cases){
+                for(const reversed of [false,true]){
+                  const facts=[...x.base,...tail];if(reversed)facts.reverse();
+                  const result=await page.evaluate(async hs=>{window.facts=hs;const before=JSON.stringify(hs);const c=await AMG.Cartera.saldoDeCliente('c1',[]),p=await AMG.PlanPagos.estadoDelPlan('c1',Date.UTC(2026,11,4,12));return {saldo:c.saldo,provisional:c.saldoProvisional,paid:p.abonadoDesdeElPlan,unchanged:before===JSON.stringify(hs)}},facts);
+                  assert.deepEqual(result,{saldo,provisional,paid,unchanged:true},name+' '+label);
+                }
+              }
+              console.log(name+' 20/20 served-bundle projections');
+            }finally{await browser.close();}
+          }})().catch(e=>{console.error(e);process.exitCode=1;});
+          NODE
+      - name: Commercial and dashboard regression gate
+        working-directory: product
+        run: node --require ./test/helpers/sin-red-produccion.cjs --test --test-concurrency=2 --test-timeout=120000 test/p0-belen-dashboard-hechos-readonly.test.cjs test/p0-belen-dashboard-hechos-browser.test.cjs test/customer-payment-browser.test.js test/customer-debt-double-entry.test.js test/fiados-pagado-por-consumo-v557.test.js test/cartera-plan-dashboard-fijacion-2026-10-08.test.js test/demo-refresco.test.js
+      - name: Preserve exact review patch
+        working-directory: product
+        run: git diff --binary > ../finance-conflict-review.patch
+      - uses: actions/upload-artifact@v4
+        with:
+          name: finance-conflict-review-only
+          path: finance-conflict-review.patch
