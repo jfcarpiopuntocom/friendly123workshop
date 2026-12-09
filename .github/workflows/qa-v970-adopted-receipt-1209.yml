@@ -1,0 +1,112 @@
+name: P0 v970 adopted receipt integrated gate
+on:
+  push:
+    branches: [qa/v970-adopted-receipt-1209]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: jfcarpiopuntocom/friendly-123
+          ref: ccdcdd4ff011dbd23faf10eda57d2897df73d383
+          path: product
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: jfcarpiopuntocom/friendly123lab
+          ref: f28312bc8626a56c9810b1f2b35c18c14c4233fa
+          path: lab
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - run: npm ci --prefix product --ignore-scripts --no-audit --no-fund
+      - run: npm ci --prefix product/cloudflare-yparty-worker --ignore-scripts --no-audit --no-fund
+      - run: cd product && npx playwright install --with-deps chromium webkit
+      - name: Exact RED witnesses
+        working-directory: product
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = ccdcdd4ff011dbd23faf10eda57d2897df73d383
+          cat ../lab/projects/v970-adopted-receipt-1209/native.append.cjs >> test/p0-belen-idb-live-browser.test.cjs
+          REVIEW3_RED=1 node --require ./test/helpers/sin-red-produccion.cjs --test --test-name-pattern='review3' test/p0-belen-idb-live-browser.test.cjs | tee ../red.tap
+          grep -q '^# pass 6$' ../red.tap
+          grep -q '^# fail 0$' ../red.tap
+          git restore test/p0-belen-idb-live-browser.test.cjs
+      - name: Exact graft and permanent GREEN-only regression admission
+        working-directory: product
+        run: |
+          set -euo pipefail
+          node ../lab/projects/v970-adopted-receipt-1209/apply.cjs .
+          cat ../lab/projects/v970-adopted-receipt-1209/idb.append.cjs >> test/p0-belen-payment-intent-idb.test.cjs
+          node <<'NODE'
+          const fs=require('node:fs'),a=require('node:assert/strict');
+          let s=fs.readFileSync('../lab/projects/v970-adopted-receipt-1209/native.append.cjs','utf8');
+          const once=(s,x,y)=>{a.equal(s.split(x).length,2,x);return s.replace(x,()=>y);};
+          s=once(s,"  const red=process.env.REVIEW3_RED==='1';\n","");
+          s=once(s,"if(scenario==='abort-handoff'&&!red)","if(scenario==='abort-handoff')");
+          const start=s.indexOf('   if(red){'),end=s.indexOf('   }else{',start);
+          a.ok(start>=0&&end>start);
+          s=s.slice(0,start)+'   {\n'+s.slice(end+'   }else{\n'.length);
+          a.ok(!s.includes('REVIEW3_RED')&&!/\bred\b/.test(s));
+          fs.appendFileSync('test/p0-belen-idb-live-browser.test.cjs','\n'+s);
+          const mandatory=fs.readFileSync('scripts/p0-hotfix-tests.cjs','utf8');
+          for(const n of ['p0-belen-idb-live-browser.test.cjs','p0-belen-payment-intent-idb.test.cjs'])a.ok(mandatory.includes("'test/"+n+"'"));
+          NODE
+          export NODE_PATH="$PWD/cloudflare-yparty-worker/node_modules"
+          node --check docs/plan-pagos-ui.js
+          node --check src/pago-intento-idb.mjs
+          node --check test/p0-belen-idb-live-browser.test.cjs
+          node --check test/p0-belen-payment-intent-idb.test.cjs
+          node scripts/build-min-scripts.cjs
+          node scripts/gen-manifest.js
+          node scripts/build-min-scripts.cjs --check
+          node scripts/build-app-entry.cjs --check
+          node scripts/build-dashboard-entry.cjs --check
+          cmp src/pago-intento-idb.mjs docs/pago-intento-idb.mjs
+          git diff --check
+          node -e 'const a=require("node:assert/strict"),cp=require("node:child_process");const files=cp.execSync("git diff --name-only",{encoding:"utf8"}).trim().split("\n").sort();a.deepEqual(files,["docs/plan-pagos-ui.js","docs/plan-pagos-ui.min.js","docs/pago-intento-idb.mjs","docs/version-manifest.json","src/pago-intento-idb.mjs","test/p0-belen-idb-live-browser.test.cjs","test/p0-belen-payment-intent-idb.test.cjs"].sort());'
+      - name: Integrated source and financial regressions
+        working-directory: product
+        run: |
+          set -euo pipefail
+          node --require ./test/helpers/sin-red-produccion.cjs --test --test-reporter=tap --test-concurrency=2 --test-timeout=120000 test/p0-belen-idb-live-browser.test.cjs test/p0-belen-payment-intent-idb.test.cjs test/p0-v970-credit-custody.test.cjs test/p0-v970-credit-demo-app.test.cjs test/p0-v970-credit-real-ledger.test.cjs test/p0-commerce-integrity.test.cjs test/customer-payment-browser.test.js test/dashboard-money-conflicts.test.js test/p0-belen-idb-live-payment.test.cjs test/p0-v970-review-fixes.test.cjs test/ledger-v1.test.js test/p0-belen-dashboard-hechos-browser.test.cjs test/demo-refresco.test.js | tee ../gate.tap
+          grep -q '^# fail 0$' ../gate.tap
+          grep -q '^# skipped 0$' ../gate.tap
+          grep -q '^# cancelled 0$' ../gate.tap
+          test "$(grep -c '^ok .*review3 ' ../gate.tap)" = 8
+      - name: Compiled native browser gate
+        working-directory: product
+        run: |
+          set -euo pipefail
+          F123_TEST_COMPILED=1 node --require ./test/helpers/sin-red-produccion.cjs --test --test-reporter=tap test/p0-belen-idb-live-browser.test.cjs | tee ../compiled.tap
+          grep -q '^# pass 24$' ../compiled.tap
+          grep -q '^# fail 0$' ../compiled.tap
+          grep -q '^# skipped 0$' ../compiled.tap
+          grep -q '^# cancelled 0$' ../compiled.tap
+      - name: Exact review artifact
+        working-directory: product
+        run: |
+          set -euo pipefail
+          git diff --binary > ../review3.patch
+          mkdir -p ../review
+          git diff --name-only | while IFS= read -r name; do mkdir -p "../review/$(dirname "$name")"; cp "$name" "../review/$name"; done
+          (cd ../review && find . -type f -print0 | sort -z | xargs -0 sha256sum > ../review3.sha256)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: v970-review3-exact
+          path: |
+            review3.patch
+            review3.sha256
+            red.tap
+            gate.tap
+            compiled.tap
+            review/
+          if-no-files-found: error
