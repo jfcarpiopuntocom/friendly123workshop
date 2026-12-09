@@ -21,7 +21,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: jfcarpiopuntocom/friendly123lab
-          ref: d7e5694c4da97731f9bb5e8d57bdc8eae245e240
+          ref: 022c18b22e99ba676af380a3a0831449cc4b0434
           path: lab
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -75,12 +75,12 @@ jobs:
           node -e 'const a=require("node:assert/strict"),cp=require("node:child_process"),fs=require("node:fs"),crypto=require("node:crypto");a.deepEqual(cp.execSync("git diff --name-only",{encoding:"utf8"}).trim().split("\n").sort(),["docs/plan-pagos-ui.js","docs/plan-pagos-ui.min.js","docs/version-manifest.json","test/p0-v970-credit-custody.test.cjs","test/p0-v970-credit-real-ledger.test.cjs","test/p0-v970-credit-demo-app.test.cjs"].sort());const m=JSON.parse(fs.readFileSync("docs/version-manifest.json"));a.equal(m.files["./plan-pagos-ui.min.js"],"sha256-"+crypto.createHash("sha256").update(fs.readFileSync("docs/plan-pagos-ui.min.js")).digest("hex"));'
       - run: npx playwright install --with-deps chromium webkit
         working-directory: product
-      - name: Prior integrated 61 checks and 28 permanent native regressions
+      - name: Prior integrated 61 checks and 30 permanent native regressions
         working-directory: product
         run: |
           set -euo pipefail
           node --require ./test/helpers/sin-red-produccion.cjs --test --test-reporter=tap --test-concurrency=2 --test-timeout=120000 test/p0-belen-idb-live-browser.test.cjs test/dashboard-money-conflicts.test.js test/p0-belen-idb-live-payment.test.cjs test/p0-v970-review-fixes.test.cjs test/ledger-v1.test.js test/p0-belen-dashboard-hechos-browser.test.cjs test/demo-refresco.test.js test/p0-v970-credit-custody.test.cjs test/p0-v970-credit-real-ledger.test.cjs test/p0-v970-credit-demo-app.test.cjs | tee ../gate.tap
-          grep -q '^# pass 89$' ../gate.tap
+          grep -q '^# pass 91$' ../gate.tap
           grep -q '^# fail 0$' ../gate.tap
           grep -q '^# skipped 0$' ../gate.tap
       - name: Preserve review-only patch and exact changed files

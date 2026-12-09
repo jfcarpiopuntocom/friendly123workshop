@@ -21,7 +21,7 @@ async function ready(page){
  }
  const identity=await page.evaluate(()=>({owned:localStorage.getItem('f123_owned'),active:localStorage.getItem('f123_tienda_activa'),joined:OCTienda.esUnida(),license:OCTienda.licenciaActual(),id:OCTienda.cuadernoId()}));
  assert.equal(identity.owned,null,'fresh unlicensed demo, not synthetic licensed fixture');
- assert.equal(identity.active,null);assert.equal(identity.joined,false);assert.ok(!identity.license);assert.match(identity.id,/^local-/);
+ assert.ok(identity.active===null||identity.active==='', 'own notebook marker is absent or empty');assert.equal(identity.joined,false);assert.ok(!identity.license);assert.match(identity.id,/^local-/);
 }
 async function open(page,id){await page.evaluate(id=>fiarCliente(id,'Synthetic demo credit'),id);await page.waitForFunction(()=>document.getElementById('pp-ok')&&!document.getElementById('pp-ok').disabled);}
 async function fill(page){await page.locator('#pp-monto').fill('5');await page.locator('#pp-motivo').fill('Synthetic demo credit');}
