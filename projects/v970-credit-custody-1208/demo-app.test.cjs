@@ -42,19 +42,32 @@ for(const [name,engine] of [['Chromium',chromium],['WebKit',webkit]]){
    page.on('pageerror',e=>console.log('DEMO pageerror:',String(e.message)));
    await page.goto(origin+'/index.html',{waitUntil:'load'});
    await ready(page);
-   const id=await page.evaluate(async()=>{const r=await fetch('/api/clientes',{method:'POST',body:JSON.stringify({nombre:'Synthetic demo credit customer'})});const c=await r.json();if(!r.ok||!c.id)throw Error(JSON.stringify(c));return c.id;});
+   // Use canonical seed customer. A custom customer legitimately trips the
+   // ownership guard on reload; never weaken that guard for a test.
+   const id='c01';
+   const baseline=await ledger(page,id);
+   assert.ok(Number.isFinite(baseline.saldo),'canonical seed has readable ledger');
    await page.evaluate(id=>{const raw=fetch.bind(window);window.fetch=async(u,o)=>{const res=await raw(u,o);if(String(u)==='/api/clientes/'+id+'/fiar'&&o?.method==='POST'){window.__sent=JSON.parse(o.body);throw Error('synthetic lost ACK after actual local backend');}return res;};},id);
    await open(page,id);await fill(page);await page.locator('#pp-ok').click();
    await page.waitForFunction(()=>document.getElementById('pp-msg')?.textContent.includes('por confirmar'));
    const first=await ledger(page,id);
-   assert.equal(first.facts.length,1);assert.equal(first.saldo,-5);
-   const op=first.facts[0].datos.opId;assert.match(op,/^customer-credit:/);
+   assert.equal(first.facts.length,baseline.facts.length+1);
+   assert.equal(Math.round(first.saldo*100),Math.round(baseline.saldo*100)-500);
+   const added=first.facts.filter(h=>!baseline.facts.some(b=>b.id===h.id));
+   assert.equal(added.length,1);assert.equal(added[0].datos.monto,5);
+   const op=added[0].datos.opId;assert.match(op,/^customer-credit:/);
+   assert.deepEqual(first.facts.filter(h=>h.id!==added[0].id),baseline.facts);
    await page.reload({waitUntil:'domcontentloaded'});await ready(page);
    await open(page,id);assert.equal(await page.locator('#pp-monto').inputValue(),'5');assert.equal(await page.locator('#pp-monto').isEditable(),false);
    await page.locator('#pp-ok').click();await page.waitForFunction(()=>!document.getElementById('pp-modal-fiar'));
    const recovered=await ledger(page,id);assert.deepEqual(recovered,first,'same immutable ledger after replay');
    await open(page,id);await fill(page);await page.locator('#pp-ok').click();await page.waitForFunction(()=>!document.getElementById('pp-modal-fiar'));
-   const second=await ledger(page,id);assert.equal(second.facts.length,2);assert.equal(second.saldo,-10);assert.equal(new Set(second.facts.map(h=>h.datos.opId)).size,2);
+   const second=await ledger(page,id);
+   assert.equal(second.facts.length,baseline.facts.length+2);
+   assert.equal(Math.round(second.saldo*100),Math.round(baseline.saldo*100)-1000);
+   const newFacts=second.facts.filter(h=>!baseline.facts.some(b=>b.id===h.id));
+   assert.equal(new Set(newFacts.map(h=>h.datos.opId)).size,2);
+   assert.deepEqual(second.facts.find(h=>h.id===added[0].id),added[0]);
   }finally{await browser.close();}
  });
 }
