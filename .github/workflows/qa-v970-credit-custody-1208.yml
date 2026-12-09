@@ -1,0 +1,98 @@
+name: P0 v970 credit custody compiled integrated gate
+on:
+  push:
+    branches: [qa/v970-credit-custody-1208]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: jfcarpiopuntocom/friendly-123
+          ref: a7dc10692f324890a0465d6a8971b4213bee91d0
+          path: product
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: jfcarpiopuntocom/friendly123lab
+          ref: 4fde59dc3ff4092d50ede11fa14bdcee2615fe53
+          path: lab
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+        working-directory: product
+      - run: npm ci --prefix cloudflare-yparty-worker --ignore-scripts --no-audit --no-fund
+        working-directory: product
+      - name: Exact source transfer and permanent regression tests
+        run: |
+          test "$(git -C product rev-parse HEAD:docs/plan-pagos-ui.js)" = 468a7250dee8eb113a1c6ffd6322a26965dafcc6
+          test "$(git -C product rev-parse HEAD:docs/pago-intento-idb.mjs)" = 7383a9b0be3fa8f6d25003dd9956bc98a58a0f0e
+          PRODUCT_DIR="$PWD/product" node lab/projects/v970-credit-custody-1208/apply.cjs
+          node <<'NODE'
+          const fs=require('node:fs'),a=require('node:assert/strict');
+          const once=(s,x,y)=>{a.equal(s.split(x).length,2,'anchor '+x);return s.replace(x,y);};
+          let s=fs.readFileSync('lab/projects/v970-credit-custody-1208/credit-custody.test.cjs','utf8');
+          s=once(s,"const {transform,once}=require('./apply.cjs');\n",'');
+          s=once(s,'const root=process.env.PRODUCT_DIR;',"const root=path.resolve(__dirname,'..');");
+          let i=s.indexOf('const base=fs.readFileSync'),j=s.indexOf("const license=",i);
+          a.ok(i>=0&&j>i);
+          s=s.slice(0,i)+"const source=fs.readFileSync(path.join(root,'docs/plan-pagos-ui.min.js'),'utf8');\nconst idb=fs.readFileSync(path.join(root,'docs/pago-intento-idb.mjs'),'utf8');\n"+s.slice(j);
+          i=s.indexOf(" if(mode==='red'){");j=s.indexOf(" if(mode==='green'||mode==='ignore-abort')",i);a.ok(i>=0&&j>i);
+          s=s.slice(0,i)+s.slice(j);
+          s=s.replace(/if\(mode==='green'\|\|mode==='[^']+'\)/g,'');
+          s=once(s," if(mode==='green'){\n",'');
+          a.ok(s.endsWith(' }\n}\n'));s=s.slice(0,-5)+'}\n';
+          a.ok(!s.includes("mode==="));
+          fs.writeFileSync('product/test/p0-v970-credit-custody.test.cjs',s);
+          let real=fs.readFileSync('projects/v970-credit-custody-1208/real-ledger.test.cjs','utf8');
+          real=once(real,'const root=process.env.PRODUCT_DIR;',"const root=path.resolve(__dirname,'..');");
+          fs.writeFileSync('product/test/p0-v970-credit-real-ledger.test.cjs',real);
+          NODE
+          git -C product add -N test/p0-v970-credit-custody.test.cjs test/p0-v970-credit-real-ledger.test.cjs
+      - name: Rebuild and verify exact served assets and manifest
+        working-directory: product
+        run: |
+          export NODE_PATH="$PWD/cloudflare-yparty-worker/node_modules"
+          node --check docs/plan-pagos-ui.js
+          node --check test/p0-v970-credit-custody.test.cjs
+          node --check test/p0-v970-credit-real-ledger.test.cjs
+          node scripts/build-min-scripts.cjs
+          node scripts/gen-manifest.js
+          node scripts/build-app-entry.cjs --check
+          node scripts/build-dashboard-entry.cjs --check
+          node scripts/build-min-scripts.cjs --check
+          git diff --check
+          node -e 'const a=require("node:assert/strict"),cp=require("node:child_process"),fs=require("node:fs"),crypto=require("node:crypto");a.deepEqual(cp.execSync("git diff --name-only",{encoding:"utf8"}).trim().split("\n").sort(),["docs/plan-pagos-ui.js","docs/plan-pagos-ui.min.js","docs/version-manifest.json","test/p0-v970-credit-custody.test.cjs","test/p0-v970-credit-real-ledger.test.cjs"].sort());const m=JSON.parse(fs.readFileSync("docs/version-manifest.json"));a.equal(m.files["./plan-pagos-ui.min.js"],"sha256-"+crypto.createHash("sha256").update(fs.readFileSync("docs/plan-pagos-ui.min.js")).digest("hex"));'
+      - run: npx playwright install --with-deps chromium webkit
+        working-directory: product
+      - name: Prior integrated 61 checks and 20 permanent native regressions
+        working-directory: product
+        run: |
+          set -euo pipefail
+          node --require ./test/helpers/sin-red-produccion.cjs --test --test-reporter=tap --test-concurrency=2 --test-timeout=120000 test/p0-belen-idb-live-browser.test.cjs test/dashboard-money-conflicts.test.js test/p0-belen-idb-live-payment.test.cjs test/p0-v970-review-fixes.test.cjs test/ledger-v1.test.js test/p0-belen-dashboard-hechos-browser.test.cjs test/demo-refresco.test.js test/p0-v970-credit-custody.test.cjs test/p0-v970-credit-real-ledger.test.cjs | tee ../gate.tap
+          grep -q '^# pass 81$' ../gate.tap
+          grep -q '^# fail 0$' ../gate.tap
+          grep -q '^# skipped 0$' ../gate.tap
+      - name: Preserve review-only patch and exact changed files
+        working-directory: product
+        run: |
+          git diff --binary > ../v970-credit-custody-review.patch
+          mkdir -p ../review
+          git diff --name-only | while IFS= read -r name; do mkdir -p "../review/$(dirname "$name")"; cp "$name" "../review/$name"; done
+          (cd ../review && find . -type f -print0 | sort -z | xargs -0 sha256sum > ../v970-credit-custody.sha256)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: v970-credit-custody-review-only
+          path: |
+            v970-credit-custody-review.patch
+            v970-credit-custody.sha256
+            gate.tap
+            review/
