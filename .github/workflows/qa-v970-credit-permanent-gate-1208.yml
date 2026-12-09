@@ -1,0 +1,56 @@
+name: Workshop permanent credit P0 gate
+on:
+  push:
+    branches: [qa/v970-credit-permanent-gate-1208]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: jfcarpiopuntocom/friendly-123
+          ref: 65220e823dc08a3dfbe56ef3ec90213d5be49761
+          path: product
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: jfcarpiopuntocom/friendly123lab
+          ref: e387b2dcaec660ffac3b7010de25c0e428b07415
+          path: lab
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - name: Exact Lab guard transfer
+        env:
+          PRODUCT_DIR: ${{ github.workspace }}/product
+        run: |
+          node lab/projects/v970-credit-custody-1208/permanent-gate.cjs red
+          node lab/projects/v970-credit-custody-1208/permanent-gate.cjs green
+          git -C product diff --check
+          test "$(git -C product diff --name-only | sort | tr '\n' ' ')" = "scripts/p0-hotfix-tests.cjs test/p0-business-guards-selection.test.cjs "
+          git -C product diff
+          git -C product hash-object scripts/p0-hotfix-tests.cjs test/p0-business-guards-selection.test.cjs
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+        working-directory: product
+      - run: npx playwright install --with-deps chromium webkit
+        working-directory: product
+      - name: Execute native fiado regressions selected by unrelated change
+        working-directory: product
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -t CREDIT < <(node -e 'for(const p of require("./scripts/p0-hotfix-tests.cjs").selectP0Tests(["README.md"])) if(p.startsWith("test/p0-v970-credit-")) console.log(p)')
+          test "${#CREDIT[@]}" -eq 3
+          printf '%s\n' "${CREDIT[@]}"
+          node --test --test-concurrency=2 "${CREDIT[@]}" test/p0-business-guards-selection.test.cjs | tee /tmp/credit-permanent.tap
+          grep -Fx '# tests 33' /tmp/credit-permanent.tap
+          grep -Fx '# pass 33' /tmp/credit-permanent.tap
+          grep -Fx '# fail 0' /tmp/credit-permanent.tap
+          grep -Fx '# skipped 0' /tmp/credit-permanent.tap
