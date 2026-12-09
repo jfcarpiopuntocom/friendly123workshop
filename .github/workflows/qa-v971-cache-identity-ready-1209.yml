@@ -1,0 +1,83 @@
+name: QA v971 exact seal and candidate guard transfer
+on:
+  push:
+    branches: [qa/v971-cache-identity-ready-1209]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: jfcarpiopuntocom/friendly-123
+          ref: a02258c7a9779ebe000978f19ae72b33761d5d07
+          fetch-depth: 2
+          path: product
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: jfcarpiopuntocom/friendly123lab
+          ref: 85f6fd7e3222be3641ce9bab98f696f8abe658b5
+          path: lab
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - name: Recreate four already-tested bytes and verify exact digests
+        run: |
+          set -euo pipefail
+          node lab/projects/v970-cache-generation-1209/seal.cjs product
+          cd product/docs
+          sha256sum -c <<'SHA'
+          594751bd3b50f0895efba87cc8a6412f9f8ac03f45db1efb9ed4ce2c609dff6d  dashboard.html
+          722b06adc57b989310150957ea62b7859b88c772eb60c49170e9a4945007eb5d  sw.js
+          86ff6fef661a0f0281e1858a3371de0a3add089d4fcc8facfa98f4ae1e642e6c  version-manifest.json
+          b4ae597730699766189289d9bc2eff42d22f66c9c6db99e8d5ee7526a2dc8216  version.json
+          SHA
+      - name: RED old candidate QA assertion; GREEN only the exact identity line
+        working-directory: product
+        run: |
+          set -euo pipefail
+          node <<'NODE'
+          const fs=require('node:fs'),a=require('node:assert/strict'),cp=require('node:child_process'),crypto=require('node:crypto');
+          const f='.github/workflows/qa-finance-product-1208.yml';
+          const s=fs.readFileSync(f,'utf8');
+          a.equal(crypto.createHash('sha1').update('blob '+Buffer.byteLength(s)+'\0').update(s).digest('hex'),'172e1f2c5553d80554d05fdb7d448bbd96dff77e');
+          const matches=s.split('\n').filter(l=>l.includes('node -e')&&l.includes('a.equal(v.version'));
+          a.equal(matches.length,1);
+          const old=matches[0];
+          const next=old.replace('v0.9.70','v0.9.71').replace('f123-shell-v970','f123-shell-v971').replace('golden508','golden509');
+          a.notEqual(next,old);
+          const command=l=>l.trim().match(/^node -e '(.*)'$/)[1];
+          const execute=l=>cp.spawnSync(process.execPath,['-e',command(l)],{encoding:'utf8'});
+          const red=execute(old);a.equal(red.status,1);a.match(red.stderr,/ERR_ASSERTION/);
+          console.log('RED: original QA workflow rejects new identity');
+          a.equal(s.split(old).length,2);
+          fs.writeFileSync(f,s.replace(old,next));
+          const green=execute(next);a.equal(green.status,0,green.stderr);
+          console.log('GREEN: exact QA identity line updated, all other workflow bytes unchanged');
+          NODE
+          git diff --check
+          node -e 'const a=require("node:assert/strict"),cp=require("node:child_process");a.deepEqual(cp.execSync("git diff --name-only",{encoding:"utf8"}).trim().split("\n").sort(),[".github/workflows/qa-finance-product-1208.yml","docs/dashboard.html","docs/sw.js","docs/version-manifest.json","docs/version.json"]);'
+          git diff --exit-code -- docs/plan-pagos-ui.min.js docs/pago-intento-idb.mjs src/pago-intento-idb.mjs
+      - name: Package exact five-file review-only transfer
+        working-directory: product
+        run: |
+          set -euo pipefail
+          mkdir -p ../review/docs ../review/.github/workflows
+          cp docs/{dashboard.html,sw.js,version-manifest.json,version.json} ../review/docs/
+          cp .github/workflows/qa-finance-product-1208.yml ../review/.github/workflows/
+          git diff --binary > ../seal.patch
+          (cd ../review && find . -type f -print0 | sort -z | xargs -0 sha256sum > ../seal.sha256)
+          cat ../seal.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: v971-five-file-review-only
+          include-hidden-files: true
+          path: |
+            review/
+            seal.patch
+            seal.sha256
+          if-no-files-found: error
