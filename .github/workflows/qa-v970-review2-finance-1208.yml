@@ -1,0 +1,112 @@
+name: P0 v970 review2 exact compiled integrated gate
+on:
+  push:
+    branches: [qa/v970-review2-finance-1208]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: jfcarpiopuntocom/friendly-123
+          ref: 8b1ba75cc7f19df937cc9bce276eb7c3f9dbb9fb
+          path: product
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: jfcarpiopuntocom/friendly123lab
+          ref: 5d123ad17e447f60372f48d965d4bc04fc702ccd
+          path: lab
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+        working-directory: product
+      - run: npm ci --prefix cloudflare-yparty-worker --ignore-scripts --no-audit --no-fund
+        working-directory: product
+      - name: Exact transfer and permanent regression admission
+        run: |
+          MODE=green PRODUCT_DIR="$PWD/product" node lab/projects/v970-review2-finance-1208/apply.cjs
+          node <<'NODE'
+          const fs=require('node:fs'),a=require('node:assert/strict');
+          const once=(s,x,y)=>{a.equal(s.split(x).length,2,x);return s.replace(x,()=>y);};
+          const root='lab/projects/v970-review2-finance-1208/';
+          let cross=fs.readFileSync(root+'cross-tests.cjs','utf8');
+          cross=once(cross,"const redCross=process.env.REVIEW2_RED==='1';\n","");
+          const red=cross.split('\n').find(l=>l.includes('if(redCross)'));
+          a.ok(red);cross=once(cross,red+'\n','');
+          const browser='product/test/p0-belen-idb-live-browser.test.cjs';
+          let base=fs.readFileSync(browser,'utf8');
+          base=once(base,"path.join(__dirname,'../docs',name)","path.join(__dirname,'../docs',name==='plan-pagos-ui.js'&&process.env.F123_TEST_COMPILED==='1'?'plan-pagos-ui.min.js':name)");
+          fs.writeFileSync(browser,base+'\n'+cross);
+          let dates=fs.readFileSync(root+'date-tests.cjs','utf8');
+          dates=once(dates," const red=process.env.REVIEW2_RED==='1';\n","");
+          dates=once(dates,"const ok=red?old:valid","const ok=valid");
+          dates=once(dates,"for(const [fecha,valid,old]","for(const [fecha,valid]");
+          fs.appendFileSync('product/test/p0-commerce-integrity.test.cjs','\n{\n'+dates+'\n}\n');
+          const mandatory=fs.readFileSync('product/scripts/p0-hotfix-tests.cjs','utf8');
+          for(const name of ['p0-belen-idb-live-browser.test.cjs','p0-commerce-integrity.test.cjs'])a.ok(mandatory.includes("'test/"+name+"'"));
+          NODE
+      - name: Rebuild and verify served assets and manifest
+        working-directory: product
+        run: |
+          export NODE_PATH="$PWD/cloudflare-yparty-worker/node_modules"
+          node --check docs/plan-pagos-ui.js
+          node --check docs/pago-intento-idb.mjs
+          node --check docs/core/ledger.js
+          node --check test/p0-belen-idb-live-browser.test.cjs
+          node --check test/p0-commerce-integrity.test.cjs
+          node scripts/build-min-scripts.cjs
+          node scripts/gen-manifest.js
+          node scripts/build-app-entry.cjs --check
+          node scripts/build-dashboard-entry.cjs --check
+          node scripts/build-min-scripts.cjs --check
+          git diff --check
+          git diff --stat
+          node -e 'const a=require("node:assert/strict"),cp=require("node:child_process");const files=cp.execSync("git diff --name-only",{encoding:"utf8"}).trim().split("\n");const required=["docs/plan-pagos-ui.js","docs/plan-pagos-ui.min.js","docs/pago-intento-idb.mjs","docs/core/ledger.js","docs/version-manifest.json","test/p0-belen-idb-live-browser.test.cjs","test/p0-commerce-integrity.test.cjs"];for(const f of required)a.ok(files.includes(f),f);a.ok(files.every(f=>required.includes(f)||f==="docs/core/ledger.min.js"),JSON.stringify(files));'
+      - run: npx playwright install --with-deps chromium webkit
+        working-directory: product
+      - name: Integrated source and real demo / ledger regressions
+        working-directory: product
+        run: |
+          set -euo pipefail
+          node --require ./test/helpers/sin-red-produccion.cjs --test --test-reporter=tap --test-concurrency=2 --test-timeout=120000 test/p0-belen-idb-live-browser.test.cjs test/dashboard-money-conflicts.test.js test/p0-belen-idb-live-payment.test.cjs test/p0-v970-review-fixes.test.cjs test/ledger-v1.test.js test/p0-belen-dashboard-hechos-browser.test.cjs test/demo-refresco.test.js test/p0-v970-credit-custody.test.cjs test/p0-v970-credit-real-ledger.test.cjs test/p0-v970-credit-demo-app.test.cjs | tee ../gate.tap
+          grep -q '^# pass 97$' ../gate.tap
+          grep -q '^# fail 0$' ../gate.tap
+          grep -q '^# skipped 0$' ../gate.tap
+      - name: Mandatory commerce and compiled cross-kind gate
+        working-directory: product
+        run: |
+          set -euo pipefail
+          node --require ./test/helpers/sin-red-produccion.cjs --test --test-reporter=tap --test-concurrency=2 test/p0-commerce-integrity.test.cjs | tee ../commerce.tap
+          grep -q 'ok .*review2 timestamp ordering' ../commerce.tap
+          grep -q '^# fail 0$' ../commerce.tap
+          grep -q '^# skipped 0$' ../commerce.tap
+          F123_TEST_COMPILED=1 node --require ./test/helpers/sin-red-produccion.cjs --test --test-reporter=tap --test-concurrency=2 test/p0-belen-idb-live-browser.test.cjs | tee ../compiled.tap
+          grep -q '^# pass 18$' ../compiled.tap
+          grep -q '^# fail 0$' ../compiled.tap
+          grep -q '^# skipped 0$' ../compiled.tap
+      - name: Exact review artifact
+        working-directory: product
+        run: |
+          git diff --binary > ../review2.patch
+          mkdir -p ../review
+          git diff --name-only | while IFS= read -r name; do mkdir -p "../review/$(dirname "$name")"; cp "$name" "../review/$name"; done
+          (cd ../review && find . -type f -print0 | sort -z | xargs -0 sha256sum > ../review2.sha256)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: v970-review2-exact
+          path: |
+            review2.patch
+            review2.sha256
+            gate.tap
+            commerce.tap
+            compiled.tap
+            review/
