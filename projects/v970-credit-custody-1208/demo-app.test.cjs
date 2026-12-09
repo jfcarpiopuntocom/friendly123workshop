@@ -1,0 +1,50 @@
+'use strict';
+const {test}=require('node:test'),assert=require('node:assert/strict');
+const fs=require('node:fs'),path=require('node:path');
+const {createRequire}=require('node:module');
+const root=process.env.PRODUCT_DIR||path.resolve(__dirname,'..');
+const docs=path.join(root,'docs');
+const {chromium,webkit}=createRequire(path.join(root,'package.json'))('playwright');
+const origin='https://demo-credit.synthetic.test';
+const types={'.html':'text/html','.js':'application/javascript','.mjs':'application/javascript','.css':'text/css','.json':'application/json','.webp':'image/webp','.png':'image/png','.svg':'image/svg+xml','.woff2':'font/woff2'};
+async function ready(page){
+ await page.waitForFunction(()=>window.AMG?.Hechos&&window.fiarCliente&&window.OCI18n&&window.OCTienda?.cuadernoId&&window.OCAuth,{},{timeout:30000});
+ await page.evaluate(()=>{OCAuth.rolActual=()=> 'dueno';OCI18n.setLang('es');document.getElementById('oc-gate')?.remove();});
+ const identity=await page.evaluate(()=>({owned:localStorage.getItem('f123_owned'),active:localStorage.getItem('f123_tienda_activa'),joined:OCTienda.esUnida(),license:OCTienda.licenciaActual(),id:OCTienda.cuadernoId()}));
+ assert.equal(identity.owned,null,'fresh unlicensed demo, not synthetic licensed fixture');
+ assert.equal(identity.active,null);assert.equal(identity.joined,false);assert.ok(!identity.license);assert.match(identity.id,/^local-/);
+}
+async function open(page,id){await page.evaluate(id=>fiarCliente(id,'Synthetic demo credit'),id);await page.waitForFunction(()=>document.getElementById('pp-ok')&&!document.getElementById('pp-ok').disabled);}
+async function fill(page){await page.locator('#pp-monto').fill('5');await page.locator('#pp-motivo').fill('Synthetic demo credit');}
+async function ledger(page,id){return page.evaluate(async id=>{const facts=(await AMG.Hechos.todos()).filter(h=>h.tipo==='cartera_cargo'&&h.datos.clienteId===id);const info=await (await fetch('/api/clientes/'+id+'/cartera')).json();return {facts,saldo:info.saldo};},id);}
+for(const [name,engine] of [['Chromium',chromium],['WebKit',webkit]]){
+ test(name+' full unlicensed demo app: real mock backend, lost ACK reload, new equal credit',{timeout:120000},async()=>{
+  const browser=await engine.launch({headless:true});
+  try{
+   const ctx=await browser.newContext({serviceWorkers:'block'});
+   await ctx.route('**/*',async route=>{
+    const u=new URL(route.request().url());
+    if(u.origin!==origin)return route.abort();
+    const f=path.resolve(docs,'.'+decodeURIComponent(u.pathname==='/'?'/index.html':u.pathname));
+    if(!f.startsWith(docs+path.sep)||!fs.existsSync(f)||!fs.statSync(f).isFile())return route.fulfill({status:404,body:'synthetic missing static asset'});
+    return route.fulfill({status:200,contentType:types[path.extname(f)]||'application/octet-stream',path:f});
+   });
+   const page=await ctx.newPage();
+   await page.goto(origin+'/index.html',{waitUntil:'domcontentloaded'});
+   await ready(page);
+   const id=await page.evaluate(async()=>{const r=await fetch('/api/clientes',{method:'POST',body:JSON.stringify({nombre:'Synthetic demo credit customer'})});const c=await r.json();if(!r.ok||!c.id)throw Error(JSON.stringify(c));return c.id;});
+   await page.evaluate(id=>{const raw=fetch.bind(window);window.fetch=async(u,o)=>{const res=await raw(u,o);if(String(u)==='/api/clientes/'+id+'/fiar'&&o?.method==='POST'){window.__sent=JSON.parse(o.body);throw Error('synthetic lost ACK after actual local backend');}return res;};},id);
+   await open(page,id);await fill(page);await page.locator('#pp-ok').click();
+   await page.waitForFunction(()=>document.getElementById('pp-msg')?.textContent.includes('por confirmar'));
+   const first=await ledger(page,id);
+   assert.equal(first.facts.length,1);assert.equal(first.saldo,-5);
+   const op=first.facts[0].datos.opId;assert.match(op,/^customer-credit:/);
+   await page.reload({waitUntil:'domcontentloaded'});await ready(page);
+   await open(page,id);assert.equal(await page.locator('#pp-monto').inputValue(),'5');assert.equal(await page.locator('#pp-monto').isEditable(),false);
+   await page.locator('#pp-ok').click();await page.waitForFunction(()=>!document.getElementById('pp-modal-fiar'));
+   const recovered=await ledger(page,id);assert.deepEqual(recovered,first,'same immutable ledger after replay');
+   await open(page,id);await fill(page);await page.locator('#pp-ok').click();await page.waitForFunction(()=>!document.getElementById('pp-modal-fiar'));
+   const second=await ledger(page,id);assert.equal(second.facts.length,2);assert.equal(second.saldo,-10);assert.equal(new Set(second.facts.map(h=>h.datos.opId)).size,2);
+  }finally{await browser.close();}
+ });
+}
