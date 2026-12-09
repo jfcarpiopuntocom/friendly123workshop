@@ -8,8 +8,17 @@ const {chromium,webkit}=createRequire(path.join(root,'package.json'))('playwrigh
 const origin='https://demo-credit.synthetic.test';
 const types={'.html':'text/html','.js':'application/javascript','.mjs':'application/javascript','.css':'text/css','.json':'application/json','.webp':'image/webp','.png':'image/png','.svg':'image/svg+xml','.woff2':'font/woff2'};
 async function ready(page){
- await page.waitForFunction(()=>window.AMG?.Hechos&&window.fiarCliente&&window.OCI18n&&window.OCTienda?.cuadernoId&&window.OCAuth,{},{timeout:30000});
- await page.evaluate(()=>{OCAuth.rolActual=()=> 'dueno';OCI18n.setLang('es');document.getElementById('oc-gate')?.remove();});
+ await page.waitForFunction(()=>window.OCAuth&&window.OCI18n&&document.getElementById('oc-pad'),null,{timeout:15000});
+ await page.evaluate(()=>OCI18n.setLang('es'));
+ if(await page.locator('#oc-gate').isVisible()){
+  for(const digit of ['4','5','6'])await page.locator('#oc-pad button[data-d="'+digit+'"]').click();
+ }
+ try{
+  await page.waitForFunction(()=>window.__ocPostPinListo===true&&window.AMG?.Hechos&&window.fiarCliente&&window.OCTienda?.cuadernoId&&window.OCAuth.esDemo(),null,{timeout:30000});
+ }catch(e){
+  const state=await page.evaluate(()=>({role:window.OCAuth?.rolActual(),demo:window.OCAuth?.esDemo(),postPin:window.__ocPostPinListo,hechos:!!window.AMG?.Hechos,fiar:typeof window.fiarCliente,gate:document.getElementById('oc-msg')?.textContent}));
+  throw Error('Real demo boot failed: '+JSON.stringify(state),{cause:e});
+ }
  const identity=await page.evaluate(()=>({owned:localStorage.getItem('f123_owned'),active:localStorage.getItem('f123_tienda_activa'),joined:OCTienda.esUnida(),license:OCTienda.licenciaActual(),id:OCTienda.cuadernoId()}));
  assert.equal(identity.owned,null,'fresh unlicensed demo, not synthetic licensed fixture');
  assert.equal(identity.active,null);assert.equal(identity.joined,false);assert.ok(!identity.license);assert.match(identity.id,/^local-/);
@@ -30,7 +39,8 @@ for(const [name,engine] of [['Chromium',chromium],['WebKit',webkit]]){
     return route.fulfill({status:200,contentType:types[path.extname(f)]||'application/octet-stream',path:f});
    });
    const page=await ctx.newPage();
-   await page.goto(origin+'/index.html',{waitUntil:'domcontentloaded'});
+   page.on('pageerror',e=>console.log('DEMO pageerror:',String(e.message)));
+   await page.goto(origin+'/index.html',{waitUntil:'load'});
    await ready(page);
    const id=await page.evaluate(async()=>{const r=await fetch('/api/clientes',{method:'POST',body:JSON.stringify({nombre:'Synthetic demo credit customer'})});const c=await r.json();if(!r.ok||!c.id)throw Error(JSON.stringify(c));return c.id;});
    await page.evaluate(id=>{const raw=fetch.bind(window);window.fetch=async(u,o)=>{const res=await raw(u,o);if(String(u)==='/api/clientes/'+id+'/fiar'&&o?.method==='POST'){window.__sent=JSON.parse(o.body);throw Error('synthetic lost ACK after actual local backend');}return res;};},id);
