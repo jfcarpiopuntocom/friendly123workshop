@@ -1,0 +1,94 @@
+name: QA v971 exact release identity and SW continuity
+on:
+  push:
+    branches: [qa/v971-cache-identity-1209]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: jfcarpiopuntocom/friendly-123
+          ref: a02258c7a9779ebe000978f19ae72b33761d5d07
+          fetch-depth: 2
+          path: product
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: jfcarpiopuntocom/friendly123lab
+          ref: 85f6fd7e3222be3641ce9bab98f696f8abe658b5
+          path: lab
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - run: npm ci --prefix product --ignore-scripts --no-audit --no-fund
+      - run: npm ci --prefix product/cloudflare-yparty-worker --ignore-scripts --no-audit --no-fund
+      - run: cd product && npx playwright install --with-deps chromium webkit
+      - name: Exact four-file seal from independently verified Lab artifact
+        run: |
+          set -euo pipefail
+          node lab/projects/v970-cache-generation-1209/seal.cjs product
+          cd product/docs
+          sha256sum -c <<'SHA'
+          594751bd3b50f0895efba87cc8a6412f9f8ac03f45db1efb9ed4ce2c609dff6d  dashboard.html
+          722b06adc57b989310150957ea62b7859b88c772eb60c49170e9a4945007eb5d  sw.js
+          86ff6fef661a0f0281e1858a3371de0a3add089d4fcc8facfa98f4ae1e642e6c  version-manifest.json
+          b4ae597730699766189289d9bc2eff42d22f66c9c6db99e8d5ee7526a2dc8216  version.json
+          SHA
+      - name: Reproduce old versus corrected release bytes in real browser engines
+        run: |
+          set -euo pipefail
+          node --test --test-reporter=tap lab/projects/v970-cache-generation-1209/cache-handoff.test.cjs | tee sw-transition.tap
+          grep -q '^# pass 2$' sw-transition.tap
+          grep -q '^# fail 0$' sw-transition.tap
+      - name: Existing PIN update, SW affinity, install, identity and payment contracts
+        working-directory: product
+        run: |
+          set -euo pipefail
+          git fetch --depth 1 origin 89551cc07db38e0eaa8c8f690f17720c3097ab1f
+          node --test --test-reporter=tap --test-concurrency=2 test/e2-sw-real-browser.test.cjs test/p0-sw-document-affinity.test.cjs test/p0-sw-identity-protocol.test.cjs test/p0-sw-install-manifest.test.cjs test/p0-belen-payment-intent-idb.test.cjs | tee ../gate.tap
+          grep -q '^# fail 0$' ../gate.tap
+          grep -q '^# skipped 0$' ../gate.tap
+          grep -q '^# cancelled 0$' ../gate.tap
+      - name: Existing compiled finance regression with exact candidate identity
+        working-directory: product
+        run: |
+          set -euo pipefail
+          F123_TEST_COMPILED=1 node --require ./test/helpers/sin-red-produccion.cjs --test --test-reporter=tap test/p0-belen-idb-live-browser.test.cjs | tee ../compiled.tap
+          grep -q '^# pass 24$' ../compiled.tap
+          grep -q '^# fail 0$' ../compiled.tap
+          grep -q '^# skipped 0$' ../compiled.tap
+          grep -q '^# cancelled 0$' ../compiled.tap
+      - name: Verify no finance or product code drift and save exact review artifact
+        working-directory: product
+        run: |
+          set -euo pipefail
+          export NODE_PATH="$PWD/cloudflare-yparty-worker/node_modules"
+          node scripts/build-min-scripts.cjs --check
+          node scripts/build-app-entry.cjs --check
+          node scripts/build-dashboard-entry.cjs --check
+          git diff --check
+          git diff --exit-code -- docs/plan-pagos-ui.min.js docs/pago-intento-idb.mjs src/pago-intento-idb.mjs
+          node -e 'const a=require("node:assert/strict"),cp=require("node:child_process");a.deepEqual(cp.execSync("git diff --name-only",{encoding:"utf8"}).trim().split("\n").sort(),["docs/dashboard.html","docs/sw.js","docs/version-manifest.json","docs/version.json"]);'
+          mkdir -p ../review/docs
+          cp docs/{dashboard.html,sw.js,version-manifest.json,version.json} ../review/docs/
+          git diff --binary > ../seal.patch
+          (cd ../review && find . -type f -print0 | sort -z | xargs -0 sha256sum > ../seal.sha256)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: v971-exact-review
+          path: |
+            review/
+            seal.patch
+            seal.sha256
+            sw-transition.tap
+            gate.tap
+            compiled.tap
+          if-no-files-found: error
