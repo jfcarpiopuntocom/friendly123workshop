@@ -21,7 +21,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: jfcarpiopuntocom/friendly123lab
-          ref: 5d123ad17e447f60372f48d965d4bc04fc702ccd
+          ref: 78dc4a75c4659e0e6eac21a4af6db7bd860ef694
           path: lab
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -34,6 +34,8 @@ jobs:
       - name: Exact transfer and permanent regression admission
         run: |
           MODE=green PRODUCT_DIR="$PWD/product" node lab/projects/v970-review2-finance-1208/apply.cjs
+          cmp product/src/pago-intento-idb.mjs product/docs/pago-intento-idb.mjs
+          cat lab/projects/v970-review2-finance-1208/idb-contract.cjs >> product/test/p0-belen-payment-intent-idb.test.cjs
           node <<'NODE'
           const fs=require('node:fs'),a=require('node:assert/strict');
           const once=(s,x,y)=>{a.equal(s.split(x).length,2,x);return s.replace(x,()=>y);};
@@ -60,6 +62,8 @@ jobs:
           export NODE_PATH="$PWD/cloudflare-yparty-worker/node_modules"
           node --check docs/plan-pagos-ui.js
           node --check docs/pago-intento-idb.mjs
+          node --check src/pago-intento-idb.mjs
+          node --check test/p0-belen-payment-intent-idb.test.cjs
           node --check docs/core/ledger.js
           node --check test/p0-belen-idb-live-browser.test.cjs
           node --check test/p0-commerce-integrity.test.cjs
@@ -70,7 +74,7 @@ jobs:
           node scripts/build-min-scripts.cjs --check
           git diff --check
           git diff --stat
-          node -e 'const a=require("node:assert/strict"),cp=require("node:child_process");const files=cp.execSync("git diff --name-only",{encoding:"utf8"}).trim().split("\n");const required=["docs/plan-pagos-ui.js","docs/plan-pagos-ui.min.js","docs/pago-intento-idb.mjs","docs/core/ledger.js","docs/version-manifest.json","test/p0-belen-idb-live-browser.test.cjs","test/p0-commerce-integrity.test.cjs"];for(const f of required)a.ok(files.includes(f),f);a.ok(files.every(f=>required.includes(f)||f==="docs/core/ledger.min.js"),JSON.stringify(files));'
+          node -e 'const a=require("node:assert/strict"),cp=require("node:child_process");const files=cp.execSync("git diff --name-only",{encoding:"utf8"}).trim().split("\n");const required=["docs/plan-pagos-ui.js","docs/plan-pagos-ui.min.js","docs/pago-intento-idb.mjs","docs/core/ledger.js","docs/version-manifest.json","test/p0-belen-idb-live-browser.test.cjs","test/p0-commerce-integrity.test.cjs","src/pago-intento-idb.mjs","test/p0-belen-payment-intent-idb.test.cjs"];for(const f of required)a.ok(files.includes(f),f);a.ok(files.every(f=>required.includes(f)||f==="docs/core/ledger.min.js"),JSON.stringify(files));'
       - run: npx playwright install --with-deps chromium webkit
         working-directory: product
       - name: Integrated source and real demo / ledger regressions
@@ -93,6 +97,15 @@ jobs:
           grep -q '^# pass 18$' ../compiled.tap
           grep -q '^# fail 0$' ../compiled.tap
           grep -q '^# skipped 0$' ../compiled.tap
+      - name: Canonical source parity and mandatory IDB contract
+        working-directory: product
+        run: |
+          set -euo pipefail
+          cmp src/pago-intento-idb.mjs docs/pago-intento-idb.mjs
+          node --test --test-reporter=tap test/p0-belen-payment-intent-idb.test.cjs | tee ../idb.tap
+          grep -q '^# pass 8$' ../idb.tap
+          grep -q '^# fail 0$' ../idb.tap
+          grep -q '^# skipped 0$' ../idb.tap
       - name: Exact review artifact
         working-directory: product
         run: |
@@ -109,4 +122,5 @@ jobs:
             gate.tap
             commerce.tap
             compiled.tap
+            idb.tap
             review/
