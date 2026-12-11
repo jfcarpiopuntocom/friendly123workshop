@@ -1,0 +1,3 @@
+# P0 synthetic regression — registry own keys
+Base product bb11ca8f84d0064fa8ecea957c9430f37bc45d98, blob 4a8ce81ca7c49285802a7507a063d2f73561b101.
+Executable V8 harness used exact module with a deterministic fingerprint double and in-memory storage. A valid synthetic identifier matching an inherited Object property was rejected; own-property lookup and explicit own-property insertion made it accepted. Ordinary reporting, absorption revision progression and panel activation precedence remained unchanged in that harness. Not a production exploit claim; reachability through actual device ID generation is unverified. Native storage, genuine HMAC and integration tests remain pending. No release or client writes.
