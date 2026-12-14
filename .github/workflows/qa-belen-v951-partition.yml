@@ -1,0 +1,40 @@
+name: Workshop Belen v951 nullable beneficiary
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'projects/belen-v951-partition-20261202/**'
+      - '.github/workflows/qa-belen-v951-partition.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.head_ref == 'qa/belen-v951-payee-partition-1202'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: jfcarpiopuntocom/friendly-123
+          ref: 8b38c58830cac4b6bbf2a9c4f7a4d781444d3fd8
+          path: product
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Exact source and Lab properties
+        run: |
+          test "$(git -C product hash-object docs/core/payout-ledger.js)" = 4d81fe67773cbb624f832349b6135faaf5d6c024
+          PRODUCT_DIR="$PWD/product" node --test projects/belen-v951-partition-20261202/partition.property.test.cjs
+      - name: Apply exact one-line graft
+        run: |
+          node projects/belen-v951-partition-20261202/injerto.cjs product/docs/core/payout-ledger.js
+          node --check product/docs/core/payout-ledger.js
+          git -C product diff --check
+          test "$(git -C product diff --name-only)" = docs/core/payout-ledger.js
+      - name: Existing ledger regressions
+        working-directory: product
+        run: node --test test/ledger-v1.test.js test/payout-ledger-v448.test.js test/p0-v767-payout-devoluciones-agrupadas.test.js test/finance-stability-core.test.js test/house-business-result.test.js
