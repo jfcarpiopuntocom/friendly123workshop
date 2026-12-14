@@ -1,0 +1,83 @@
+name: Workshop Belen v952 combined economic invariants
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'projects/belen-v952-combined-20261202/**'
+      - '.github/workflows/qa-belen-v952-combined.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.head_ref == 'qa/belen-v952-combined-1202'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: jfcarpiopuntocom/friendly-123
+          ref: 9055749c8f48bd32b4b2be96f71fd23b09e8f220
+          path: product
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: jfcarpiopuntocom/friendly123workshop
+          ref: 2a676a32dbdaf5a390b8f847746c4cc9eeb9b3c3
+          path: payee
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: jfcarpiopuntocom/friendly123workshop
+          ref: d138f7ad21d61914db5e27353b706d45ffb879a9
+          path: partition
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: jfcarpiopuntocom/friendly123workshop
+          ref: 8cfd175c1091e13f889b508056da3a20cca8034d
+          path: direct
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Combined RED GREEN independent oracle
+        run: |
+          set -euo pipefail
+          test "$(git -C product rev-parse HEAD)" = 9055749c8f48bd32b4b2be96f71fd23b09e8f220
+          test "$(git -C product hash-object docs/core/payout-ledger.js)" = 4d81fe67773cbb624f832349b6135faaf5d6c024
+          test "$(git -C product hash-object docs/plan-pagos-ui.js)" = 1c58566f813e954d152a0eafea7fd018fcbb6318
+          test "$(git -C product hash-object src/dashboard/dashboard-main.js)" = 1718a9030f76a23a9fa22b8270d9f6fedcb8e054
+          PRODUCT_DIR="$PWD/product" PAYEE_GRAFT="$PWD/payee/projects/belen-v951-payee-20261201/injerto.cjs" PARTITION_GRAFT="$PWD/partition/projects/belen-v951-partition-20261202/injerto.cjs" node --test projects/belen-v952-combined-20261202/combined.property.test.cjs
+          PRODUCT_DIR="$PWD/product" node --test payee/projects/belen-v951-payee-20261201/payee-conservation.test.cjs payee/projects/belen-v951-payee-20261201/dashboard-payee-parity.test.cjs partition/projects/belen-v951-partition-20261202/partition.property.test.cjs direct/projects/belen-v950-direct-resume-20261201/exact-payment.test.cjs direct/projects/belen-v950-direct-resume-20261201/exact-payment-v2.test.cjs
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+        working-directory: product
+      - name: Historical original and isolated combined grafts
+        run: |
+          set -euo pipefail
+          cp product/docs/core/payout-ledger.js "$RUNNER_TEMP/baseline-ledger.js"
+          (cd product && node --test test/p0-v767-payout-devoluciones-agrupadas.test.js)
+          node payee/projects/belen-v951-payee-20261201/injerto.cjs product/docs/core/payout-ledger.js
+          node partition/projects/belen-v951-partition-20261202/injerto.cjs product/docs/core/payout-ledger.js
+          node direct/projects/belen-v950-direct-resume-20261201/belen-v950-direct-resume-v2.cjs product/docs/plan-pagos-ui.js
+          cd product
+          node -e 'const fs=require("node:fs"),e=require("esbuild"),assert=require("node:assert/strict"),cp=require("node:child_process");const f="docs/plan-pagos-ui";const min=s=>e.transformSync(s.replace(/\r\n/g,"\n"),{loader:"js",target:"es2020",minifySyntax:true,minifyWhitespace:true,minifyIdentifiers:false,legalComments:"none"}).code;assert.equal(min(cp.execFileSync("git",["show","HEAD:"+f+".js"],{encoding:"utf8"})),fs.readFileSync(f+".min.js","utf8").replace(/\r\n/g,"\n"));fs.writeFileSync(f+".min.js",min(fs.readFileSync(f+".js","utf8")))'
+          git diff --check
+          test "$(git diff --name-only | sort)" = "$(printf '%s\n' docs/core/payout-ledger.js docs/plan-pagos-ui.js docs/plan-pagos-ui.min.js | sort)"
+          node --check docs/core/payout-ledger.js
+          node --check docs/plan-pagos-ui.min.js
+      - name: Combined API and historical economic differential
+        run: |
+          node payee/projects/l02-first-batch-20261201/same-payee.cjs "$PWD/product"
+          PRODUCT_DIR="$PWD/product" BASELINE_LEDGER="$RUNNER_TEMP/baseline-ledger.js" node --test payee/projects/belen-v951-payee-20261201/v767-differential.test.cjs
+      - run: npx playwright install --with-deps chromium webkit
+        working-directory: product
+      - name: Combined app customer payment and Dashboard Hechos gates
+        working-directory: product
+        env:
+          F123_BELEN_MODE: candidate
+        run: |
+          cp ../direct/projects/belen-v950-direct-resume-20261201/full-app-stale-payment.test.cjs test/workshop-full-app-stale-payment.test.cjs
+          node --require ./test/helpers/sin-red-produccion.cjs --test --test-concurrency=2 --test-timeout=120000 test/workshop-full-app-stale-payment.test.cjs test/customer-payment-browser.test.js test/belen-unified-v947.test.js test/p0-belen-idb-live-payment.test.cjs test/p0-belen-payment-intent-idb.test.cjs test/fiados-pagado-por-consumo-v557.test.js test/customer-debt-double-entry.test.js test/p0-belen-20261123-three-flows.test.cjs test/p0-belen-hechos-chain-parity.test.cjs test/p0-belen-dashboard-hechos-readonly.test.cjs test/p0-belen-dashboard-hechos-chain.test.cjs test/p0-belen-dashboard-hechos-browser.test.cjs test/p0-v939-expenses-indexed-abonos.test.cjs test/ledger-v1.test.js test/payout-ledger-v448.test.js test/finance-stability-core.test.js test/house-business-result.test.js test/p0-invariantes-repair-index.test.cjs
