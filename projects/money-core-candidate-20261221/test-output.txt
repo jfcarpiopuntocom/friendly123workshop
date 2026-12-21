@@ -1,0 +1,46 @@
+TAP version 13
+# Subtest: RED reproduction: actual friendly-123 payout-ledger stableJSON emits invalid JSON on undefined
+ok 1 - RED reproduction: actual friendly-123 payout-ledger stableJSON emits invalid JSON on undefined
+  ---
+  duration_ms: 3.591774
+  type: 'test'
+  ...
+# Subtest: GREEN: Money.canonicalJson always emits valid RFC 8785-aligned JSON
+ok 2 - GREEN: Money.canonicalJson always emits valid RFC 8785-aligned JSON
+  ---
+  duration_ms: 1.645129
+  type: 'test'
+  ...
+# Subtest: RED/GREEN: exact decimal parsing and commercial half-away-from-zero rounding
+ok 3 - RED/GREEN: exact decimal parsing and commercial half-away-from-zero rounding
+  ---
+  duration_ms: 2.022257
+  type: 'test'
+  ...
+# Subtest: GREEN: safe bigint precision beyond 2^53 and explicit RangeError on unsafe JS number cast
+ok 4 - GREEN: safe bigint precision beyond 2^53 and explicit RangeError on unsafe JS number cast
+  ---
+  duration_ms: 0.307449
+  type: 'test'
+  ...
+# Subtest: GREEN: exact allocation conservation across 1,900 installment cases + negative reversals
+ok 5 - GREEN: exact allocation conservation across 1,900 installment cases + negative reversals
+  ---
+  duration_ms: 46.690061
+  type: 'test'
+  ...
+# Subtest: GREEN: formatUSD display helper
+ok 6 - GREEN: formatUSD display helper
+  ---
+  duration_ms: 32.734096
+  type: 'test'
+  ...
+1..6
+# tests 6
+# suites 0
+# pass 6
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 195.85157
