@@ -1,0 +1,504 @@
+=== WORKSHOP CANDIDATE TESTS ===
+TAP version 13
+# Subtest: RED reproduction: actual friendly-123 payout-ledger stableJSON emits invalid JSON on undefined
+ok 1 - RED reproduction: actual friendly-123 payout-ledger stableJSON emits invalid JSON on undefined
+  ---
+  duration_ms: 3.588298
+  type: 'test'
+  ...
+# Subtest: GREEN: Money.canonicalJson always emits valid RFC 8785-aligned JSON
+ok 2 - GREEN: Money.canonicalJson always emits valid RFC 8785-aligned JSON
+  ---
+  duration_ms: 1.409715
+  type: 'test'
+  ...
+# Subtest: RED/GREEN: exact decimal parsing and commercial half-away-from-zero rounding
+ok 3 - RED/GREEN: exact decimal parsing and commercial half-away-from-zero rounding
+  ---
+  duration_ms: 2.026706
+  type: 'test'
+  ...
+# Subtest: GREEN: safe bigint precision beyond 2^53 and explicit RangeError on unsafe JS number cast
+ok 4 - GREEN: safe bigint precision beyond 2^53 and explicit RangeError on unsafe JS number cast
+  ---
+  duration_ms: 0.253346
+  type: 'test'
+  ...
+# Subtest: GREEN: exact allocation conservation across 1,900 installment cases + negative reversals
+ok 5 - GREEN: exact allocation conservation across 1,900 installment cases + negative reversals
+  ---
+  duration_ms: 53.15687
+  type: 'test'
+  ...
+# Subtest: GREEN: formatUSD display helper
+ok 6 - GREEN: formatUSD display helper
+  ---
+  duration_ms: 27.388054
+  type: 'test'
+  ...
+# Subtest: caja-chica cuadrarCaja (standalone fallback): exact cents without binary float drift
+ok 7 - caja-chica cuadrarCaja (standalone fallback): exact cents without binary float drift
+  ---
+  duration_ms: 4.869282
+  type: 'test'
+  ...
+# Subtest: commissions-by-person (standalone fallback): exact cents on 1.005 and 35.855
+ok 8 - commissions-by-person (standalone fallback): exact cents on 1.005 and 35.855
+  ---
+  duration_ms: 0.667921
+  type: 'test'
+  ...
+# Subtest: cartera saldoDeCliente (standalone fallback): exact cents on 1.005 cargo and 1.01 abono
+ok 9 - cartera saldoDeCliente (standalone fallback): exact cents on 1.005 cargo and 1.01 abono
+  ---
+  duration_ms: 28.597071
+  type: 'test'
+  ...
+# Subtest: plan-pagos crearPlan (standalone fallback): rejects fractional cents cleanly and accepts exact 1.005?
+ok 10 - plan-pagos crearPlan (standalone fallback): rejects fractional cents cleanly and accepts exact 1.005?
+  ---
+  duration_ms: 3.816864
+  type: 'test'
+  ...
+# Subtest: caja-chica cuadrarCaja (with OCMoneyCore (dinero-v2-bigint)): exact cents without binary float drift
+ok 11 - caja-chica cuadrarCaja (with OCMoneyCore (dinero-v2-bigint)): exact cents without binary float drift
+  ---
+  duration_ms: 2.60921
+  type: 'test'
+  ...
+# Subtest: commissions-by-person (with OCMoneyCore (dinero-v2-bigint)): exact cents on 1.005 and 35.855
+ok 12 - commissions-by-person (with OCMoneyCore (dinero-v2-bigint)): exact cents on 1.005 and 35.855
+  ---
+  duration_ms: 0.868265
+  type: 'test'
+  ...
+# Subtest: cartera saldoDeCliente (with OCMoneyCore (dinero-v2-bigint)): exact cents on 1.005 cargo and 1.01 abono
+ok 13 - cartera saldoDeCliente (with OCMoneyCore (dinero-v2-bigint)): exact cents on 1.005 cargo and 1.01 abono
+  ---
+  duration_ms: 4.638114
+  type: 'test'
+  ...
+# Subtest: plan-pagos crearPlan (with OCMoneyCore (dinero-v2-bigint)): rejects fractional cents cleanly and accepts exact 1.005?
+ok 14 - plan-pagos crearPlan (with OCMoneyCore (dinero-v2-bigint)): rejects fractional cents cleanly and accepts exact 1.005?
+  ---
+  duration_ms: 1.418026
+  type: 'test'
+  ...
+# Subtest: sales-audit patched (standalone fallback): preserves prod contract + fixes float drift
+ok 15 - sales-audit patched (standalone fallback): preserves prod contract + fixes float drift
+  ---
+  duration_ms: 39.276166
+  type: 'test'
+  ...
+# Subtest: sales-audit patched (with OCMoneyCore (dinero-v2-bigint)): preserves prod contract + fixes float drift
+ok 16 - sales-audit patched (with OCMoneyCore (dinero-v2-bigint)): preserves prod contract + fixes float drift
+  ---
+  duration_ms: 4.386894
+  type: 'test'
+  ...
+# Subtest: payout-ledger patched: stableJSON emits valid RFC 8785 JSON and mergePaymentEvidence still works
+ok 17 - payout-ledger patched: stableJSON emits valid RFC 8785 JSON and mergePaymentEvidence still works
+  ---
+  duration_ms: 2.984382
+  type: 'test'
+  ...
+1..17
+# tests 17
+# suites 0
+# pass 17
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 209.794283
+=== REAL FRIENDLY-123 REGRESSIONS (ALL 6 PATCHES APPLIED) ===
+TAP version 13
+# Subtest: one identity in two racks is one beneficiary; keep signed credit, paid and hold in cents
+ok 1 - one identity in two racks is one beneficiary; keep signed credit, paid and hold in cents
+  ---
+  duration_ms: 17.736899
+  type: 'test'
+  ...
+# Subtest: same name with distinct immutable payee IDs must never merge
+ok 2 - same name with distinct immutable payee IDs must never merge
+  ---
+  duration_ms: 3.132395
+  type: 'test'
+  ...
+# Subtest: invalid / incomplete monetary source stays unknown, never made up as zero
+ok 3 - invalid / incomplete monetary source stays unknown, never made up as zero
+  ---
+  duration_ms: 1.528557
+  type: 'test'
+  ...
+# Subtest: review/conflicts forbid presenting a person-rack row as payable
+ok 4 - review/conflicts forbid presenting a person-rack row as payable
+  ---
+  duration_ms: 1.392177
+  type: 'test'
+  ...
+# Subtest: unassigned and legacy racks do not acquire guessed cross-rack beneficiary identities
+ok 5 - unassigned and legacy racks do not acquire guessed cross-rack beneficiary identities
+  ---
+  duration_ms: 1.426226
+  type: 'test'
+  ...
+# Subtest: read-only UI exposes first-class person grouping above, preserves month and existing per-rack pay action
+ok 6 - read-only UI exposes first-class person grouping above, preserves month and existing per-rack pay action
+  ---
+  duration_ms: 4.745666
+  type: 'test'
+  ...
+# Subtest: regla 1: consignacion 130 con 85/15 -> Debe 1000, Haber 2000 y 4100
+ok 7 - regla 1: consignacion 130 con 85/15 -> Debe 1000, Haber 2000 y 4100
+  ---
+  duration_ms: 6.485287
+  type: 'test'
+  ...
+# Subtest: regla 1: fiado va a 1100 en vez de 1000
+ok 8 - regla 1: fiado va a 1100 en vez de 1000
+  ---
+  duration_ms: 1.066791
+  type: 'test'
+  ...
+# Subtest: regla 1: split.reparto reparte 2000 por persona y el resto a 4100
+ok 9 - regla 1: split.reparto reparte 2000 por persona y el resto a 4100
+  ---
+  duration_ms: 15.1868
+  type: 'test'
+  ...
+# Subtest: regla 1: impuesto incluido va a 2200 y sale de la comision de la casa
+ok 10 - regla 1: impuesto incluido va a 2200 y sale de la comision de la casa
+  ---
+  duration_ms: 2.644524
+  type: 'test'
+  ...
+# Subtest: regla 1: impuesto agregado suma al total cobrado
+ok 11 - regla 1: impuesto agregado suma al total cobrado
+  ---
+  duration_ms: 0.535423
+  type: 'test'
+  ...
+# Subtest: regla 2: venta propia -> Haber 4000, sin 2000
+ok 12 - regla 2: venta propia -> Haber 4000, sin 2000
+  ---
+  duration_ms: 0.458458
+  type: 'test'
+  ...
+# Subtest: regla 3: venta anulada conserva el original y agrega reverso exacto con 4900
+ok 13 - regla 3: venta anulada conserva el original y agrega reverso exacto con 4900
+  ---
+  duration_ms: 0.934333
+  type: 'test'
+  ...
+# Subtest: regla 3: venta devuelta tambien se revierte
+ok 14 - regla 3: venta devuelta tambien se revierte
+  ---
+  duration_ms: 0.744903
+  type: 'test'
+  ...
+# Subtest: regla 4: ajuste negativo baja 2000 de la persona contra 4100
+ok 15 - regla 4: ajuste negativo baja 2000 de la persona contra 4100
+  ---
+  duration_ms: 1.815897
+  type: 'test'
+  ...
+# Subtest: regla 5: pago paid -> Debe 2000, Haber 1000; reverso y voided son inversos
+ok 16 - regla 5: pago paid -> Debe 2000, Haber 1000; reverso y voided son inversos
+  ---
+  duration_ms: 3.607012
+  type: 'test'
+  ...
+# Subtest: regla 6: gasto -> Debe 5000, Haber 1000
+ok 17 - regla 6: gasto -> Debe 5000, Haber 1000
+  ---
+  duration_ms: 1.301496
+  type: 'test'
+  ...
+# Subtest: regla 7: cobro de fiado -> Debe 1000, Haber 1100
+ok 18 - regla 7: cobro de fiado -> Debe 1000, Haber 1100
+  ---
+  duration_ms: 2.099178
+  type: 'test'
+  ...
+# Subtest: regla 8: la cuenta 2100 no se usa y no hay cuentas fuera del plan
+ok 19 - regla 8: la cuenta 2100 no se usa y no hay cuentas fuera del plan
+  ---
+  duration_ms: 0.588841
+  type: 'test'
+  ...
+# Subtest: hecho sin importe va a errors, no se descarta en silencio
+ok 20 - hecho sin importe va a errors, no se descarta en silencio
+  ---
+  duration_ms: 0.319608
+  type: 'test'
+  ...
+# Subtest: (a) cada asiento suma cero
+ok 21 - (a) cada asiento suma cero
+  ---
+  duration_ms: 1.837143
+  type: 'test'
+  ...
+# Subtest: (b) saldo de 2000 por persona = balancesByPayee.dueCents al centavo
+ok 22 - (b) saldo de 2000 por persona = balancesByPayee.dueCents al centavo
+  ---
+  duration_ms: 1.297768
+  type: 'test'
+  ...
+# Subtest: (c) Ganado - Pagado +/- ajustes = Pendiente
+ok 23 - (c) Ganado - Pagado +/- ajustes = Pendiente
+  ---
+  duration_ms: 1.940584
+  type: 'test'
+  ...
+# Subtest: (d) determinista: otro orden de hechos, mismo libro
+ok 24 - (d) determinista: otro orden de hechos, mismo libro
+  ---
+  duration_ms: 3.109892
+  type: 'test'
+  ...
+# Subtest: (e) idempotente: hecho repetido (mismo id u opId) no duplica asientos
+ok 25 - (e) idempotente: hecho repetido (mismo id u opId) no duplica asientos
+  ---
+  duration_ms: 2.847657
+  type: 'test'
+  ...
+# Subtest: puro: no muta la entrada
+ok 26 - puro: no muta la entrada
+  ---
+  duration_ms: 1.040598
+  type: 'test'
+  ...
+# Subtest: cents() keeps tiny and exponent-form values finite (was NaN for 1e-7)
+ok 27 - cents() keeps tiny and exponent-form values finite (was NaN for 1e-7)
+  ---
+  duration_ms: 1.342248
+  type: 'test'
+  ...
+# Subtest: a payment with payeeId null and an amount never charges another associate
+ok 28 - a payment with payeeId null and an amount never charges another associate
+  ---
+  duration_ms: 168.879221
+  type: 'test'
+  ...
+# Subtest: an explicit payment to the right associate still records exactly the amount
+ok 29 - an explicit payment to the right associate still records exactly the amount
+  ---
+  duration_ms: 53.519759
+  type: 'test'
+  ...
+# Subtest: reversing a payment unlocks the sale again (compatibility flag follows the ledger)
+ok 30 - reversing a payment unlocks the sale again (compatibility flag follows the ledger)
+  ---
+  duration_ms: 69.239205
+  type: 'test'
+  ...
+# Subtest: point 2: a reused opId with a different amount is refused, not answered with the old payment
+ok 31 - point 2: a reused opId with a different amount is refused, not answered with the old payment
+  ---
+  duration_ms: 246.736939
+  type: 'test'
+  ...
+# Subtest: point 4: a rack-wide payment that fails for one person records nothing for anyone
+ok 32 - point 4: a rack-wide payment that fails for one person records nothing for anyone
+  ---
+  duration_ms: 48.555466
+  type: 'test'
+  ...
+# Subtest: point 3: the core reports a reversal larger than the payment, and the API refuses to create one
+ok 33 - point 3: the core reports a reversal larger than the payment, and the API refuses to create one
+  ---
+  duration_ms: 1.608468
+  type: 'test'
+  ...
+# Subtest: point 1: a double tap on Record payment sends one request
+ok 34 - point 1: a double tap on Record payment sends one request
+  ---
+  duration_ms: 34.358713
+  type: 'test'
+  ...
+# [marcarComisionPagada] Error: offline
+#     at fetchImpl (/tmp/tmp.FscTTWZITY/test/payout-idempotencia-2026-10-07.test.js:108:64)
+#     at fetch (/tmp/tmp.FscTTWZITY/test/payout-idempotencia-2026-10-07.test.js:93:80)
+#     at _marcarComisionPagadaUnaVez (evalmachine.<anonymous>:77:17)
+#     at async Object.marcarComisionPagada [as pagar] (evalmachine.<anonymous>:7:16)
+#     at async TestContext.<anonymous> (/tmp/tmp.FscTTWZITY/test/payout-idempotencia-2026-10-07.test.js:109:3)
+#     at async Test.run (node:internal/test_runner/test:1054:7)
+#     at async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+# Subtest: point 1: a retry after a network failure reuses the same opId; a later new payment gets a new one
+ok 35 - point 1: a retry after a network failure reuses the same opId; a later new payment gets a new one
+  ---
+  duration_ms: 45.703009
+  type: 'test'
+  ...
+# Subtest: Payout Ledger: computes exact cents and one payee due without mutating sales
+ok 36 - Payout Ledger: computes exact cents and one payee due without mutating sales
+  ---
+  duration_ms: 18.152116
+  type: 'test'
+  ...
+# Subtest: Payout Ledger: legacy liquidada remains paid without inventing a payout
+ok 37 - Payout Ledger: legacy liquidada remains paid without inventing a payout
+  ---
+  duration_ms: 0.533652
+  type: 'test'
+  ...
+# Subtest: Payout Ledger: same opId is idempotent
+ok 38 - Payout Ledger: same opId is idempotent
+  ---
+  duration_ms: 2.163322
+  type: 'test'
+  ...
+# Subtest: Payout Ledger: paid payout removes due but preserves earned history
+ok 39 - Payout Ledger: paid payout removes due but preserves earned history
+  ---
+  duration_ms: 1.672437
+  type: 'test'
+  ...
+# Subtest: Payout Ledger: a post-payment negative adjustment reduces the next cash payout
+ok 40 - Payout Ledger: a post-payment negative adjustment reduces the next cash payout
+  ---
+  duration_ms: 1.384853
+  type: 'test'
+  ...
+# Subtest: Payout Ledger: two payees remain separate even inside the same sale
+ok 41 - Payout Ledger: two payees remain separate even inside the same sale
+  ---
+  duration_ms: 0.568303
+  type: 'test'
+  ...
+# Subtest: Payout Ledger rejects non-positive or fractional-cent payment amounts
+ok 42 - Payout Ledger rejects non-positive or fractional-cent payment amounts
+  ---
+  duration_ms: 0.58993
+  type: 'test'
+  ...
+# Subtest: Payout Ledger: a reversal reopens the exact obligation while legacy liquidada stays only a compatibility flag
+ok 43 - Payout Ledger: a reversal reopens the exact obligation while legacy liquidada stays only a compatibility flag
+  ---
+  duration_ms: 0.715648
+  type: 'test'
+  ...
+# Subtest: Payout Ledger: partial payout records exact cash and leaves the remainder due
+ok 44 - Payout Ledger: partial payout records exact cash and leaves the remainder due
+  ---
+  duration_ms: 0.770483
+  type: 'test'
+  ...
+# Subtest: Payout Ledger: partial payout cannot exceed the amount due
+ok 45 - Payout Ledger: partial payout cannot exceed the amount due
+  ---
+  duration_ms: 0.950014
+  type: 'test'
+  ...
+# fatal: not a git repository (or any of the parent directories): .git
+# node:child_process:955
+#     throw err;
+#     ^
+# Error: Command failed: git -C /tmp/tmp.FscTTWZITY show d303b687f783d66cc432650239a31360de8ff41c:docs/cartera.js
+# fatal: not a git repository (or any of the parent directories): .git
+#     at genericNodeError (node:internal/errors:983:15)
+#     at wrappedFn (node:internal/errors:537:14)
+#     at checkExecSyncError (node:child_process:916:11)
+#     at execFileSync (node:child_process:952:15)
+#     at Object.source (/tmp/tmp.FscTTWZITY/test/helpers/risk75-historical.cjs:7:9)
+#     at Object.<anonymous> (/tmp/tmp.FscTTWZITY/test/risk75-cartera-batch.test.cjs:5:20)
+#     at Module._compile (node:internal/modules/cjs/loader:1781:14)
+#     at Object..js (node:internal/modules/cjs/loader:1913:10)
+#     at Module.load (node:internal/modules/cjs/loader:1505:32)
+#     at Function._load (node:internal/modules/cjs/loader:1309:12) {
+#   status: 128,
+#   signal: null,
+#   output: [
+#     null,
+#     '',
+#     'fatal: not a git repository (or any of the parent directories): .git\\n'
+#   ],
+#   pid: 32125,
+#   stdout: '',
+#   stderr: 'fatal: not a git repository (or any of the parent directories): .git\\n'
+# }
+# Node.js v22.23.5
+# Subtest: test/risk75-cartera-batch.test.cjs
+not ok 6 - test/risk75-cartera-batch.test.cjs
+  ---
+  duration_ms: 148.569699
+  type: 'test'
+  location: '/tmp/tmp.FscTTWZITY/test/risk75-cartera-batch.test.cjs:1:1'
+  failureType: 'testCodeFailure'
+  exitCode: 1
+  signal: ~
+  error: 'test failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+# Subtest: sales audit: 34 in cash is distinct from credit, noncash, unspecified and returns; original facts unchanged
+ok 47 - sales audit: 34 in cash is distinct from credit, noncash, unspecified and returns; original facts unchanged
+  ---
+  duration_ms: 32.063108
+  type: 'test'
+  ...
+# Subtest: sales audit filters event/rack/product and corrected local date; cents sum without floating drift
+ok 48 - sales audit filters event/rack/product and corrected local date; cents sum without floating drift
+  ---
+  duration_ms: 1.868319
+  type: 'test'
+  ...
+1..48
+# tests 48
+# suites 0
+# pass 47
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 626.536858
+TAP version 13
+# fatal: path 'docs/cartera.js' exists on disk, but not in 'd303b687f783d66cc432650239a31360de8ff41c'
+# node:child_process:955
+#     throw err;
+#     ^
+# Error: Command failed: git -C /tmp/tmp.EQ8EileTTk show d303b687f783d66cc432650239a31360de8ff41c:docs/cartera.js
+# fatal: path 'docs/cartera.js' exists on disk, but not in 'd303b687f783d66cc432650239a31360de8ff41c'
+#     at genericNodeError (node:internal/errors:983:15)
+#     at wrappedFn (node:internal/errors:537:14)
+#     at checkExecSyncError (node:child_process:916:11)
+#     at execFileSync (node:child_process:952:15)
+#     at Object.source (/tmp/tmp.EQ8EileTTk/test/helpers/risk75-historical.cjs:7:9)
+#     at Object.<anonymous> (/tmp/tmp.EQ8EileTTk/test/risk75-cartera-batch.test.cjs:5:20)
+#     at Module._compile (node:internal/modules/cjs/loader:1781:14)
+#     at Object..js (node:internal/modules/cjs/loader:1913:10)
+#     at Module.load (node:internal/modules/cjs/loader:1505:32)
+#     at Function._load (node:internal/modules/cjs/loader:1309:12) {
+#   status: 128,
+#   signal: null,
+#   output: [
+#     null,
+#     '',
+#     "fatal: path 'docs/cartera.js' exists on disk, but not in 'd303b687f783d66cc432650239a31360de8ff41c'\\n"
+#   ],
+#   pid: 32689,
+#   stdout: '',
+#   stderr: "fatal: path 'docs/cartera.js' exists on disk, but not in 'd303b687f783d66cc432650239a31360de8ff41c'\\n"
+# }
+# Node.js v22.23.5
+# Subtest: test/risk75-cartera-batch.test.cjs
+not ok 1 - test/risk75-cartera-batch.test.cjs
+  ---
+  duration_ms: 103.552147
+  type: 'test'
+  location: '/tmp/tmp.EQ8EileTTk/test/risk75-cartera-batch.test.cjs:1:1'
+  failureType: 'testCodeFailure'
+  exitCode: 1
+  signal: ~
+  error: 'test failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 121.925837
